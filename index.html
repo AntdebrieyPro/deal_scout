@@ -154,7 +154,8 @@
 
 <script>
 const STATUSES=[["New","var(--blue)"],["Shortlisted","var(--green)"],["Contacted","var(--purple)"],["Passed","var(--gray)"],["Sold / gone","var(--red)"]];
-const TABS=[["todo","To review"],["short","Shortlist"],["all","All"],["closed","Passed"]];
+const TABS=[["todo","To review"],["short","Shortlist"],["all","All"],["closed","Archive"]];
+const CLOSED=["Passed","Sold / gone","Unverified"];
 const SUB=[["fit","Fit (industry/OEM)"],["affordability","Affordability"],["financial_health","Financial health"],["upside","Upside (automation/AI)"]];
 const DEFAULT={owner:"andebriey",repo:"deal_scout_data"};
 let opps=[], reviews={}, tab="todo", sort="score", sha=null, saveTimer=null, token=null, updated=null;
@@ -167,8 +168,8 @@ const score=o=>{const v=Object.values(o.scores||{}).filter(x=>typeof x==="number
 const col=s=>s==null?"var(--gray)":s>=4?"var(--green)":s>=3?"var(--amber)":"var(--red)";
 const k=v=>v==null?null:(v>=1000?"€"+(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,"")+"M":"€"+v+"k");
 const rv=id=>reviews[id]||{};
-const statusOf=o=>rv(o.id).status||(o.gone?"Sold / gone":"New");
-const stColor=s=>(STATUSES.find(x=>x[0]===s)||[0,"var(--gray)"])[1];
+const statusOf=o=>rv(o.id).status||(o.gone?"Sold / gone":o.unverified?"Unverified":"New");
+const stColor=s=>s==="Unverified"?"var(--amber)":(STATUSES.find(x=>x[0]===s)||[0,"var(--gray)"])[1];
 const fmtDate=d=>d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"date unknown";
 
 /* ---------- PIN encryption (PBKDF2 + AES-GCM, all on the phone) ---------- */
@@ -231,12 +232,12 @@ function lockNow(){token=null;opps=[];reviews={};render();closeSheet();showLock(
 
 /* ---------- list ---------- */
 function inTab(o,t=tab){const s=statusOf(o),r=rv(o.id).reviewed;
-  if(t==="todo")return !r&&s!=="Passed"&&s!=="Sold / gone";
+  if(t==="todo")return !r&&!CLOSED.includes(s);
   if(t==="short")return s==="Shortlisted"||s==="Contacted";
-  if(t==="closed")return s==="Passed"||s==="Sold / gone";
+  if(t==="closed")return CLOSED.includes(s);
   return true}
 function render(){
-  const open=o=>!["Passed","Sold / gone"].includes(statusOf(o));
+  const open=o=>!CLOSED.includes(statusOf(o));
   $("sTotal").textContent=opps.length;$("sTodo").textContent=opps.filter(o=>inTab(o,"todo")).length;$("sHot").textContent=opps.filter(o=>score(o)>=3.5&&open(o)).length;
   $("sub").textContent="Wallonia & Brussels"+(updated?" · updated "+fmtDate(updated):"");
   $("tabs").innerHTML=TABS.map(([id,l])=>`<button data-t="${id}" class="${tab===id?"on":""}">${l}<i>${opps.filter(o=>inTab(o,id)).length}</i></button>`).join("");
