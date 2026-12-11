@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f1b2d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,6 +17,8 @@
     --r:18px; --safe-b:env(safe-area-inset-bottom);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body,button,a,.card{touch-action:manipulation}
+  button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   header{background:var(--navy);color:#f4f1ea;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 26px 26px}
@@ -94,13 +96,16 @@
   .lock h1{font-size:30px;margin-bottom:6px}
   .lock .sub{text-align:center;max-width:300px}
   .dots{display:flex;gap:16px;margin:30px 0 34px}
-  .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #f4f1ea;opacity:.8}
-  .dots i.f{background:#f0b27a;border-color:#f0b27a;opacity:1}
+  .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #f4f1ea;opacity:.8;transition:background .08s,transform .12s}
+  .dots.busy i{animation:pulse .7s infinite alternate}
+  @keyframes pulse{to{opacity:.35;transform:scale(.8)}}
+  .dots i.f{background:#f0b27a;border-color:#f0b27a;opacity:1;transform:scale(1.1)}
   .dots.shake{animation:sh .35s}
   @keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
   .pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 26px}
   .pad button{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.09);color:#f4f1ea;font:500 28px -apple-system,sans-serif}
-  .pad button:active{background:rgba(255,255,255,.22)}
+  .pad button{transition:background .15s,transform .15s}
+  .pad button.down{background:rgba(255,255,255,.28);transform:scale(.92);transition:none}
   .pad .ghost{background:none;font-size:15px}
   .lock .link{margin-top:26px;font-size:13px;opacity:.6;text-decoration:underline}
   .setup{width:100%;max-width:380px}
@@ -176,13 +181,22 @@ async function getFile(path,t,owner,repo){const url=`https://api.github.com/repo
 /* ---------- lock / setup screens ---------- */
 let entry="", firstPin=null;
 function pad(){return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")}<span></span><button data-k="0">0</button><button class="ghost" data-k="del">⌫</button></div>`}
+function setDots(n,state){const d=$("dots");if(!d)return;d.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("f",i<n));d.classList.toggle("busy",state==="busy");if(state==="shake"){d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake")}}
+let padBusy=false;
+function bindPad(onFull){const p=$("lock").querySelector(".pad");
+  p.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-k]");if(!b||padBusy)return;e.preventDefault();
+    b.classList.add("down");setTimeout(()=>b.classList.remove("down"),120);
+    if(navigator.vibrate)navigator.vibrate(8);
+    const k=b.dataset.k;if(k==="del")entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;
+    setDots(entry.length);if($("err")&&k!=="del")$("err").textContent="";
+    if(entry.length===4)onFull()})}
+async function busy(fn){padBusy=true;setDots(4,"busy");await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));try{return await fn()}finally{padBusy=false}}
 function dots(n){return `<div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<n?"f":""}"></i>`).join("")}</div>`}
 function showLock(){entry="";$("lock").hidden=false;$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
-  $("lock").querySelector(".pad").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
-    if(k==="del")entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;$("dots").outerHTML=dots(entry.length);if(entry.length===4)tryUnlock()};
+  bindPad(tryUnlock);
   $("forget").onclick=()=>{if(confirm("This removes the saved token from this phone. You will paste your GitHub token again and choose a new PIN. Your data on GitHub is not affected.")){store.del("ds_vault");vault=null;showSetup()}}}
-async function tryUnlock(){try{token=await unseal(entry,vault);$("lock").hidden=true;$("lock").innerHTML="";await loadData()}
-  catch(e){entry="";$("dots").outerHTML=dots(0);$("dots").classList.add("shake");$("err").textContent="Wrong PIN"}}
+async function tryUnlock(){try{token=await busy(()=>unseal(entry,vault));$("lock").hidden=true;$("lock").innerHTML="";await loadData()}
+  catch(e){entry="";setDots(0,"shake");$("err").textContent="Wrong PIN"}}
 function showSetup(){$("lock").hidden=false;$("lock").innerHTML=`<div class="setup"><h1>Deal Scout</h1>
   <div class="sub">One-time setup on this phone. Your listings and notes live in your private GitHub repo; the token is stored on this phone, locked with your PIN.</div>
   <label>GitHub username</label><input id="sOwner" value="${DEFAULT.owner}" autocapitalize="off" autocorrect="off">
@@ -195,13 +209,12 @@ function showSetup(){$("lock").hidden=false;$("lock").innerHTML=`<div class="set
       pendingSetup={owner,repo,t};choosePin()}catch(e){$("err").textContent="Could not connect: "+e.message}}}
 let pendingSetup=null;
 function choosePin(){entry="";firstPin=null;renderChoose("Choose a 4-digit PIN")}
-function renderChoose(msg){$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">${msg}</div>${dots(entry.length)}${pad()}<div class="err" id="err"></div>`;
-  $("lock").querySelector(".pad").onclick=async e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
-    if(k==="del")entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;$("dots").outerHTML=dots(entry.length);
-    if(entry.length===4){if(!firstPin){firstPin=entry;entry="";renderChoose("Type the PIN again")}
-      else if(entry!==firstPin){firstPin=null;entry="";renderChoose("PINs didn't match. Choose a PIN");}
-      else{const sealed=await seal(entry,pendingSetup.t);vault={owner:pendingSetup.owner,repo:pendingSetup.repo,...sealed};store.set("ds_vault",vault);
-        token=pendingSetup.t;pendingSetup=null;$("lock").hidden=true;$("lock").innerHTML="";await loadData()}}}}
+function renderChoose(msg){$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub" id="pmsg">${msg}</div>${dots(0)}${pad()}<div class="err" id="err"></div>`;
+  bindPad(async()=>{
+    if(!firstPin){firstPin=entry;entry="";setDots(0);$("pmsg").textContent="Type the PIN again"}
+    else if(entry!==firstPin){firstPin=null;entry="";setDots(0,"shake");$("pmsg").textContent="PINs didn't match. Choose a PIN"}
+    else{const sealed=await busy(()=>seal(entry,pendingSetup.t));vault={owner:pendingSetup.owner,repo:pendingSetup.repo,...sealed};store.set("ds_vault",vault);
+      token=pendingSetup.t;pendingSetup=null;$("lock").hidden=true;$("lock").innerHTML="";await loadData()}})}
 function lockNow(){token=null;opps=[];reviews={};render();closeSheet();showLock()}
 
 /* ---------- list ---------- */
