@@ -245,7 +245,7 @@ function render(){
   list.sort(sort==="score"?(a,b)=>(score(b)??0)-(score(a)??0):(a,b)=>(b.added_on||"").localeCompare(a.added_on||"")||(b.listing_date||"").localeCompare(a.listing_date||""));
   $("count").textContent=list.length+(list.length===1?" opportunity":" opportunities");
   $("list").innerHTML=list.length?list.map(o=>{const s=score(o),r=rv(o.id),st=statusOf(o);
-    const chips=[["Price",k(o.price_k)],["Revenue",k(o.revenue_k)],["EBITDA",k(o.ebitda_k)]].filter(c=>c[1]).map(c=>`<span class="chip">${c[0]} <b>${c[1]}</b></span>`).join("");
+    const chips=[["Price",k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",k(o.ebitda_k)]].filter(c=>c[1]).map(c=>`<span class="chip">${c[0]} <b>${c[1]}</b></span>`).join("");
     return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
       <div class="body"><div class="t">${esc(o.title)}</div><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div>
@@ -262,7 +262,7 @@ function swipeToClose(){const sh=$("sheet"),top=$("stop");let y0=null,dy=0;
   top.addEventListener("touchend",()=>{sh.style.transition="";sh.style.transform="";if(dy>90)closeSheet();y0=null})}
 function closeSheet(){$("sheet").classList.remove("on");$("veil").classList.remove("on");render()}
 function detail(id){const o=opps.find(x=>x.id===id);if(!o)return;const s=score(o),r=rv(id),st=statusOf(o);
-  const figs=[["Asking price",k(o.price_k)],["Revenue",k(o.revenue_k)],["EBITDA",k(o.ebitda_k)],["Min. equity",k(o.min_equity_k)],["Staff",o.staff],["EBITDA × 5.6",o.ebitda_k?k(Math.round(o.ebitda_k*5.6)):null]];
+  const figs=[["Asking price",k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",k(o.ebitda_k)],["Min. equity",k(o.min_equity_k)],["Staff",o.staff],["EBITDA × 5.6",o.ebitda_k?k(Math.round(o.ebitda_k*5.6)):null]];
   openSheet(`<div style="display:flex;gap:14px;align-items:center">
      <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#e6dfd1 0)"><b>${s??"–"}</b></div>
      <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div></div></div>
