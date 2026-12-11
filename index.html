@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1b2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deal Scout">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Deal Scout</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#fffdf8; --ink:#14202e; --muted:#6b7280; --line:#e6e0d4;
+    --navy:#0f1b2d; --accent:#c8743a; --green:#2f7d5b; --amber:#c79a2b; --red:#b5473a; --blue:#3b6ea8; --purple:#7a5ea8; --gray:#8a8f98;
+    --r:18px; --safe-b:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  header{background:var(--navy);color:#f4f1ea;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 26px 26px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  h1{font:700 26px/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.3px}
+  .sub{opacity:.65;font-size:13px;margin-top:4px}
+  .gear{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+  .stats{display:flex;gap:10px;margin-top:18px}
+  .stat{flex:1;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px}
+  .stat b{display:block;font:700 22px/1.1 Georgia,serif}
+  .stat span{font-size:12px;opacity:.7}
+  .stat.hot b{color:#f0b27a}
+  .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px}
+  .tabs{display:flex;background:#e9e3d7;border-radius:14px;padding:4px;gap:2px}
+  .tabs button{flex:1;padding:8px 4px;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted)}
+  .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tabs i{font-style:normal;font-weight:500;opacity:.6;margin-left:3px}
+  .row2{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+  .sort button{padding:4px 8px;border-radius:8px;font-weight:600}
+  .sort button.on{color:var(--ink);background:#e9e3d7}
+  main{padding:4px 16px calc(30px + var(--safe-b))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;position:relative}
+  .card.done{opacity:.62}
+  .ring{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;position:relative}
+  .ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--card)}
+  .ring b{position:relative;z-index:1;font:700 17px Georgia,serif}
+  .body{flex:1;min-width:0}
+  .t{font-weight:650;font-size:15.5px;line-height:1.3}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .chip{font-size:12px;background:#f1ece2;border-radius:8px;padding:3px 8px;color:#3d4653}
+  .chip b{font-weight:650}
+  .pill{font-size:11.5px;font-weight:650;border-radius:999px;padding:3px 9px;color:#fff}
+  .dot{position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px}
+  /* sheet */
+  .veil{position:fixed;inset:0;background:rgba(15,27,45,.45);opacity:0;pointer-events:none;transition:.25s;z-index:20}
+  .veil.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:21;padding:10px 18px calc(24px + var(--safe-b));overscroll-behavior:contain}
+  .sheet.on{transform:none}
+  .grab{width:40px;height:5px;border-radius:3px;background:#d3cbbb;margin:0 auto 14px}
+  .sheet h2{font:700 21px/1.25 Georgia,serif;margin:0 0 4px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+  .fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .fig span{display:block;font-size:11.5px;color:var(--muted)}
+  .fig b{font:700 16px Georgia,serif}
+  .sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  .bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}
+  .bar span{width:130px;flex:none}
+  .track{flex:1;height:8px;background:#e6dfd1;border-radius:5px;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:5px}
+  .bar b{width:16px;text-align:right}
+  .note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14.5px}
+  .note.w{border-left:4px solid var(--red)} .note.g{border-left:4px solid var(--green)}
+  .statuses{display:flex;flex-wrap:wrap;gap:8px}
+  .statuses button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600}
+  .statuses button.on{color:#fff;border-color:transparent}
+  .toggle{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;font-weight:600}
+  .sw{width:50px;height:30px;border-radius:15px;background:#d6cfc1;position:relative;transition:.2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on{background:var(--green)} .sw.on::after{left:23px}
+  textarea,input{width:100%;font:inherit;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);color:var(--ink)}
+  textarea{min-height:96px;resize:vertical}
+  .btn{display:block;width:100%;text-align:center;background:var(--navy);color:#fff;border-radius:14px;padding:14px;font-weight:650;margin-top:16px;text-decoration:none}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .src{font-size:12.5px;color:var(--muted);margin-top:10px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+  .help{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translate(-50%,80px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;transition:.3s;z-index:30;white-space:nowrap}
+  .toast.on{transform:translate(-50%,0)}
+  .sync{font-size:12px;opacity:.7;margin-top:2px}
+  /* lock & setup */
+  .lock{position:fixed;inset:0;z-index:40;background:var(--navy);color:#f4f1ea;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(20px + var(--safe-b));overflow:auto}
+  .lock[hidden]{display:none}
+  .lock h1{font-size:30px;margin-bottom:6px}
+  .lock .sub{text-align:center;max-width:300px}
+  .dots{display:flex;gap:16px;margin:30px 0 34px}
+  .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #f4f1ea;opacity:.8}
+  .dots i.f{background:#f0b27a;border-color:#f0b27a;opacity:1}
+  .dots.shake{animation:sh .35s}
+  @keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+  .pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 26px}
+  .pad button{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.09);color:#f4f1ea;font:500 28px -apple-system,sans-serif}
+  .pad button:active{background:rgba(255,255,255,.22)}
+  .pad .ghost{background:none;font-size:15px}
+  .lock .link{margin-top:26px;font-size:13px;opacity:.6;text-decoration:underline}
+  .setup{width:100%;max-width:380px}
+  .setup label{color:#f4f1ea;opacity:.85}
+  .setup input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#f4f1ea}
+  .setup .help{color:#f4f1ea;opacity:.6}
+  .setup .btn{background:#c8743a}
+  .err{color:#f0b27a;font-size:13.5px;margin-top:12px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="lock" id="lock" hidden></div>
+<header>
+  <div class="top">
+    <div><h1>Deal Scout</h1><div class="sub" id="sub">Wallonia &amp; Brussels · loading…</div></div>
+    <button class="gear" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f1ea" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sTotal">–</b><span>tracked</span></div>
+    <div class="stat"><b id="sTodo">–</b><span>to review</span></div>
+    <div class="stat hot"><b id="sHot">–</b><span>score ≥ 3.5</span></div>
+  </div>
+  <div class="sync" id="sync"></div>
+</header>
+
+<div class="controls">
+  <div class="tabs" id="tabs"></div>
+  <div class="row2"><span id="count"></span><span class="sort" id="sort"><button data-s="score" class="on">Best score</button><button data-s="new">Newest</button></span></div>
+</div>
+<main id="list"></main>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATUSES=[["New","var(--blue)"],["Shortlisted","var(--green)"],["Contacted","var(--purple)"],["Passed","var(--gray)"],["Sold / gone","var(--red)"]];
+const TABS=[["todo","To review"],["short","Shortlist"],["all","All"],["closed","Passed"]];
+const SUB=[["fit","Fit (industry/OEM)"],["affordability","Affordability"],["financial_health","Financial health"],["upside","Upside (automation/AI)"]];
+const DEFAULT={owner:"andebriey",repo:"deal_scout_data"};
+let opps=[], reviews={}, tab="todo", sort="score", sha=null, saveTimer=null, token=null, updated=null;
+const $=id=>document.getElementById(id);
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let vault=store.get("ds_vault",null); // {owner, repo, salt, iv, data} : token encrypted with the PIN
+
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const score=o=>{const v=Object.values(o.scores||{}).filter(x=>typeof x==="number");return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null};
+const col=s=>s==null?"var(--gray)":s>=4?"var(--green)":s>=3?"var(--amber)":"var(--red)";
+const k=v=>v==null?null:(v>=1000?"€"+(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,"")+"M":"€"+v+"k");
+const rv=id=>reviews[id]||{};
+const statusOf=o=>rv(o.id).status||(o.gone?"Sold / gone":"New");
+const stColor=s=>(STATUSES.find(x=>x[0]===s)||[0,"var(--gray)"])[1];
+const fmtDate=d=>d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"date unknown";
+
+/* ---------- PIN encryption (PBKDF2 + AES-GCM, all on the phone) ---------- */
+const enc=new TextEncoder(), dec=new TextDecoder();
+const toB=a=>btoa(String.fromCharCode(...new Uint8Array(a))), fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(pin,salt){const base=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(pin,secret){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},await keyFrom(pin,salt),enc.encode(secret));return {salt:toB(salt),iv:toB(iv),data:toB(data)}}
+async function unseal(pin,v){const d=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB(v.iv)},await keyFrom(pin,fromB(v.salt)),fromB(v.data));return dec.decode(d)}
+
+/* ---------- GitHub (private data repo) ---------- */
+const api=p=>`https://api.github.com/repos/${vault.owner}/${vault.repo}/contents/${p}`;
+const hdr=t=>({Authorization:"Bearer "+(t||token),Accept:"application/vnd.github+json"});
+const b64d=s=>dec.decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const b64e=s=>{const b=enc.encode(s);let x="";b.forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
+async function getFile(path,t,owner,repo){const url=`https://api.github.com/repos/${owner||vault.owner}/${repo||vault.repo}/contents/${path}?t=${Date.now()}`;
+  const r=await fetch(url,{headers:hdr(t)});if(r.status===404)return null;if(!r.ok)throw new Error(r.status===401?"token refused":"GitHub error "+r.status);
+  const j=await r.json();return {sha:j.sha,json:JSON.parse(b64d(j.content))}}
+
+/* ---------- lock / setup screens ---------- */
+let entry="", firstPin=null;
+function pad(){return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")}<span></span><button data-k="0">0</button><button class="ghost" data-k="del">⌫</button></div>`}
+function dots(n){return `<div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<n?"f":""}"></i>`).join("")}</div>`}
+function showLock(){entry="";$("lock").hidden=false;$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
+  $("lock").querySelector(".pad").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
+    if(k==="del")entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;$("dots").outerHTML=dots(entry.length);if(entry.length===4)tryUnlock()};
+  $("forget").onclick=()=>{if(confirm("This removes the saved token from this phone. You will paste your GitHub token again and choose a new PIN. Your data on GitHub is not affected.")){store.del("ds_vault");vault=null;showSetup()}}}
+async function tryUnlock(){try{token=await unseal(entry,vault);$("lock").hidden=true;$("lock").innerHTML="";await loadData()}
+  catch(e){entry="";$("dots").outerHTML=dots(0);$("dots").classList.add("shake");$("err").textContent="Wrong PIN"}}
+function showSetup(){$("lock").hidden=false;$("lock").innerHTML=`<div class="setup"><h1>Deal Scout</h1>
+  <div class="sub">One-time setup on this phone. Your listings and notes live in your private GitHub repo; the token is stored on this phone, locked with your PIN.</div>
+  <label>GitHub username</label><input id="sOwner" value="${DEFAULT.owner}" autocapitalize="off" autocorrect="off">
+  <label>Private data repository</label><input id="sRepo" value="${DEFAULT.repo}" autocapitalize="off" autocorrect="off">
+  <label>Access token</label><input id="sTok" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off">
+  <div class="help">Fine-grained token with “Contents: Read and write” on the data repository.</div>
+  <button class="btn" id="sGo">Continue</button><div class="err" id="err"></div></div>`;
+  $("sGo").onclick=async()=>{const owner=$("sOwner").value.trim(),repo=$("sRepo").value.trim(),t=$("sTok").value.trim();$("err").textContent="Checking…";
+    try{const f=await getFile("data/opportunities.json",t,owner,repo);if(!f)throw new Error("data/opportunities.json not found in "+repo);
+      pendingSetup={owner,repo,t};choosePin()}catch(e){$("err").textContent="Could not connect: "+e.message}}}
+let pendingSetup=null;
+function choosePin(){entry="";firstPin=null;renderChoose("Choose a 4-digit PIN")}
+function renderChoose(msg){$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">${msg}</div>${dots(entry.length)}${pad()}<div class="err" id="err"></div>`;
+  $("lock").querySelector(".pad").onclick=async e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
+    if(k==="del")entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;$("dots").outerHTML=dots(entry.length);
+    if(entry.length===4){if(!firstPin){firstPin=entry;entry="";renderChoose("Type the PIN again")}
+      else if(entry!==firstPin){firstPin=null;entry="";renderChoose("PINs didn't match. Choose a PIN");}
+      else{const sealed=await seal(entry,pendingSetup.t);vault={owner:pendingSetup.owner,repo:pendingSetup.repo,...sealed};store.set("ds_vault",vault);
+        token=pendingSetup.t;pendingSetup=null;$("lock").hidden=true;$("lock").innerHTML="";await loadData()}}}}
+function lockNow(){token=null;opps=[];reviews={};render();closeSheet();showLock()}
+
+/* ---------- list ---------- */
+function inTab(o,t=tab){const s=statusOf(o),r=rv(o.id).reviewed;
+  if(t==="todo")return !r&&s!=="Passed"&&s!=="Sold / gone";
+  if(t==="short")return s==="Shortlisted"||s==="Contacted";
+  if(t==="closed")return s==="Passed"||s==="Sold / gone";
+  return true}
+function render(){
+  const open=o=>!["Passed","Sold / gone"].includes(statusOf(o));
+  $("sTotal").textContent=opps.length;$("sTodo").textContent=opps.filter(o=>inTab(o,"todo")).length;$("sHot").textContent=opps.filter(o=>score(o)>=3.5&&open(o)).length;
+  $("sub").textContent="Wallonia & Brussels"+(updated?" · updated "+fmtDate(updated):"");
+  $("tabs").innerHTML=TABS.map(([id,l])=>`<button data-t="${id}" class="${tab===id?"on":""}">${l}<i>${opps.filter(o=>inTab(o,id)).length}</i></button>`).join("");
+  let list=opps.filter(o=>inTab(o));
+  list.sort(sort==="score"?(a,b)=>(score(b)??0)-(score(a)??0):(a,b)=>(b.added_on||"").localeCompare(a.added_on||"")||(b.listing_date||"").localeCompare(a.listing_date||""));
+  $("count").textContent=list.length+(list.length===1?" opportunity":" opportunities");
+  $("list").innerHTML=list.length?list.map(o=>{const s=score(o),r=rv(o.id),st=statusOf(o);
+    const chips=[["Price",k(o.price_k)],["Revenue",k(o.revenue_k)],["EBITDA",k(o.ebitda_k)]].filter(c=>c[1]).map(c=>`<span class="chip">${c[0]} <b>${c[1]}</b></span>`).join("");
+    return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
+      <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
+      <div class="body"><div class="t">${esc(o.title)}</div><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div>
+      <div class="chips">${st!=="New"?`<span class="pill" style="background:${stColor(st)}">${st}</span>`:""}${chips||'<span class="chip">No figures published</span>'}</div></div>
+      ${!r.reviewed&&st==="New"?'<span class="dot"></span>':""}</button>`}).join(""):`<div class="empty">${token?(tab==="todo"?"All caught up ✨<br>New finds land here every morning.":"Nothing here yet."):""}</div>`;
+}
+
+/* ---------- detail ---------- */
+function openSheet(html){$("sheet").innerHTML='<div class="grab"></div>'+html;$("sheet").scrollTop=0;$("sheet").classList.add("on");$("veil").classList.add("on")}
+function closeSheet(){$("sheet").classList.remove("on");$("veil").classList.remove("on");render()}
+function detail(id){const o=opps.find(x=>x.id===id);if(!o)return;const s=score(o),r=rv(id),st=statusOf(o);
+  const figs=[["Asking price",k(o.price_k)],["Revenue",k(o.revenue_k)],["EBITDA",k(o.ebitda_k)],["Min. equity",k(o.min_equity_k)],["Staff",o.staff],["EBITDA × 5.6",o.ebitda_k?k(Math.round(o.ebitda_k*5.6)):null]];
+  openSheet(`<div style="display:flex;gap:14px;align-items:center">
+     <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#e6dfd1 0)"><b>${s??"–"}</b></div>
+     <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div></div></div>
+   <div class="grid">${figs.map(f=>`<div class="fig"><span>${f[0]}</span><b>${f[1]??"–"}</b></div>`).join("")}</div>
+   ${o.why?`<div class="note g">${esc(o.why)}</div>`:""}${o.watch_out?`<div class="note w"><b>Watch out:</b> ${esc(o.watch_out)}</div>`:""}
+   <div class="sec">Score breakdown</div>
+   ${SUB.map(([key,l])=>{const v=o.scores?.[key];return `<div class="bar"><span>${l}</span><div class="track"><i style="width:${(v||0)*20}%;background:${col(v)}"></i></div><b>${v??"–"}</b></div>`}).join("")}
+   <div class="sec">Status</div>
+   <div class="statuses">${STATUSES.map(([n,c])=>`<button data-st="${n}" class="${st===n?"on":""}" style="${st===n?"background:"+c:""}">${n}</button>`).join("")}</div>
+   <div class="toggle" id="rvt"><span>Reviewed</span><div class="sw ${r.reviewed?"on":""}"></div></div>
+   <div class="sec">My notes</div>
+   <textarea id="notes" placeholder="Questions for the seller, gut feeling, next step…">${esc(r.notes||"")}</textarea>
+   <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open listing ↗</a>
+   <div class="src">${esc(o.source)} · listed ${fmtDate(o.listing_date)} · added ${fmtDate(o.added_on)}</div>`);
+  $("sheet").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{setReview(id,{status:b.dataset.st,reviewed:true});detail(id)});
+  $("rvt").onclick=()=>{setReview(id,{reviewed:!rv(id).reviewed});detail(id)};
+  $("notes").oninput=e=>setReview(id,{notes:e.target.value},true);
+}
+function settings(){openSheet(`<h2>Settings</h2>
+  <div class="help">Connected to the private repository <b>${esc(vault?.owner)}/${esc(vault?.repo)}</b>. Your token is stored on this phone only, encrypted with your PIN.</div>
+  <button class="btn" id="lk">Lock now</button>
+  <button class="btn ghost" id="rs">Reload from GitHub</button>
+  <button class="btn ghost" id="rt">Change token or PIN</button>`);
+  $("lk").onclick=lockNow;$("rs").onclick=async()=>{closeSheet();await loadData();toast("Up to date")};
+  $("rt").onclick=()=>{closeSheet();store.del("ds_vault");vault=null;token=null;opps=[];render();showSetup()}}
+
+/* ---------- reviews sync ---------- */
+function setReview(id,patch,quiet){reviews[id]={...rv(id),...patch,at:new Date().toISOString()};scheduleSave(quiet)}
+function merge(remote){for(const [id,r] of Object.entries(remote||{})){const l=reviews[id];if(!l||(r.at||"")>(l.at||""))reviews[id]=r}}
+function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),2200)}
+function setSync(t){$("sync").textContent=t??"Synced with your private GitHub repo"}
+function scheduleSave(quiet){clearTimeout(saveTimer);setSync("Saving…");saveTimer=setTimeout(()=>pushReviews(quiet),1200)}
+async function pushReviews(quiet,retry){
+  try{const body={message:"Update reviews from Deal Scout",content:b64e(JSON.stringify({updated:new Date().toISOString(),reviews},null,2)),...(sha?{sha}:{})};
+    const res=await fetch(api("data/reviews.json"),{method:"PUT",headers:{...hdr(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if((res.status===409||res.status===422)&&!retry){const f=await getFile("data/reviews.json");sha=f?.sha||null;merge(f?.json?.reviews);return pushReviews(quiet,true)}
+    if(!res.ok)throw new Error(res.status);sha=(await res.json()).content.sha;setSync();if(!quiet)toast("Saved")
+  }catch(e){setSync("Not saved yet ("+e.message+"): check your connection")}
+}
+
+/* ---------- load ---------- */
+async function loadData(){if(!token)return;setSync("Loading…");
+  try{const [o,r]=await Promise.all([getFile("data/opportunities.json"),getFile("data/reviews.json")]);
+    opps=o?.json?.opportunities||[];updated=o?.json?.updated;sha=r?.sha||null;merge(r?.json?.reviews);setSync();render()}
+  catch(e){setSync("Could not load: "+e.message);if(/token/.test(e.message))toast("Token refused: open ⚙ → Change token")}}
+
+$("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;render();scrollTo({top:0,behavior:"smooth"})}};
+$("sort").onclick=e=>{const b=e.target.closest("[data-s]");if(b){sort=b.dataset.s;$("sort").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));render()}};
+$("list").onclick=e=>{const c=e.target.closest(".card");if(c)detail(c.dataset.id)};
+$("veil").onclick=closeSheet;$("gear").onclick=settings;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)loadData()});
+render();vault?showLock():showSetup();
+</script>
+</body>
+</html>
