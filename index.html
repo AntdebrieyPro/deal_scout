@@ -98,8 +98,8 @@
   .toast.on{transform:translate(-50%,0)}
   .sync{font-size:12px;opacity:.7;margin-top:2px}
   /* lock & setup */
-  body{background:var(--bg);min-height:100vh;min-height:100dvh}
-  html.locked body{background:var(--navy)}
+  body{background:var(--navy);min-height:100vh;min-height:100dvh}
+  .app{background:var(--bg);min-height:100vh;min-height:100dvh;padding-bottom:1px}
   .lock{position:fixed;top:0;left:0;right:0;bottom:-140px;z-index:40;background:var(--navy);color:#f4f1ea;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(160px + var(--safe-b));overflow:auto}
   .lock[hidden]{display:none}
   .lock h1{font-size:30px;margin-bottom:6px}
@@ -127,6 +127,7 @@
 </head>
 <body>
 <div class="lock" id="lock" hidden></div>
+<div class="app">
 <header>
   <div class="top">
     <div><h1>Deal Scout</h1><div class="sub" id="sub">Wallonia &amp; Brussels · loading…</div></div>
@@ -145,6 +146,7 @@
   <div class="row2"><span id="count"></span><span class="sort" id="sort"><button data-s="score" class="on">Best score</button><button data-s="new">Newest</button></span></div>
 </div>
 <main id="list"></main>
+</div>
 
 <div class="veil" id="veil"></div>
 <div class="sheet" id="sheet"></div>
