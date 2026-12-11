@@ -54,6 +54,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .chip{font-size:12px;background:#f1ece2;border-radius:8px;padding:3px 8px;color:#3d4653}
   .chip b{font-weight:650}
+  .src-tag{display:inline-block;font-size:11px;font-weight:650;letter-spacing:.02em;color:#6b5a3e;background:#efe6d6;border-radius:6px;padding:2px 7px;margin-bottom:5px}
   .pill{font-size:11.5px;font-weight:650;border-radius:999px;padding:3px 9px;color:#fff}
   .dot{position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
   .empty{text-align:center;color:var(--muted);padding:50px 20px}
@@ -168,6 +169,7 @@ const score=o=>{const v=Object.values(o.scores||{}).filter(x=>typeof x==="number
 const col=s=>s==null?"var(--gray)":s>=4?"var(--green)":s>=3?"var(--amber)":"var(--red)";
 const k=v=>v==null?null:(v>=1000?"€"+(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,"")+"M":"€"+v+"k");
 const rv=id=>reviews[id]||{};
+const site=o=>{const l=o.link||"";return /cessionpro/.test(l)?"CessionPro":/wallonie-entreprendre/.test(l)?"WE Transmission":/fusacq/.test(l)?"Fusacq":/overnamemarkt|plateformedetransmission/.test(l)?"Overnamemarkt":(()=>{try{return new URL(l).hostname.replace(/^www\./,"")}catch(e){return "web"}})()};
 const statusOf=o=>rv(o.id).status||(o.gone?"Sold / gone":o.unverified?"Unverified":"New");
 const stColor=s=>s==="Unverified"?"var(--amber)":(STATUSES.find(x=>x[0]===s)||[0,"var(--gray)"])[1];
 const fmtDate=d=>d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"date unknown";
@@ -248,7 +250,7 @@ function render(){
     const chips=[["Price",k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",k(o.ebitda_k)]].filter(c=>c[1]).map(c=>`<span class="chip">${c[0]} <b>${c[1]}</b></span>`).join("");
     return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
-      <div class="body"><div class="t">${esc(o.title)}</div><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div>
+      <div class="body"><div class="src-tag">${esc(site(o))}</div><div class="t">${esc(o.title)}</div><div class="meta">${esc(o.sector)} · ${esc(o.location)}</div>
       <div class="chips">${st!=="New"?`<span class="pill" style="background:${stColor(st)}">${st}</span>`:""}${chips||'<span class="chip">No figures published</span>'}</div></div>
       ${!r.reviewed&&st==="New"?'<span class="dot"></span>':""}</button>`}).join(""):`<div class="empty">${token?(tab==="todo"?"All caught up ✨<br>New finds land here every morning.":"Nothing here yet."):""}</div>`;
 }
@@ -275,7 +277,7 @@ function detail(id){const o=opps.find(x=>x.id===id);if(!o)return;const s=score(o
    <div class="toggle" id="rvt"><span>Reviewed</span><div class="sw ${r.reviewed?"on":""}"></div></div>
    <div class="sec">My notes</div>
    <textarea id="notes" placeholder="Questions for the seller, gut feeling, next step…">${esc(r.notes||"")}</textarea>
-   <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open listing ↗</a>
+   <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))} ↗</a>
    <div class="src">${esc(o.source)} · listed ${fmtDate(o.listing_date)} · added ${fmtDate(o.added_on)}</div>`);
   $("sheet").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{setReview(id,{status:b.dataset.st,reviewed:true});detail(id)});
   $("rvt").onclick=()=>{setReview(id,{reviewed:!rv(id).reviewed});detail(id)};
