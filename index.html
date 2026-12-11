@@ -17,9 +17,12 @@
     --r:18px; --safe-b:env(safe-area-inset-bottom);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body,button,a,.card{touch-action:manipulation}
+  *,*::before,*::after{touch-action:manipulation}
   button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  html{background:linear-gradient(var(--navy) 50%,var(--bg) 50%);min-height:100%}
+  html.locked{background:var(--navy)}
+  body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--navy);z-index:35}
+  html,body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   header{background:var(--navy);color:#f4f1ea;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 26px 26px}
   .top{display:flex;justify-content:space-between;align-items:center}
@@ -31,7 +34,7 @@
   .stat b{display:block;font:700 22px/1.1 Georgia,serif}
   .stat span{font-size:12px;opacity:.7}
   .stat.hot b{color:#f0b27a}
-  .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px}
+  .controls{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--bg);padding:14px 16px 8px}
   .tabs{display:flex;background:#e9e3d7;border-radius:14px;padding:4px;gap:2px}
   .tabs button{flex:1;padding:8px 4px;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted)}
   .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -95,7 +98,9 @@
   .toast.on{transform:translate(-50%,0)}
   .sync{font-size:12px;opacity:.7;margin-top:2px}
   /* lock & setup */
-  .lock{position:fixed;inset:0;z-index:40;background:var(--navy);color:#f4f1ea;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(20px + var(--safe-b));overflow:auto}
+  body{background:var(--bg);min-height:100vh;min-height:100dvh}
+  html.locked body{background:var(--navy)}
+  .lock{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100dvh;z-index:40;background:var(--navy);color:#f4f1ea;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(20px + var(--safe-b));overflow:auto}
   .lock[hidden]{display:none}
   .lock h1{font-size:30px;margin-bottom:6px}
   .lock .sub{text-align:center;max-width:300px}
@@ -196,12 +201,13 @@ function bindPad(onFull){const p=$("lock").querySelector(".pad");
     if(entry.length===4)onFull()})}
 async function busy(fn){padBusy=true;setDots(4,"busy");await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));try{return await fn()}finally{padBusy=false}}
 function dots(n){return `<div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<n?"f":""}"></i>`).join("")}</div>`}
-function showLock(){entry="";$("lock").hidden=false;$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
+function lockUI(on){document.documentElement.classList.toggle("locked",on);if(on)scrollTo(0,0)}
+function showLock(){entry="";lockUI(true);$("lock").hidden=false;$("lock").innerHTML=`<h1>Deal Scout</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
   bindPad(tryUnlock);
   $("forget").onclick=()=>{if(confirm("This removes the saved token from this phone. You will paste your GitHub token again and choose a new PIN. Your data on GitHub is not affected.")){store.del("ds_vault");vault=null;showSetup()}}}
-async function tryUnlock(){try{token=await busy(()=>unseal(entry,vault));$("lock").hidden=true;$("lock").innerHTML="";await loadData()}
+async function tryUnlock(){try{token=await busy(()=>unseal(entry,vault));$("lock").hidden=true;$("lock").innerHTML="";lockUI(false);await loadData()}
   catch(e){entry="";setDots(0,"shake");$("err").textContent="Wrong PIN"}}
-function showSetup(){$("lock").hidden=false;$("lock").innerHTML=`<div class="setup"><h1>Deal Scout</h1>
+function showSetup(){lockUI(true);$("lock").hidden=false;$("lock").innerHTML=`<div class="setup"><h1>Deal Scout</h1>
   <div class="sub">One-time setup on this phone. Your listings and notes live in your private GitHub repo; the token is stored on this phone, locked with your PIN.</div>
   <label>GitHub username</label><input id="sOwner" value="${DEFAULT.owner}" autocapitalize="off" autocorrect="off">
   <label>Private data repository</label><input id="sRepo" value="${DEFAULT.repo}" autocapitalize="off" autocorrect="off">
@@ -218,7 +224,7 @@ function renderChoose(msg){$("lock").innerHTML=`<h1>Deal Scout</h1><div class="s
     if(!firstPin){firstPin=entry;entry="";setDots(0);$("pmsg").textContent="Type the PIN again"}
     else if(entry!==firstPin){firstPin=null;entry="";setDots(0,"shake");$("pmsg").textContent="PINs didn't match. Choose a PIN"}
     else{const sealed=await busy(()=>seal(entry,pendingSetup.t));vault={owner:pendingSetup.owner,repo:pendingSetup.repo,...sealed};store.set("ds_vault",vault);
-      token=pendingSetup.t;pendingSetup=null;$("lock").hidden=true;$("lock").innerHTML="";await loadData()}})}
+      token=pendingSetup.t;pendingSetup=null;$("lock").hidden=true;$("lock").innerHTML="";lockUI(false);await loadData()}})}
 function lockNow(){token=null;opps=[];reviews={};render();closeSheet();showLock()}
 
 /* ---------- list ---------- */
@@ -305,6 +311,8 @@ $("sort").onclick=e=>{const b=e.target.closest("[data-s]");if(b){sort=b.dataset.
 $("list").onclick=e=>{const c=e.target.closest(".card");if(c)detail(c.dataset.id)};
 $("veil").onclick=closeSheet;$("gear").onclick=settings;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)loadData()});
+let lastTouch=0;document.addEventListener("touchend",e=>{const now=Date.now();if(now-lastTouch<350&&!e.target.closest("input,textarea")){e.preventDefault();const el=e.target.closest("button:not([data-k]),a,.card,.toggle");if(el)el.click()}lastTouch=now},{passive:false});
+document.addEventListener("gesturestart",e=>e.preventDefault());
 render();vault?showLock():showSetup();
 </script>
 </body>
