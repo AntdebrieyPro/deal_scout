@@ -187,11 +187,13 @@ const score=o=>{const v=Object.values(o.scores||{}).filter(x=>typeof x==="number
 const col=s=>s==null?"var(--gray)":s>=4?"var(--green)":s>=3?"var(--amber)":"var(--red)";
 const k=v=>v==null?null:(v>=1000?"€"+(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,"")+"M":"€"+v+"k");
 const rv=id=>reviews[id]||{};
-const site=o=>{const l=o.link||"";return /zimmo/.test(l)?"Zimmo":/dewaele/.test(l)?"Dewaele":/immoweb/.test(l)?"Immoweb":/immovlan/.test(l)?"Immovlan":/cessionpro/.test(l)?"CessionPro":/wallonie-entreprendre/.test(l)?"WE Transmission":/fusacq/.test(l)?"Fusacq":/overnamemarkt|plateformedetransmission/.test(l)?"Overnamemarkt":(()=>{try{return new URL(l).hostname.replace(/^www\./,"")}catch(e){return "web"}})()};
+const site=o=>{const l=o.link||"";return /biddit/.test(l)?"Biddit":/zimmo/.test(l)?"Zimmo":/dewaele/.test(l)?"Dewaele":/immoweb/.test(l)?"Immoweb":/immovlan/.test(l)?"Immovlan":/cessionpro/.test(l)?"CessionPro":/wallonie-entreprendre/.test(l)?"WE Transmission":/fusacq/.test(l)?"Fusacq":/overnamemarkt|plateformedetransmission/.test(l)?"Overnamemarkt":(()=>{try{return new URL(l).hostname.replace(/^www\./,"")}catch(e){return "web"}})()};
 const statusOf=o=>rv(o.id).status||(o.gone?"Sold / gone":o.unverified?"Unverified":"New");
 const stColor=s=>s==="Unverified"?"var(--amber)":([...STATUSES,...MODES.home.statuses].find(x=>x[0]===s)||[0,"var(--gray)"])[1];
 const eur=v=>v==null?null:"€"+(v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":Math.round(v/1000)+"k");
 const ppm=o=>o.price&&o.living_m2?"€"+Math.round(o.price/o.living_m2).toLocaleString("en-GB")+"/m²":null;
+const dm=d=>d?new Date(d+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
+const sale=o=>o.sale_type==="Online auction"?(o.auction_start&&o.auction_start>new Date().toISOString().slice(0,10)?`Auction ${dm(o.auction_start)}–${dm(o.auction_end)}`:`Auction ends ${dm(o.auction_end)}`):o.sale_type?"Notary sale":null;
 const yld=o=>o.price&&o.rent_month?(o.rent_month*12/o.price*100).toFixed(1)+"%":null;
 const fmtDate=d=>d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"date unknown";
 
@@ -270,7 +272,7 @@ function render(){
   list.sort(sort==="score"?(a,b)=>(score(b)??0)-(score(a)??0):(a,b)=>(b.added_on||"").localeCompare(a.added_on||"")||(b.listing_date||"").localeCompare(a.listing_date||""));
   $("count").textContent=list.length+" "+M().noun[list.length===1?0:1];
   $("list").innerHTML=list.length?list.map(o=>{const s=score(o),r=rv(o.id),st=statusOf(o),h=mode==="home";
-    const chips=(h?[["",o.price_label||eur(o.price)],["",o.living_m2?o.living_m2+" m²":null],["",ppm(o)],["",o.units>1?o.units+" units":o.bedrooms?o.bedrooms+" bed":null],["Yield",yld(o)]]
+    const chips=(h?[["",o.price_label||eur(o.price)],["",o.living_m2?o.living_m2+" m²":null],["",ppm(o)],["",o.units>1?o.units+" units":o.bedrooms?o.bedrooms+" bed":null],["Yield",yld(o)],["",sale(o)]]
       :[["Price",o.price_label||k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",o.ebitda_label||k(o.ebitda_k)]]).filter(c=>c[1]).map(c=>`<span class="chip">${c[0]?c[0]+" ":""}<b>${c[1]}</b></span>`).join("");
     return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
@@ -310,7 +312,8 @@ function detail(id){if(mode==="home")return detailHome(id);const o=opps.find(x=>
 function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=score(o),r=rv(id),st=statusOf(o);
   const figs=[["Asking price",o.price_label||eur(o.price)],["Living area",o.living_m2?o.living_m2+" m²":null],["Price / m²",ppm(o)],["Bedrooms",o.bedrooms],["Units",o.units],["PEB",o.peb],
     ["Rent / month",o.rent_month?"€"+o.rent_month.toLocaleString("en-GB"):null],["Gross yield",yld(o)],["Land",o.land_m2?o.land_m2+" m²":null]];
-  openSheet(`${o.photo?`<a class="hero" href="${esc(o.photo)}" target="_blank" rel="noopener"><img src="${esc(o.photo)}" alt="Façade" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>Façade · ${esc(site(o))}</span></a>`:""}<div style="display:flex;gap:14px;align-items:center">
+  if(o.sale_type)figs.push(["Sale",sale(o)]);
+  openSheet(`${o.photo?`<a class="hero" href="${esc(o.photo)}" target="_blank" rel="noopener"><img src="${esc(o.photo)}" alt="Façade" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>${esc(o.photo_label||"Façade · "+site(o))}</span></a>`:""}<div style="display:flex;gap:14px;align-items:center">
      <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#e6dfd1 0)"><b>${s??"–"}</b></div>
      <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.address||"Address on request")} · ${esc(o.area||o.commune)}</div></div></div>
    <div class="grid">${figs.map(f=>`<div class="fig"><span>${f[0]}</span><b>${f[1]??"–"}</b></div>`).join("")}</div>
@@ -323,6 +326,7 @@ function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=sc
    <div class="sec">My notes</div>
    <textarea id="notes" placeholder="Visit impressions, questions for the agent, works to budget…">${esc(r.notes||"")}</textarea>
    <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))} ↗</a>
+   ${o.address?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}" target="_blank" rel="noopener">See the street on Google Maps ↗</a>`:""}
    <div class="src">${esc(o.agency||o.source)} · added ${fmtDate(o.added_on)}${o.verified_on?" · checked online "+fmtDate(o.verified_on):""}</div>`);
   $("sheet").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{setReview(id,{status:b.dataset.st,reviewed:true});detailHome(id)});
   $("rvt").onclick=()=>{setReview(id,{reviewed:!rv(id).reviewed});detailHome(id)};
