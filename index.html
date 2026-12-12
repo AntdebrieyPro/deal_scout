@@ -72,6 +72,9 @@
   .sheettop .grab{margin:4px auto}
   .x{position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;background:#e6dfd1;display:grid;place-items:center}
   .x:active{background:#d6cdbc}
+  .hero{position:relative;margin:2px 0 16px;border-radius:18px;overflow:hidden;background:#e6dfd1;aspect-ratio:4/3;display:block}
+  .hero img{width:100%;height:100%;object-fit:cover;display:block}
+  .hero span{position:absolute;left:10px;bottom:10px;font-size:11.5px;font-weight:650;color:#fff;background:rgba(15,27,45,.62);padding:4px 9px;border-radius:999px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .sheet h2{font:700 21px/1.25 Georgia,serif;margin:0 0 4px}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
   .fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
@@ -307,7 +310,7 @@ function detail(id){if(mode==="home")return detailHome(id);const o=opps.find(x=>
 function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=score(o),r=rv(id),st=statusOf(o);
   const figs=[["Asking price",o.price_label||eur(o.price)],["Living area",o.living_m2?o.living_m2+" m²":null],["Price / m²",ppm(o)],["Bedrooms",o.bedrooms],["Units",o.units],["PEB",o.peb],
     ["Rent / month",o.rent_month?"€"+o.rent_month.toLocaleString("en-GB"):null],["Gross yield",yld(o)],["Land",o.land_m2?o.land_m2+" m²":null]];
-  openSheet(`<div style="display:flex;gap:14px;align-items:center">
+  openSheet(`${o.photo?`<a class="hero" href="${esc(o.photo)}" target="_blank" rel="noopener"><img src="${esc(o.photo)}" alt="Façade" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>Façade · ${esc(site(o))}</span></a>`:""}<div style="display:flex;gap:14px;align-items:center">
      <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#e6dfd1 0)"><b>${s??"–"}</b></div>
      <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.address||"Address on request")} · ${esc(o.area||o.commune)}</div></div></div>
    <div class="grid">${figs.map(f=>`<div class="fig"><span>${f[0]}</span><b>${f[1]??"–"}</b></div>`).join("")}</div>
