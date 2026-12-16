@@ -436,24 +436,24 @@ function simGroups(s,c,P,mb,m,pdf){const ok=pdf?"":" ✓";
 // month-by-month projection: loan balances, property value, cash put in, and yearly returns (IRR) on your cash and on the total cash
 function simProject(s,P,c,years){
   const n=s.years*12, i=s.rate/1200, fn=(s.famY||0)*12, fi=(s.famRate||0)/1200, wm=Math.max(0,s.wm), g=(s.grow||0)/100;
-  let bank=c.bank, fam=s.fam||0, myCash=s.own, out={};
+  let bank=c.bank, fam=s.fam||0, myCash=s.own, inWorks=0, inRented=0, out={};
   const my=[-s.own], tot=[-(s.own+(s.fam||0))];
   for(let m=1;m<=years*12;m++){
     const bp=m<=n&&bank>0.5?Math.min(c.pay,bank*(1+i)):0, fp=m<=fn&&fam>0.5?Math.min(c.famPay,fam*(1+fi)):0;
     bank=bank*(1+i)-bp; fam=fam*(1+fi)-fp;
     const works=m<=wm, costs=c.running+(works?s.util:0), rent=works?0:c.rentEff;
     const mine=bp+fp+costs-rent;            // what leaves your pocket this month (negative = surplus)
-    myCash+=Math.max(0,mine);
+    myCash+=Math.max(0,mine); if(works)inWorks+=Math.max(0,mine); else inRented+=Math.max(0,mine);
     my.push(-mine); tot.push(-(bp+costs-rent)); // the family as a whole: family-loan payments stay inside
     if(m%12===0){const y=m/12, value=(P+c.worksT)*Math.pow(1+g,y), nw=value-bank-fam;
       const irr=cf=>{const f=r=>cf.reduce((a,v,k)=>a+v/Math.pow(1+r,k),0);let lo=-0.99,hi=1;if(f(lo)*f(hi)>0)return null;for(let k=0;k<80;k++){const mid=(lo+hi)/2;f(lo)*f(mid)<=0?hi=mid:lo=mid}return (Math.pow(1+(lo+hi)/2,12)-1)*100};
-      out[y]={value,bank,fam,nw,myCash,gain:nw-myCash,
+      out[y]={value,bank,fam,nw,myCash,inWorks,inRented,gain:nw-myCash,
         rMy:irr([...my.slice(0,-1),my[my.length-1]+value-bank-fam]),
         rTot:irr([...tot.slice(0,-1),tot[tot.length-1]+value-bank])}}}
   return out}
 function simTenYears(s,P,c){const k=v=>Math.abs(v)<500?"€0":(v<0?"−":"")+"€"+Math.round(Math.abs(v)/1000).toLocaleString("en-GB")+"k",pr=simProject(s,P,c,20),ys=[1,5,10,20].filter(y=>pr[y]),pct=v=>v==null?"–":v.toFixed(1)+"%";
   const rows=[["Property value",y=>k(pr[y].value)],["Bank loan left",y=>k(-pr[y].bank)],["Family loan left",y=>k(-pr[y].fam)],["Net worth",y=>k(pr[y].nw),1],
-    ["Your cash in",y=>k(pr[y].myCash)],["Your gain",y=>k(pr[y].gain),1],["Total return on my cash / year",y=>pct(pr[y].rMy)],["Total return on total cash / year",y=>pct(pr[y].rTot)]];
+    ["Own cash",y=>k(s.own)],["Paid during works (no rent)",y=>k(pr[y].inWorks)],["Paid once rented",y=>k(pr[y].inRented)],["Your cash in, total",y=>k(pr[y].myCash),1],["Your gain",y=>k(pr[y].gain),1],["Total return on my cash / year",y=>pct(pr[y].rMy)],["Total return on total cash / year",y=>pct(pr[y].rTot)]];
   return `<table class="tbl ten"><tr><th>End of year</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr>${rows.map(([l,f,b])=>`<tr${b?' class="me"':""}><td>${l}</td>${ys.map(y=>`<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
    <div class="help">Value grows ${+(s.grow||0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
