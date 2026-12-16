@@ -136,7 +136,7 @@
   .simhead{background:var(--navy);color:#f4f1ea;border-radius:18px;padding:14px 16px;margin:12px 0;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:4;box-shadow:0 6px 18px rgba(15,27,45,.25)}
   .lp{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px 10px;align-items:baseline}
   .lp .h{font-size:11.5px;opacity:.65} .lp .l{font-size:13px;font-weight:600} .lp .l small{display:block;font-weight:400;font-size:11.5px;opacity:.65}
-  .lp .v{font:700 18px/1.3 Georgia,serif;color:#f0b27a;text-align:right} .lp .h.r{text-align:right}
+  .lp .v{font:700 18px/1.3 Georgia,serif;color:#f0b27a;text-align:right} .lp .v.pos{color:#9fd8b8} .lp .h.r{text-align:right}
   .lp .sep{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);margin:4px 0}
   .simhead span{font-size:12.5px;opacity:.75}
   .simhead b{display:block;font:700 30px/1.15 Georgia,serif;color:#f0b27a;margin:4px 0}
@@ -389,7 +389,7 @@ function simCalc(s,P){
   const total=need+deedC, running=(s.tax+s.ins)/12;
   const y1=pay+famPay+running+s.util-(wm?rentIn/wm:0), after=pay+famPay+running-s.coloc;
   // with rent: the rent pays the bank payment first, then the family loan
-  const rb=Math.max(0,pay-s.coloc), rf=Math.max(0,famPay-Math.max(0,s.coloc-pay)), surplus=Math.max(0,s.coloc-pay-famPay);
+  const rb=-Math.max(0,pay-s.coloc), rf=Math.max(0,s.coloc-pay)-famPay, surplus=Math.max(0,s.coloc-pay-famPay); // signed: negative = you pay, positive = rent left over
   return {fees,regC,notC,notPct,ab,worksT,carry,bank,deedC,total,pay,famPay,running,y1,after,rb,rf,surplus,net:after,interest:pay*n-bank,ok:pay<=s.cap+0.5,
     revY:s.coloc*12,yieldT:total?s.coloc*12/total*100:0,cover:(pay+famPay)?s.coloc/(pay+famPay)*100:0}}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
@@ -409,10 +409,10 @@ async function simPDF(s,o){let J;try{J=await loadJsPDF()}catch(e){toast("Check y
     rows.forEach((r,ri)=>{if(ri===meIdx){doc.setFillColor(251,241,230);doc.rect(L-4,y-11,R-L+8,15,"F")}r.forEach((v,i)=>{font(10,ri===meIdx,i===colorCol&&r.ok!=null?(r.ok?green:red):navy);doc.text(String(v),i?xs[i]:xs[0],y,{align:i?"right":"left"})});y+=13.5})};
   font(20,true);doc.text("Loan simulation",L,y);y+=18;font(10,false,muted);
   doc.text((o?o.title:"Manual scenario (no listing linked)")+" - "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}),L,y,{maxWidth:R-L});y+=20;
-  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,92,10,10,"F");const ng=v=>v>0.5?"- "+e(v):"EUR 0";
+  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,92,10,10,"F");const ng=v=>v<-0.5?"- "+e(-v):v>0.5?"+ "+e(v):"EUR 0";
   font(9,false,[200,200,200]);doc.text(`Monthly loan payments at a bid of ${e(P)}`,L+16,y+20);doc.text("Bank",L+360,y+20,{align:"right"});doc.text("Family",R-16,y+20,{align:"right"});
-  const hr=(yy,lab,sub,b,f)=>{font(11,true,[244,241,234]);doc.text(lab,L+16,yy);font(8.5,false,[190,190,190]);doc.text(sub,L+16,yy+12);font(14,true,[240,178,122]);doc.text(ng(b),L+360,yy+4,{align:"right"});doc.text(ng(f),R-16,yy+4,{align:"right"})};
-  hr(y+42,"Loan with no rent","works period",c.pay,c.famPay);hr(y+72,"Loan with rent",e(s.coloc)+" / month rent, paying the bank first",c.rb,c.rf);y+=108;
+  const hr=(yy,lab,sub,b,f)=>{font(11,true,[244,241,234]);doc.text(lab,L+16,yy);font(8.5,false,[190,190,190]);doc.text(sub,L+16,yy+12);[[b,L+360],[f,R-16]].forEach(([v,x])=>{font(14,true,v<-0.5?[240,178,122]:[159,216,184]);doc.text(ng(v),x,yy+4,{align:"right"})})};
+  hr(y+42,"Loan with no rent","works period",-c.pay,-c.famPay);hr(y+72,"Loan with rent",e(s.coloc)+" / month rent, paying the bank first",c.rb,c.rf);y+=108;
   font(9.5,true,c.ok?green:red);doc.text(`Maximum bid with your finances: ${mb?e(mb):"not affordable"} - bank payment at this bid is ${c.ok?"within":"over"} your ${e(s.cap)} / month limit.`,L,y);y+=16;
   if(s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865){font(9.5,true,red);doc.text(`Allowance cliff: above ${e(ABAT_CAP)} you lose the ${e(ABAT_BASE*REG)} registration allowance. Bidding exactly ${e(ABAT_CAP)} is cheaper overall.`,L,y,{maxWidth:R-L});y+=22}
   sec("Monthly cash out");
@@ -447,10 +447,9 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
   root.innerHTML=`<div style="padding-top:12px"><label style="margin-top:0">Linked listing</label>
    <select id="simLink" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);color:var(--ink);-webkit-appearance:none;appearance:none">
      <option value="">Not linked · manual figures</option>${opts.map(x=>`<option value="${esc(x.id)}" ${x.id===L?"selected":""}>${esc(x.title)}${x.price?" · "+eur(x.price):""}</option>`).join("")}</select>
-   <div class="help">${o?"Bid, rent and sale type start from this listing; your changes are kept for it.":"Pick a home to load its price and rent, or type your own figures."}</div>
-   ${o?`<button class="btn ghost" id="simOpen" style="margin-top:10px;padding:10px">Open the listing</button>`:""}</div>
+</div>
    <div class="simhead" id="simhead"></div>
-   <button class="btn ghost" id="simPdf" style="margin:0 0 12px">Download as PDF</button>
+   <div style="display:flex;gap:8px;margin:-4px 0 12px">${o?`<button class="btn ghost" id="simOpen" style="margin:0;padding:8px;font-size:13px;flex:1">Open listing</button>`:""}<button class="btn ghost" id="simPdf" style="margin:0;padding:8px;font-size:13px;flex:1">Download PDF</button></div>
    <div id="simout"></div>
    <div class="sec">${o?"This property":"The property"}</div>
    <div class="sg">${f("bid","Bid / price (€)")}${f("works","Works incl. architect & VAT (€)")}${f("coloc","Expected rent once rented (€/mo)")}${f("wm","Works duration (months)")}${f("rent","Current rent received (€/mo)")}${f("rentMo","Months of rent before works")}</div>
@@ -470,10 +469,10 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     if(nb.dataset.k!==nk){nb.dataset.k=nk;nb.innerHTML=`<label>Notary & fees (%)</label><input data-k="${nk}" inputmode="decimal" value="${s[nk]??""}" placeholder="${s.sale==="auction"?"auto: "+bidditNotary(P)+"%":""}">`;bindInputs(nb)}
     else if(nk==="notaryA")nb.querySelector("input").placeholder="auto: "+bidditNotary(P)+"%";
     $("notaryHelp").textContent=s.sale==="auction"?`Biddit: leave notary empty to use the notary's fixed scale (${bidditNotary(P)}% at this price, incl. Biddit and admin costs).`:"Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
-    const neg=v=>v>0.5?"−"+eurF(v):"€0";
+    const sv=v=>v<-0.5?`<span class="v">−${eurF(-v)}</span>`:`<span class="v pos">${v>0.5?"+"+eurF(v):"€0"}</span>`;
     $("simhead").innerHTML=`<div class="lp"><span class="h">Per month · bid ${eur(P)}</span><span class="h r">Bank</span><span class="h r">Family</span><div class="sep"></div>
-      <span class="l">Loan with no rent<small>works period</small></span><span class="v">${neg(c.pay)}</span><span class="v">${neg(c.famPay)}</span><div class="sep"></div>
-      <span class="l">Loan with rent<small>${eurF(s.coloc)}/mo rent${c.surplus>0.5?" · "+eurF(c.surplus)+" left over":""}</small></span><span class="v">${neg(c.rb)}</span><span class="v">${neg(c.rf)}</span></div>`;
+      <span class="l">Loan with no rent<small>works period</small></span>${sv(-c.pay)}${sv(-c.famPay)}<div class="sep"></div>
+      <span class="l">Loan with rent<small>${eurF(s.coloc)}/mo rent</small></span>${sv(c.rb)}${sv(c.rf)}</div>`;
     const figs=[["Maximum bid",mb?eurF(mb):"Not affordable"],["Bank vs your limit",c.ok?"Within ✓":"Over "+eurF(s.cap)+" limit"],["Family / month",eurF(c.famPay)],["Tax & insurance / mo",eurF(c.running)],["Rent / month",eurF(s.coloc)],["Rent covers",Math.round(c.cover)+"% of loans"],["Cash out / year after works",eurF(c.after*12)],
       ["Purchase costs",eurF(c.fees)+(c.ab?" ✓":"")],["Registration duties",eurF(c.regC)],["Notary & fees",eurF(c.notC)],["Works, all-in",eurF(c.worksT)],["Total project",eurF(c.total)],["Own cash in",eurF(s.own)],["Family loan",eurF(s.fam)],["Bank loan",eurF(c.bank)],
       ["Mortgage deed costs",eurF(c.deedC)],["Bank interest, total",eurF(c.interest)],["Gross yield on total",c.yieldT.toFixed(1)+"%"]];
