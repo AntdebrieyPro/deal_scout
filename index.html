@@ -131,6 +131,24 @@
   .setup .help{color:#f4f1ea;opacity:.6}
   .setup .btn{background:#c8743a}
   .err{color:#f0b27a;font-size:13.5px;margin-top:12px;min-height:18px}
+  /* simulator */
+  .btn.acc{background:var(--accent)}
+  .simhead{background:var(--navy);color:#f4f1ea;border-radius:18px;padding:16px;margin:12px 0}
+  .simhead span{font-size:12.5px;opacity:.75}
+  .simhead b{display:block;font:700 30px/1.15 Georgia,serif;color:#f0b27a;margin:4px 0}
+  .simhead .ok{color:#9fd8b8} .simhead .ko{color:#f0b27a}
+  .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+  .sg label{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600}
+  .sg input{padding:9px 11px;border-radius:11px;font-size:15px}
+  .seg{display:flex;background:#e9e3d7;border-radius:12px;padding:3px;gap:2px;margin-top:4px}
+  .seg button{flex:1;padding:8px 4px;border-radius:10px;font-size:13px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .tbl th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:right;padding:8px 8px;background:#f1ece2}
+  .tbl td{text-align:right;padding:8px 8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl tr.me td{background:#fbf1e6;font-weight:650}
+  .tbl .no{color:var(--red)} .tbl .yes{color:var(--green)}
 </style>
 </head>
 <body>
@@ -317,6 +335,7 @@ function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=sc
      <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#e6dfd1 0)"><b>${s??"–"}</b></div>
      <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.address||"Address on request")} · ${esc(o.area||o.commune)}</div></div></div>
    <div class="grid">${figs.map(f=>`<div class="fig"><span>${f[0]}</span><b>${f[1]??"–"}</b></div>`).join("")}</div>
+   <button class="btn acc" id="simb" style="margin:0 0 12px">Financial simulator · how high can I bid?</button>
    ${o.why?`<div class="note g">${esc(o.why)}</div>`:""}${o.watch_out?`<div class="note w"><b>Watch out:</b> ${esc(o.watch_out)}</div>`:""}
    <div class="sec">Score breakdown</div>
    ${M().subs.map(([key,l])=>{const v=o.scores?.[key];return `<div class="bar"><span>${l}</span><div class="track"><i style="width:${(v||0)*20}%;background:${col(v)}"></i></div><b>${v??"–"}</b></div>`}).join("")}
@@ -328,10 +347,74 @@ function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=sc
    <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))} ↗</a>
    ${o.address?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}" target="_blank" rel="noopener">See the street on Google Maps ↗</a>`:""}
    <div class="src">${esc(o.agency||o.source)} · added ${fmtDate(o.added_on)}${o.verified_on?" · checked online "+fmtDate(o.verified_on):""}</div>`);
+  $("simb").onclick=()=>simulator(id);
   $("sheet").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{setReview(id,{status:b.dataset.st,reviewed:true});detailHome(id)});
   $("rvt").onclick=()=>{setReview(id,{reviewed:!rv(id).reviewed});detailHome(id)};
   $("notes").oninput=e=>setReview(id,{notes:e.target.value},true);
 }
+/* ---------- financial simulator (homes) ---------- */
+// Biddit fixed-fee scale for Brussels (registration 12.5% + notary + costs), from the notary's sale conditions (art. 25)
+const BIDDIT_FEES=[[30000,.28],[40000,.2185],[50000,.2005],[60000,.189],[70000,.181],[80000,.1745],[90000,.169],[100000,.165],[110000,.162],[125000,.159],[150000,.156],[175000,.152],[200000,.149],[225000,.147],[250000,.1455],[275000,.144],[300000,.1425],[325000,.1415],[375000,.1405],[400000,.1385],[425000,.138],[500000,.1375],[550000,.136],[600000,.135],[750000,.1345],[1e6,.133],[2e6,.1315],[3e6,.1295]];
+const ABAT_CAP=600000, ABAT_BASE=200000, REG=0.125; // Brussels first-home allowance: no duties on the first €200k if price ≤ €600k
+const FIN_KEYS=["own","fam","famY","rate","years","cap","deed"];
+const SIM0={own:100000,fam:0,famY:20,rate:3.3,years:25,cap:2500,deed:2,
+  bid:0,works:0,arch:10,cont:15,grant:0,wm:12,tax:3000,ins:1500,util:150,rent:0,rentMo:0,coloc:0,abat:true,sale:"private",notary:1.6};
+const eurF=v=>(v<0?"−":"")+"€"+Math.round(Math.abs(v)).toLocaleString("en-GB");
+function simState(o){const s={...SIM0,...(rv("_finance").sim||{}),...(rv(o.id).sim||{})};
+  if(!rv(o.id).sim){s.bid=o.price||0;s.rent=o.rent_month||0;s.sale=(o.sale_type==="Online auction"||/biddit/.test(o.link||""))?"auction":"private"}
+  return s}
+function simCalc(s,P){
+  const ab=s.abat&&P<=ABAT_CAP;let fees;
+  if(s.sale==="auction"){const r=(BIDDIT_FEES.find(f=>P<=f[0])||BIDDIT_FEES[BIDDIT_FEES.length-1])[1];fees=P*r-(ab?ABAT_BASE*REG:0)}
+  else fees=REG*Math.max(0,P-(ab?ABAT_BASE:0))+P*s.notary/100;
+  const worksT=s.works*(1+s.arch/100+s.cont/100)-s.grant;
+  const carry=(s.tax+s.ins)*s.wm/12+s.util*s.wm-s.rent*s.rentMo;
+  const need=P+fees+worksT+carry;
+  const bank=Math.max(0,(need-s.own-s.fam)/(1-s.deed/100)), deedC=bank*s.deed/100;
+  const i=s.rate/1200,n=s.years*12, pay=bank?(i?bank*i/(1-Math.pow(1+i,-n)):bank/n):0;
+  const famPay=s.famY?s.fam/(s.famY*12):0;
+  return {fees,ab,worksT,carry,bank,deedC,total:need+deedC,pay,famPay,net:pay+famPay-s.coloc,interest:pay*n-bank,ok:pay<=s.cap+0.5}}
+function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
+function simulator(id){const o=props.find(x=>x.id===id);if(!o)return;let s=simState(o);
+  const f=(k,l)=>`<div><label>${l}</label><input data-k="${k}" inputmode="decimal" value="${s[k]}"></div>`;
+  openSheet(`<button class="btn ghost" id="back" style="margin:0 0 10px;padding:9px">← Back to the property</button>
+   <h2>Financial simulator</h2><div class="meta">${esc(o.title)}</div>
+   <div class="simhead" id="simhead"></div>
+   <div id="simout"></div>
+   <div class="sec">This property</div>
+   <div class="sg">${f("bid","Bid / price (€)")}${f("works","Works, VAT incl. (€)")}${f("rent","Current rent received (€/mo)")}${f("rentMo","Months of rent before works")}${f("coloc","Colocation income after works (€/mo)")}${f("wm","Works duration (months)")}</div>
+   <label>Type of sale</label><div class="seg" id="seg"><button data-v="auction">Biddit auction</button><button data-v="private">Private sale</button></div>
+   <div class="sg" id="notaryRow" style="margin-top:10px">${f("notary","Notary & admin (% of price)")}</div>
+   <div class="toggle" id="abt"><span>First home: registration allowance</span><div class="sw"></div></div>
+   <div class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</div>
+   <div class="sec">Works & carrying costs</div>
+   <div class="sg">${f("arch","Architect / engineer (% of works)")}${f("cont","Contingency (% of works)")}${f("grant","Renovation grants expected (€)")}${f("tax","Property tax (€/year)")}${f("ins","Insurance (€/year)")}${f("util","Energy & water during works (€/mo)")}</div>
+   <div class="sec">Your finances · shared by all homes</div>
+   <div class="sg">${f("own","Own cash (€)")}${f("fam","Family loan (€)")}${f("famY","Family loan length (years, 0%)")}${f("rate","Bank rate (% / year)")}${f("years","Bank loan length (years)")}${f("cap","Max bank payment (€/mo)")}${f("deed","Mortgage deed costs (% of loan)")}</div>
+   <div class="src">Estimates only. Fee scale: Biddit Brussels sale conditions; check the abattement, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</div>`);
+  const draw=()=>{const P=s.bid,c=simCalc(s,P),mb=maxBid(s),cliff=s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865;
+    $("seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.sale));
+    $("notaryRow").style.display=s.sale==="private"?"":"none";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
+    $("simhead").innerHTML=`<span>Maximum bid with your finances</span><b>${mb?eurF(mb):"Not affordable"}</b>
+      <span class="${c.ok?"ok":"ko"}">At ${eurF(P)}: bank payment ${eurF(c.pay)}/mo · ${c.ok?"within":"above"} your ${eurF(s.cap)}/mo limit</span>`;
+    const figs=[["Purchase costs",eurF(c.fees)+(c.ab?" ✓":"")],["Works, all-in",eurF(c.worksT)],["Carrying (works)",eurF(c.carry)],["Total project",eurF(c.total)],["Bank loan",eurF(c.bank)],["Mortgage deed",eurF(c.deedC)],
+      ["Bank / month",eurF(c.pay)],["Family / month",eurF(c.famPay)],["Net / month after rent",eurF(c.net)],["Bank interest, total",eurF(c.interest)],["Own cash in",eurF(s.own)],["Family loan",eurF(s.fam)]];
+    const steps=[-40000,-20000,0,20000,40000].map(d=>Math.max(10000,Math.round((P+d)/1000)*1000));
+    if(s.abat&&Math.abs(P-ABAT_CAP)<=60000)steps.push(ABAT_CAP,ABAT_CAP+1000);
+    const ladder=[...new Set(steps)].sort((a,b)=>a-b).map(b=>{const x=simCalc(s,b);return `<tr class="${b===P?"me":""}"><td>${eurF(b)}</td><td>${eurF(x.fees)}</td><td>${eurF(x.total)}</td><td class="${x.ok?"yes":"no"}">${eurF(x.pay)}</td></tr>`}).join("");
+    const wk=[0.67,1,1.33].map(m=>{const w=Math.round(s.works*m/1000)*1000,v=maxBid({...s,works:w});return `<tr class="${m===1?"me":""}"><td>${eurF(w)}</td><td>${eurF(w*(1+s.arch/100+s.cont/100)-s.grant)}</td><td>${v?eurF(v):"–"}</td></tr>`}).join("");
+    $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
+      <div class="grid">${figs.map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
+      <div class="sec">Bid ladder</div><table class="tbl"><tr><th>Bid</th><th>Fees</th><th>Total</th><th>Bank/mo</th></tr>${ladder}</table>
+      <div class="sec">Max bid by works budget</div><table class="tbl"><tr><th>Works</th><th>All-in</th><th>Max bid</th></tr>${wk}</table>`};
+  const save=k=>{if(FIN_KEYS.includes(k)){const fin={};FIN_KEYS.forEach(x=>fin[x]=s[x]);setReview("_finance",{sim:fin},true)}
+    else{const own={};Object.keys(SIM0).filter(x=>!FIN_KEYS.includes(x)).forEach(x=>own[x]=s[x]);setReview(id,{sim:own},true)}};
+  $("sheet").querySelectorAll("input[data-k]").forEach(inp=>inp.oninput=()=>{let t=inp.value.replace(/[\s€%]/g,"");t=/^\d{1,3}([.,]\d{3})+$/.test(t)?t.replace(/[.,]/g,""):t.replace(",",".");const v=parseFloat(t);s[inp.dataset.k]=isFinite(v)?v:0;draw();save(inp.dataset.k)});
+  $("seg").onclick=e=>{const b=e.target.closest("[data-v]");if(b){s.sale=b.dataset.v;draw();save("sale")}};
+  $("abt").onclick=()=>{s.abat=!s.abat;draw();save("abat")};
+  $("back").onclick=()=>detailHome(id);
+  draw()}
+
 function settings(){openSheet(`<h2>Settings</h2>
   <div class="help">Connected to the private repository <b>${esc(vault?.owner)}/${esc(vault?.repo)}</b>. Your token is stored on this phone only, encrypted with your PIN.</div>
   <button class="btn" id="lk">Lock now</button>
