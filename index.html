@@ -405,7 +405,7 @@ function simCalc(s,P){
 function simGroups(s,c,P,mb,m,pdf){const ok=pdf?"":" ✓";
   return [["Acquisition costs",[["Total cost",m(P+c.fees+c.worksT)],["Bid / price",m(P)],["Registration duties"+(c.ab?(pdf?" (allowance)":" ✓"):""),m(c.regC)],["Notary & fees",m(c.notC)],["Price + costs",m(P+c.fees)],["Maximum bid",mb?m(mb):"Not affordable"]]],
     ["Works",[["Works budget",m(s.works)],["Contingency "+(+s.cont)+"%",m(s.works*s.cont/100)],["Grants",m(-s.grant)],["Works, all-in",m(c.worksT)],["Duration",s.wm+" months"],["Costs during works",m(c.carry)]]],
-    ["Rent, annual costs & yield",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Gross yield",c.yieldT.toFixed(1)+"%"],["Net yield",(c.total?(c.revY-c.vacY-c.running*12)/c.total*100:0).toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["Cash out / year after works",m(c.after*12)]]],
+    ["Rent, annual costs & yield",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Gross yield",c.yieldT.toFixed(1)+"%"],["Net yield",(c.total?(c.revY-c.vacY-c.running*12)/c.total*100:0).toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["You pay / year once rented",m(c.after*12)]]],
     ["Financing",[["Total project",m(c.total)],["Own cash in",m(s.own)],["Family loan",m(s.fam)],["Bank loan",m(c.bank)],["Mortgage deed costs",m(c.deedC)],["Bank interest, total",m(c.interest)],["Bank / month",m(c.pay)],["Family / month",m(c.famPay)],["Bank vs your limit",c.ok?"Within"+ok:"Over "+m(s.cap)]]]]}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
@@ -431,11 +431,12 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win
   hr(y+42,"Loan with no rent","works period",-c.pay,-c.famPay,-c.pay-c.famPay);hr(y+72,"Loan with rent",e(c.rentEff)+" / month rent after "+(+(s.vac||0))+"% vacancy",c.rb,c.rf,c.rb+c.rf);y+=108;
   font(9.5,true,c.ok?green:red);doc.text(`Maximum bid with your finances: ${mb?e(mb):"not affordable"} - bank payment at this bid is ${c.ok?"within":"over"} your ${e(s.cap)} / month limit.`,L,y);y+=16;
   if(s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865){font(9.5,true,red);doc.text(`Allowance cliff: above ${e(ABAT_CAP)} you lose the ${e(ABAT_BASE*REG)} registration allowance. Bidding exactly ${e(ABAT_CAP)} is cheaper overall.`,L,y,{maxWidth:R-L});y+=22}
-  sec("Monthly cash out");
-  pairs([["Property tax & insurance",e(c.running)],["Energy & water (works period)",e(s.util)],["Rent once rented (after vacancy)",e(-c.rentEff)],
-    ["Cash out, works period",e(c.y1)],["Cash out, after works",e(c.after)],["Cash out per year after works",e(c.after*12)]]);
-  simGroups(s,c,P,mb,e,true).forEach(([t,fs],i)=>{sec((i+1)+". "+t);pairs(fs)});
-  if(y+130>836){doc.addPage();y=48}sec("Assumptions");
+  const cash=["Monthly cash out (what you pay yourself)",[["Bank + family loans",e(c.pay+c.famPay)],["Property tax & insurance",e(c.running)],["Energy & water (works only)",e(s.util)],["Rent after vacancy (once rented)",e(-c.rentEff)],
+    ["You pay / month during works",e(c.y1)],["You pay / month once rented",e(c.after)],["You pay / year once rented",e(c.after*12)]]];
+  const gs=simGroups(s,c,P,mb,e,true);gs[2][1]=gs[2][1].filter(x=>!x[0].startsWith("You pay"));gs.splice(3,0,cash);
+  gs.forEach(([t,fs],i)=>{sec((i+1)+". "+t);pairs(fs)});
+  if(y+140>836){doc.addPage();y=48}else{y+=6;doc.setDrawColor(...navy);doc.setLineWidth(1.2);doc.line(L,y,R,y);doc.setLineWidth(.5);y+=8}
+  sec("Assumptions");
   pairs([["Type of sale",s.sale==="auction"?"Biddit auction (fee scale)":"Private sale"],["First-home allowance",s.abat?"Yes":"No"],["Registration duties",pc(s.reg??12.5)+" of price"],["Notary & fees",pc(c.notPct)+" of price"+(s.sale==="auction"&&s.notaryA==null?" (Biddit scale)":"")],
     ["Property tax",e(s.tax)+" / year"],["Insurance",e(s.ins)+" / year"],["Energy & water in works",e(s.util)+" / month"],["Vacancy (vide locatif)",pc(s.vac||0)+" of rent"],
     ["Family loan length",s.famY+" years, 0%"],["Bank rate",pc(s.rate)+" / year"],["Bank loan length",s.years+" years"],["Max bank payment",e(s.cap)+" / month"],["Mortgage deed costs",pc(s.deed)+" of loan"]]);
