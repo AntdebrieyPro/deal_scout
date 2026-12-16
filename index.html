@@ -416,7 +416,7 @@ function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf.jsPDF);
     sc.onload=()=>res(window.jspdf.jsPDF);sc.onerror=()=>{loadJsPDF.p=null;sc.remove();rej(new Error("PDF tool could not load"))};document.head.appendChild(sc)}))}
 const isStandalone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
 async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win.close();toast("Check your connection: "+e.message);return}
-  const e=v=>(v<0?"-":"")+"EUR "+Math.round(Math.abs(v)).toLocaleString("en-GB"), pc=v=>(+v).toLocaleString("en-GB",{maximumFractionDigits:2})+"%";
+  const e=v=>(v<0?"-":"")+"€"+Math.round(Math.abs(v)).toLocaleString("en-GB"), pc=v=>(+v).toLocaleString("en-GB",{maximumFractionDigits:2})+"%";
   const P=s.bid,c=simCalc(s,P),mb=maxBid(s),doc=new J({unit:"pt",format:"a4"}),L=40,R=555;let y=48;
   const navy=[15,27,45],muted=[107,114,128],line=[230,224,212],acc=[200,116,58],red=[181,71,58],green=[47,125,91];
   const font=(sz,b,col)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);doc.setTextColor(...(col||navy))};
@@ -428,7 +428,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win
     rows.forEach((r,ri)=>{if(ri===meIdx){doc.setFillColor(251,241,230);doc.rect(L-4,y-11,R-L+8,15,"F")}r.forEach((v,i)=>{font(10,ri===meIdx,i===colorCol&&r.ok!=null?(r.ok?green:red):navy);doc.text(String(v),i?xs[i]:xs[0],y,{align:i?"right":"left"})});y+=13.5})};
   font(20,true);doc.text("Loan simulation",L,y);y+=18;font(10,false,muted);
   doc.text((o?o.title:"Manual scenario (no listing linked)")+" - "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}),L,y,{maxWidth:R-L});y+=20;
-  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,118,10,10,"F");const ng=v=>v<-0.5?"- "+e(-v):v>0.5?"+ "+e(v):"EUR 0";
+  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,118,10,10,"F");const ng=v=>v<-0.5?"-"+e(-v):v>0.5?"+"+e(v):"€0";
   font(9,false,[200,200,200]);doc.text(`Monthly cash out at a bid of ${e(P)}`,L+16,y+20);doc.text("Bank",L+290,y+20,{align:"right"});doc.text("Family",L+395,y+20,{align:"right"});doc.text("Costs",R-16,y+20,{align:"right"});
   const hr=(yy,lab,sub,b,f,t)=>{font(11,true,[244,241,234]);doc.text(lab,L+16,yy);font(9.5,true,sub<-0.5?[240,178,122]:[159,216,184]);doc.text("Total "+ng(sub)+" / month",L+16,yy+13);[[b,L+290],[f,L+395],[t,R-16]].forEach(([v,x])=>{font(13,true,v<-0.5?[240,178,122]:[159,216,184]);doc.text(ng(v),x,yy+4,{align:"right"})})};
   hr(y+42,"Loan with no rent",-c.y1,-c.pay,-c.famPay,c.ncNo);hr(y+72,"Loan with rent",-c.after,c.rb,c.rf,c.rc);
@@ -449,7 +449,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win
       ["Vacancy / month",e(-(c.vacY/12))],["Energy & water (works only)",e(-s.util)],["Rent / month",e(s.coloc)],["You pay / month during works",e(-c.y1)],["You pay / month once rented",e(-c.after)],["You pay / year once rented",e(-c.after*12)]],e(-c.after)+" / month"],
     [gs[3][0],gs[3][1],e(c.total)]];
   out.forEach(([t,fs,tot],i)=>{secT((i+1)+". "+t,tot);pairs(fs)});
-  if(y+22>834){doc.addPage();y=48}y+=2;font(7.5,false,muted);doc.text("Estimates only (Deal Scout). Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first EUR 200,000 if the total price is at most EUR 600,000. Check with your notary, bank and architect.",L,y,{maxWidth:R-L});
+  if(y+22>834){doc.addPage();y=48}y+=2;font(7.5,false,muted);doc.text("Estimates only (Deal Scout). Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first €200,000 if the total price is at most €600,000. Check with your notary, bank and architect.",L,y,{maxWidth:R-L});
   const name=("Loan simulation "+(o?o.title:"manual")).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
   const file=new File([doc.output("blob")],name,{type:"application/pdf"});
   const url=URL.createObjectURL(file);
