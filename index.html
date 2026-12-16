@@ -164,7 +164,7 @@
   .tbl th:first-child,.tbl td:first-child{text-align:left}
   .tbl tr.me td{background:#fbf1e6;font-weight:650}
   .tbl .no{color:var(--red)} .tbl .yes{color:var(--green)}
-  .tbl.ten{font-size:11px;letter-spacing:-.2px} .tbl.ten td,.tbl.ten th{padding:7px 4px} .tbl.ten td{white-space:nowrap} .tbl.ten td:first-child{white-space:normal;color:var(--muted)} .tbl.ten tr.me td:first-child{color:var(--ink)}
+  .tbl.ten{font-size:12px} .tbl.ten td,.tbl.ten th{padding:7px 6px} .tbl.ten td{white-space:nowrap} .tbl.ten td:first-child{white-space:normal;color:var(--muted)} .tbl.ten tr.me td:first-child{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -451,7 +451,7 @@ function simProject(s,P,c,years){
         rMy:irr([...my.slice(0,-1),my[my.length-1]+value-bank-fam]),
         rTot:irr([...tot.slice(0,-1),tot[tot.length-1]+value-bank])}}}
   return out}
-function simTenYears(s,P,c){const k=v=>Math.abs(v)<500?"€0":(v<0?"−":"")+"€"+Math.round(Math.abs(v)/1000).toLocaleString("en-GB")+"k",pr=simProject(s,P,c,20),ys=[1,3,5,10,20].filter(y=>pr[y]),pct=v=>v==null?"–":v.toFixed(1)+"%";
+function simTenYears(s,P,c){const k=v=>Math.abs(v)<500?"€0":(v<0?"−":"")+"€"+Math.round(Math.abs(v)/1000).toLocaleString("en-GB")+"k",pr=simProject(s,P,c,20),ys=[1,5,10,20].filter(y=>pr[y]),pct=v=>v==null?"–":v.toFixed(1)+"%";
   const rows=[["Property value",y=>k(pr[y].value)],["Bank loan left",y=>k(-pr[y].bank)],["Family loan left",y=>k(-pr[y].fam)],["Net worth",y=>k(pr[y].nw),1],
     ["Your cash in",y=>k(pr[y].myCash)],["Your gain",y=>k(pr[y].gain),1],["Total return on my cash / year",y=>pct(pr[y].rMy)],["Total return on total cash / year",y=>pct(pr[y].rTot)]];
   return `<table class="tbl ten"><tr><th>End of year</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr>${rows.map(([l,f,b])=>`<tr${b?' class="me"':""}><td>${l}</td>${ys.map(y=>`<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
