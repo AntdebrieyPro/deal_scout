@@ -429,11 +429,14 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win
   font(9,false,[200,200,200]);doc.text(`Monthly loan payments at a bid of ${e(P)}`,L+16,y+20);doc.text("Bank",L+290,y+20,{align:"right"});doc.text("Family",L+395,y+20,{align:"right"});doc.text("Total",R-16,y+20,{align:"right"});
   const hr=(yy,lab,sub,b,f,t)=>{font(11,true,[244,241,234]);doc.text(lab,L+16,yy);font(8.5,false,[190,190,190]);doc.text(sub,L+16,yy+12);[[b,L+290],[f,L+395],[t,R-16]].forEach(([v,x])=>{font(13,true,v<-0.5?[240,178,122]:[159,216,184]);doc.text(ng(v),x,yy+4,{align:"right"})})};
   hr(y+42,"Loan with no rent","works period",-c.pay,-c.famPay,-c.pay-c.famPay);hr(y+72,"Loan with rent",e(c.rentEff)+" / month rent after "+(+(s.vac||0))+"% vacancy",c.rb,c.rf,c.rb+c.rf);y+=108;
-  font(9.5,true,c.ok?green:red);doc.text(`Maximum bid with your finances: ${mb?e(mb):"not affordable"} - bank payment at this bid is ${c.ok?"within":"over"} your ${e(s.cap)} / month limit.`,L,y);y+=16;
   if(s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865){font(9.5,true,red);doc.text(`Allowance cliff: above ${e(ABAT_CAP)} you lose the ${e(ABAT_BASE*REG)} registration allowance. Bidding exactly ${e(ABAT_CAP)} is cheaper overall.`,L,y,{maxWidth:R-L});y+=22}
-  const cash=["Monthly cash out (what you pay yourself)",[["Bank + family loans",e(c.pay+c.famPay)],["Property tax & insurance",e(c.running)],["Energy & water (works only)",e(s.util)],["Rent after vacancy (once rented)",e(-c.rentEff)],
-    ["You pay / month during works",e(c.y1)],["You pay / month once rented",e(c.after)],["You pay / year once rented",e(c.after*12)]]];
-  const gs=simGroups(s,c,P,mb,e,true);gs[2][1]=gs[2][1].filter(x=>!x[0].startsWith("You pay"));gs.splice(3,0,cash);
+  // PDF sections: 1 acquisition, 2 works, 3 rent & monthly cash out, 4 financing
+  const gs=simGroups(s,c,P,mb,e,true), drop=["Price + costs","Maximum bid","Works, all-in"];
+  gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
+  gs[2]=["Rent & monthly cash out",[...gs[2][1],
+    ["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
+    ["Energy & water (works only)",e(-s.util)],["Rent after vacancy / month",e(c.rentEff)],
+    ["You pay / month during works",e(-c.y1)],["You pay / month once rented",e(-c.after)],["You pay / year once rented",e(-c.after*12)]]];
   gs.forEach(([t,fs],i)=>{sec((i+1)+". "+t);pairs(fs)});
   if(y+140>836){doc.addPage();y=48}else{y+=6;doc.setDrawColor(...navy);doc.setLineWidth(1.2);doc.line(L,y,R,y);doc.setLineWidth(.5);y+=8}
   sec("Assumptions");
