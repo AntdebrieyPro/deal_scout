@@ -417,6 +417,7 @@ const SIM_TIPS={
   "Net rental yield":"Rent for a year after vacancy, property tax and insurance, divided by the total project cost.",
   "Return on investment":"What the property earns per year, however it is paid for: net rent + value growth, divided by the total project cost. Use it to compare properties or other investments.",
   "Return on my cash":"Your own gain per year after everything you pay: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest and the interest you pay your family. Divided by all the cash you put in yourself: own cash + what you pay out of pocket during the works and the first rented year.",
+  "Paid during works (no rent)":"During the works there is no rent yet, but the bank, the family loan and the running costs (tax, insurance, energy) must already be paid every month. That money comes out of your own pocket, so it counts as cash you put in, like your own cash on day 1.",
   "Return on total cash":"How all the cash put in (yours + your parents' loan) grows per year: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest. Divided by your cash + your parents' loan. Interest on the family loan stays in the family, so it is not a cost here."};
 function simTip(t){let b=$("tipbox");if(!b){b=document.createElement("div");b.id="tipbox";b.className="tipbox";document.body.appendChild(b);b.onclick=()=>b.classList.remove("on")}
   b.innerHTML=`<b>${esc(t)}</b><p>${esc(SIM_TIPS[t]||"")}</p><span>Tap to close</span>`;b.classList.add("on")}
@@ -453,8 +454,8 @@ function simProject(s,P,c,years){
   return out}
 function simTenYears(s,P,c){const k=v=>Math.abs(v)<500?"€0":(v<0?"−":"")+"€"+Math.round(Math.abs(v)/1000).toLocaleString("en-GB")+"k",pr=simProject(s,P,c,20),ys=[1,5,10,20].filter(y=>pr[y]),pct=v=>v==null?"–":v.toFixed(1)+"%";
   const rows=[["Property value",y=>k(pr[y].value)],["Bank loan left",y=>k(-pr[y].bank)],["Family loan left",y=>k(-pr[y].fam)],["Net worth",y=>k(pr[y].nw),1],
-    ["Own cash",y=>k(s.own)],["Paid during works (no rent)",y=>k(pr[y].inWorks)],["Paid once rented",y=>k(pr[y].inRented)],["Your cash in, total",y=>k(pr[y].myCash),1],["Your gain",y=>k(pr[y].gain),1],["Total return on my cash / year",y=>pct(pr[y].rMy)],["Total return on total cash / year",y=>pct(pr[y].rTot)]];
-  return `<table class="tbl ten"><tr><th>End of year</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr>${rows.map(([l,f,b])=>`<tr${b?' class="me"':""}><td>${l}</td>${ys.map(y=>`<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
+    ["Own cash",y=>k(s.own)],["Paid during works (no rent)",y=>k(pr[y].inWorks)],["Your cash in, total",y=>k(pr[y].myCash),1],["Your gain",y=>k(pr[y].gain),1],["Total return on my cash / year",y=>pct(pr[y].rMy)],["Total return on total cash / year",y=>pct(pr[y].rTot)]];
+  return `<table class="tbl ten"><tr><th>End of year</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr>${rows.map(([l,f,b])=>`<tr${b?' class="me"':""}><td>${l}${SIM_TIPS[l]?` <button class="info" data-tip="${l}" aria-label="What is ${l}?">i</button>`:""}</td>${ys.map(y=>`<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
    <div class="help">Value grows ${+(s.grow||0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
