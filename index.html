@@ -482,6 +482,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
     ["Monthly cash out",[["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
       ["Vacancy / month",e(-(c.vacY/12))],["Energy & water (works only)",e(-s.util)],["Rent / month",e(s.coloc)],["Tax & insurance / year",e(-c.running*12)],["You pay / year once rented",e(-c.after*12)]],"No rent "+sg(-c.y1)+"   ·   With rent "+sg(-c.after)+"  / month"],
     [gs[3][0],gs[3][1],e(c.total)]];
+  out.splice(2,0,out.pop()); // financing as section 3
   out.forEach(([t,fs,tt],i)=>{const rows=Math.ceil(fs.length/2),h=32+rows*13.2;need(h+8);card(h);
     doc.setFillColor(...ACC);doc.circle(L+22,y+15,7.5,"F");font(9,true,[255,255,255]);doc.text(String(i+1),L+22,y+18.3,{align:"center"});
     font(10.5,true);doc.text(t,L+36,y+19);font(10,true,ACC);doc.text(tt,R-14,y+19,{align:"right"});doc.setDrawColor(...LINE);doc.line(L+14,y+26,R-14,y+26);
