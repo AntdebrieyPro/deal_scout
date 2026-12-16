@@ -411,7 +411,7 @@ function simCalc(s,P){
       const allCash=s.own+Math.max(0,y1)*wm+Math.max(0,after)*12, myGain=R.netRent-R.int1-famInt1+R.growth;
       // whole family (you + parents): family-loan interest stays in the family, so only the bank interest is a cost
       const famGain=R.netRent-R.int1+R.growth, famCash=allCash+(s.fam||0);
-      return {...R,allCash,famInt1,myGain,famGain,famCash,roeAll:allCash>0?myGain/allCash*100:null,famRet:famCash>0?famGain/famCash*100:null}})()}}
+      return {...R,allCash,famInt1,myGain,famGain,famCash,roeAll:allCash>0?myGain/allCash*100:null,famRet:famCash>0?famGain/famCash*100:null,famNetYield:famCash>0?R.netRent/famCash*100:null}})()}}
 const SIM_TIPS={
   "Net rental yield":"Rent for a year after vacancy, property tax and insurance, divided by the total project cost.",
   "Return on investment":"What the property earns per year, however it is paid for: net rent + value growth, divided by the total project cost. Use it to compare properties or other investments.",
@@ -458,6 +458,12 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   font(15,true,[244,241,234]);doc.text(o?(o.address||o.title):"Manual scenario",L+14,66,{maxWidth:R-L-28});
   font(8.5,false,[180,186,196]);doc.text([ref?"Ref. "+ref:null,`Bid ${e(P)}`,s.sale==="auction"?"Biddit auction":"Private sale",new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})].filter(Boolean).join("  ·  "),L+14,84);
   y=108;
+  // ---- three key figures
+  {const kw=(R-L-16)/3,pct=v=>v==null?"–":v.toFixed(1)+"%";
+   [["Total acquisition costs",e(P+c.fees),"bid + duties + notary"],["Net rental yield on family's investment",pct(c.famNetYield),"net rent ÷ family cash"],["Total return on invested cash",pct(c.famRet),"incl. value growth, after bank interest"]]
+   .forEach(([lab,val,sub],i)=>{const x=L+i*(kw+8);doc.setFillColor(...CARD);doc.setDrawColor(...LINE);doc.roundedRect(x,y,kw,58,10,10,"FD");
+     font(8,false,MUTED);doc.text(lab,x+12,y+16,{maxWidth:kw-24});font(17,true,i?ACC:INK);doc.text(val,x+12,y+38);font(7.5,false,MUTED);doc.text(sub,x+12,y+50,{maxWidth:kw-24})});
+   y+=70}
   // ---- where the money goes (stacked bar)
   const parts=[["Bid",P,NAVY],["Registration duties",c.regC,ACC],["Notary & fees",c.notC,AMBER],["Works all-in",c.worksT,GREEN],["Mortgage deed",c.deedC,[120,130,145]]],tot=parts.reduce((a,p)=>a+Math.max(0,p[1]),0)||1;
   card(70);font(10,true);doc.text("Where the money goes",L+14,y+19);font(10,true);doc.text(e(tot),R-14,y+19,{align:"right"});
