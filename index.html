@@ -137,6 +137,8 @@
   .simhead span{font-size:12.5px;opacity:.75}
   .simhead b{display:block;font:700 30px/1.15 Georgia,serif;color:#f0b27a;margin:4px 0}
   .simhead .ok{color:#9fd8b8} .simhead .ko{color:#f0b27a}
+  .hrow{display:flex;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+  .hrow>div{flex:1} .hrow span{display:block;font-size:11.5px} .hrow i{font-style:normal;font:700 16px/1.3 Georgia,serif}
   .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
   .sg label{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600}
   .sg input{padding:9px 11px;border-radius:11px;font-size:15px}
@@ -365,7 +367,7 @@ const BIDDIT_FEES=[[30000,.28],[40000,.2185],[50000,.2005],[60000,.189],[70000,.
 const ABAT_CAP=600000, ABAT_BASE=200000, REG=0.125; // Brussels first-home allowance: no duties on the first €200k if price ≤ €600k
 const FIN_KEYS=["own","fam","famY","rate","years","cap","deed"];
 const SIM0={own:100000,fam:0,famY:20,rate:3.3,years:25,cap:2500,deed:2,
-  bid:0,works:0,arch:10,cont:15,grant:0,wm:12,tax:3000,ins:1500,util:150,rent:0,rentMo:0,coloc:0,abat:true,sale:"private",notary:1.6};
+  bid:0,works:0,cont:15,avgY:5,grant:0,wm:12,tax:3000,ins:1500,util:150,rent:0,rentMo:0,coloc:0,abat:true,sale:"private",notary:1.6};
 const eurF=v=>(v<0?"−":"")+"€"+Math.round(Math.abs(v)).toLocaleString("en-GB");
 function simState(o){const s={...SIM0,...(rv("_finance").sim||{}),...(rv(o.id).sim||{})};
   if(!rv(o.id).sim){s.bid=o.price||0;s.rent=o.rent_month||0;s.sale=(o.sale_type==="Online auction"||/biddit/.test(o.link||""))?"auction":"private"}
@@ -374,14 +376,16 @@ function simCalc(s,P){
   const ab=s.abat&&P<=ABAT_CAP;let fees;
   if(s.sale==="auction"){const r=(BIDDIT_FEES.find(f=>P<=f[0])||BIDDIT_FEES[BIDDIT_FEES.length-1])[1];fees=P*r-(ab?ABAT_BASE*REG:0)}
   else fees=REG*Math.max(0,P-(ab?ABAT_BASE:0))+P*s.notary/100;
-  const worksT=s.works*(1+s.arch/100+s.cont/100)-s.grant;
-  const carry=(s.tax+s.ins)*s.wm/12+s.util*s.wm-s.rent*s.rentMo;
-  const need=P+fees+worksT+carry;
+  const worksT=s.works*(1+s.cont/100)-s.grant;
+  const wm=Math.max(0,s.wm), rentIn=s.rent*Math.min(s.rentMo,wm), carry=(s.tax+s.ins)*wm/12+s.util*wm-rentIn; // paid monthly, not financed
+  const need=P+fees+worksT;
   const bank=Math.max(0,(need-s.own-s.fam)/(1-s.deed/100)), deedC=bank*s.deed/100;
   const i=s.rate/1200,n=s.years*12, pay=bank?(i?bank*i/(1-Math.pow(1+i,-n)):bank/n):0;
   const famPay=s.famY?s.fam/(s.famY*12):0;
-  const total=need+deedC;
-  return {fees,ab,worksT,carry,bank,deedC,total,pay,famPay,net:pay+famPay-s.coloc,interest:pay*n-bank,ok:pay<=s.cap+0.5,
+  const total=need+deedC, running=(s.tax+s.ins)/12;
+  const y1=pay+famPay+running+s.util-(wm?rentIn/wm:0), after=pay+famPay+running-s.coloc, H=Math.max(1,s.avgY||1)*12;
+  const avg=(Math.min(wm,H)*y1+Math.max(0,H-wm)*after)/H;
+  return {fees,ab,worksT,carry,bank,deedC,total,pay,famPay,running,y1,after,avg,H,net:after,interest:pay*n-bank,ok:pay<=s.cap+0.5,
     revY:s.coloc*12,yieldT:total?s.coloc*12/total*100:0,cover:(pay+famPay)?s.coloc/(pay+famPay)*100:0}}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
@@ -395,29 +399,33 @@ async function simPDF(s,o){let J;try{J=await loadJsPDF()}catch(e){toast("Check y
   const font=(sz,b,col)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);doc.setTextColor(...(col||navy))};
   const need=h=>{if(y+h>812){doc.addPage();y=48}};
   const sec=t=>{need(40);y+=6;font(9,true,muted);doc.text(t.toUpperCase(),L,y);y+=6;doc.setDrawColor(...line);doc.line(L,y,R,y);y+=14};
-  const pairs=(rows)=>{for(let i=0;i<rows.length;i+=2){need(18);[rows[i],rows[i+1]].forEach((r,j)=>{if(!r)return;const x=j?310:L;font(9.5,false,muted);doc.text(r[0],x,y);font(10,true);doc.text(String(r[1]),x+245,y,{align:"right"})});y+=14}};
+  const pairs=(rows)=>{for(let i=0;i<rows.length;i+=2){need(18);[rows[i],rows[i+1]].forEach((r,j)=>{if(!r)return;const x=j?310:L;font(9.5,false,muted);doc.text(r[0],x,y);font(10,true);doc.text(String(r[1]),x+245,y,{align:"right"})});y+=13}};
   const table=(head,rows,meIdx,colorCol)=>{const xs=[L,L+170,L+330,R];need(22+rows.length*18);font(9,true,muted);head.forEach((h,i)=>doc.text(h,i?xs[i]:xs[0],y,{align:i?"right":"left"}));y+=6;doc.setDrawColor(...line);doc.line(L,y,R,y);y+=13;
-    rows.forEach((r,ri)=>{if(ri===meIdx){doc.setFillColor(251,241,230);doc.rect(L-4,y-11,R-L+8,15,"F")}r.forEach((v,i)=>{font(10,ri===meIdx,i===colorCol&&r.ok!=null?(r.ok?green:red):navy);doc.text(String(v),i?xs[i]:xs[0],y,{align:i?"right":"left"})});y+=14.5})};
+    rows.forEach((r,ri)=>{if(ri===meIdx){doc.setFillColor(251,241,230);doc.rect(L-4,y-11,R-L+8,15,"F")}r.forEach((v,i)=>{font(10,ri===meIdx,i===colorCol&&r.ok!=null?(r.ok?green:red):navy);doc.text(String(v),i?xs[i]:xs[0],y,{align:i?"right":"left"})});y+=13.5})};
   font(20,true);doc.text("Loan simulation",L,y);y+=18;font(10,false,muted);
   doc.text((o?o.title:"Manual scenario (no listing linked)")+" - "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}),L,y,{maxWidth:R-L});y+=20;
-  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,74,10,10,"F");font(9.5,false,[220,220,220]);doc.text("Maximum bid with your finances",L+16,y+20);
-  font(24,true,[240,178,122]);doc.text(mb?e(mb):"Not affordable",L+16,y+46);font(9.5,false,c.ok?[159,216,184]:[240,178,122]);
-  doc.text(`At ${e(P)}: bank payment ${e(c.pay)}/month, ${c.ok?"within":"above"} your ${e(s.cap)}/month limit`,L+16,y+63);y+=92;
+  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,104,10,10,"F");font(9.5,false,[220,220,220]);doc.text(`Average monthly cash out, first ${c.H/12} years, all in`,L+16,y+20);
+  font(24,true,[240,178,122]);doc.text(e(c.avg)+" / month",L+16,y+46);
+  const hc=(x,lab,val,col)=>{font(8.5,false,[200,200,200]);doc.text(lab,x,y+68);font(11,true,col||[244,241,234]);doc.text(val,x,y+84)};
+  hc(L+16,`Works period (${s.wm} mo, no rent)`,e(c.y1)+" /mo");hc(L+146,"After works, rented",e(c.after)+" /mo");
+  hc(L+276,"Maximum bid",mb?e(mb):"Not affordable");hc(L+386,c.ok?"Bank payment at your bid":`Bank at bid (limit ${e(s.cap)})`,e(c.pay)+" /mo",c.ok?[159,216,184]:[240,178,122]);y+=116;
   if(s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865){font(9.5,true,red);doc.text(`Allowance cliff: above ${e(ABAT_CAP)} you lose the ${e(ABAT_BASE*REG)} registration allowance. Bidding exactly ${e(ABAT_CAP)} is cheaper overall.`,L,y,{maxWidth:R-L});y+=22}
+  sec("Monthly cash out");
+  pairs([["Bank payment",e(c.pay)],["Family repayment",e(c.famPay)],["Property tax & insurance",e(c.running)],["Energy & water (works period)",e(s.util)],["Rent before works (avg over works)",e(-(s.wm?s.rent*Math.min(s.rentMo,s.wm)/s.wm:0))],["Rent once rented",e(-s.coloc)],
+    ["Cash out, works period",e(c.y1)],["Cash out, after works",e(c.after)],["Average, first "+c.H/12+" years",e(c.avg)],["Cash out per year after works",e(c.after*12)]]);
   sec("At this bid");
-  pairs([["Bid / price",e(P)],["Purchase costs"+(c.ab?" (allowance applied)":""),e(c.fees)],["Works, all-in",e(c.worksT)],["Costs during works (net of rent)",e(c.carry)],["Total project cost",e(c.total)],["Mortgage deed costs",e(c.deedC)],
-    ["Own cash in",e(s.own)],["Family loan",e(s.fam)],["Bank loan",e(c.bank)],["Bank payment / month",e(c.pay)],["Family repayment / month",e(c.famPay)],["Bank interest, total",e(c.interest)],["Total loans / month",e(c.pay+c.famPay)]]);
-  sec("Rental income once rented");
-  pairs([["Expected rent / month",e(s.coloc)],["Expected rent / year",e(c.revY)],["Gross yield on total project",c.yieldT.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loan payments"],["Left to pay yourself / month",e(c.net)],["Left to pay yourself / year",e(c.net*12)]]);
+  pairs([["Bid / price",e(P)],["Purchase costs"+(c.ab?" (allowance applied)":""),e(c.fees)],["Works, all-in",e(c.worksT)],["Total project cost",e(c.total)],["Mortgage deed costs",e(c.deedC)],
+    ["Own cash in",e(s.own)],["Family loan",e(s.fam)],["Bank loan",e(c.bank)],["Bank interest, total",e(c.interest)]]);
+  pairs([["Expected rent / year",e(c.revY)],["Gross yield on total project",c.yieldT.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loan payments"]]);
   sec("Bid ladder");
   const steps=[-40000,-20000,0,20000,40000].map(d=>Math.max(10000,Math.round((P+d)/1000)*1000));if(s.abat&&Math.abs(P-ABAT_CAP)<=60000)steps.push(ABAT_CAP,ABAT_CAP+1000);
   const bids=[...new Set(steps)].sort((a,b)=>a-b);
   table(["Bid","Purchase costs","Total project","Bank / month"],bids.map(b=>{const x=simCalc(s,b),r=[e(b),e(x.fees),e(x.total),e(x.pay)];r.ok=x.ok;return r}),bids.indexOf(P),3);
   sec("Max bid by works budget");
-  table(["Works","All-in","Max bid",""],[0.67,1,1.33].map(m=>{const w=Math.round(s.works*m/1000)*1000,v=maxBid({...s,works:w});return [e(w),e(w*(1+s.arch/100+s.cont/100)-s.grant),v?e(v):"-",""]}),1);
+  table(["Works","All-in","Max bid",""],[0.67,1,1.33].map(m=>{const w=Math.round(s.works*m/1000)*1000,v=maxBid({...s,works:w});return [e(w),e(w*(1+s.cont/100)-s.grant),v?e(v):"-",""]}),1);
   sec("Assumptions");
   pairs([["Type of sale",s.sale==="auction"?"Biddit auction (fee scale)":"Private sale"],["First-home allowance",s.abat?"Yes":"No"],...(s.sale==="private"?[["Notary & admin",pc(s.notary)+" of price"]]:[]),
-    ["Works, VAT incl.",e(s.works)],["Architect / engineer",pc(s.arch)+" of works"],["Contingency",pc(s.cont)+" of works"],["Renovation grants",e(s.grant)],["Works duration",s.wm+" months"],
+    ["Works incl. architect & VAT",e(s.works)],["Average cash out over",s.avgY+" years"],["Contingency",pc(s.cont)+" of works"],["Renovation grants",e(s.grant)],["Works duration",s.wm+" months"],
     ["Property tax",e(s.tax)+" / year"],["Insurance",e(s.ins)+" / year"],["Energy & water in works",e(s.util)+" / month"],["Current rent received",e(s.rent)+" / month"],["Months of rent before works",s.rentMo],["Expected rent once rented",e(s.coloc)+" / month"],
     ["Own cash",e(s.own)],["Family loan",e(s.fam)+" over "+s.famY+" yrs, 0%"],["Bank rate",pc(s.rate)+" / year"],["Bank loan length",s.years+" years"],["Max bank payment",e(s.cap)+" / month"],["Mortgage deed costs",pc(s.deed)+" of loan"]]);
   if(y+34>836){doc.addPage();y=48}y+=4;font(8,false,muted);doc.text("Estimates only, made with Deal Scout. Fee scale from the Biddit Brussels sale conditions (art. 25). Brussels first-home allowance: no registration duties on the first EUR 200,000 if the total price is at most EUR 600,000. Check the allowance, the loan and the works budget with your notary, bank and architect.",L,y,{maxWidth:R-L});
@@ -440,28 +448,29 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
    <button class="btn ghost" id="simPdf" style="margin:0 0 12px">Download as PDF</button>
    <div id="simout"></div>
    <div class="sec">${o?"This property":"The property"}</div>
-   <div class="sg">${f("bid","Bid / price (€)")}${f("works","Works, VAT incl. (€)")}${f("coloc","Expected rent once rented (€/mo)")}${f("wm","Works duration (months)")}${f("rent","Current rent received (€/mo)")}${f("rentMo","Months of rent before works")}</div>
+   <div class="sg">${f("bid","Bid / price (€)")}${f("works","Works incl. architect & VAT (€)")}${f("coloc","Expected rent once rented (€/mo)")}${f("wm","Works duration (months)")}${f("rent","Current rent received (€/mo)")}${f("rentMo","Months of rent before works")}${f("avgY","Average cash out over (years)")}</div>
    <label>Type of sale</label><div class="seg" id="seg"><button data-v="auction">Biddit auction</button><button data-v="private">Private sale</button></div>
    <div class="sg" id="notaryRow" style="margin-top:10px">${f("notary","Notary & admin (% of price)")}</div>
    <div class="toggle" id="abt"><span>First home: registration allowance</span><div class="sw"></div></div>
    <div class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</div>
-   <div class="sec">Works & carrying costs</div>
-   <div class="sg">${f("arch","Architect / engineer (% of works)")}${f("cont","Contingency (% of works)")}${f("grant","Renovation grants expected (€)")}${f("tax","Property tax (€/year)")}${f("ins","Insurance (€/year)")}${f("util","Energy & water during works (€/mo)")}</div>
+   <div class="sec">Works & running costs</div>
+   <div class="sg">${f("cont","Contingency (% of works)")}${f("grant","Renovation grants expected (€)")}${f("tax","Property tax (€/year)")}${f("ins","Insurance (€/year)")}${f("util","Energy & water during works (€/mo)")}</div>
    <div class="sec">Your finances · shared by all homes</div>
    <div class="sg">${f("own","Own cash (€)")}${f("fam","Family loan (€)")}${f("famY","Family loan length (years, 0%)")}${f("rate","Bank rate (% / year)")}${f("years","Bank loan length (years)")}${f("cap","Max bank payment (€/mo)")}${f("deed","Mortgage deed costs (% of loan)")}</div>
    <div class="src" style="margin-bottom:10px">Estimates only. Fee scale: Biddit Brussels sale conditions; check the abattement, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</div>`;
   const draw=()=>{const P=s.bid,c=simCalc(s,P),mb=maxBid(s),cliff=s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865;
     $("seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.sale));
     $("notaryRow").style.display=s.sale==="private"?"":"none";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
-    $("simhead").innerHTML=`<span>Maximum bid with your finances</span><b>${mb?eurF(mb):"Not affordable"}</b>
-      <span class="${c.ok?"ok":"ko"}">At ${eurF(P)}: bank payment ${eurF(c.pay)}/mo · ${c.ok?"within":"above"} your ${eurF(s.cap)}/mo limit</span>`;
-    const figs=[["Purchase costs",eurF(c.fees)+(c.ab?" ✓":"")],["Works, all-in",eurF(c.worksT)],["Costs during works",eurF(c.carry)],["Total project",eurF(c.total)],["Bank loan",eurF(c.bank)],["Mortgage deed costs",eurF(c.deedC)],
-      ["Bank / month",eurF(c.pay)],["Family / month",eurF(c.famPay)],["Bank interest, total",eurF(c.interest)],["Own cash in",eurF(s.own)],["Family loan",eurF(s.fam)],["Loans / month",eurF(c.pay+c.famPay)],
-      ["Rent / month",eurF(s.coloc)],["Rent / year",eurF(c.revY)],["Gross yield on total",c.yieldT.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["Left to pay / month",eurF(c.net)],["Left to pay / year",eurF(c.net*12)]];
+    $("simhead").innerHTML=`<span>Average monthly cash out · first ${c.H/12} years, all in</span><b>${eurF(c.avg)}/mo</b>
+      <div class="hrow"><div><span>Works period (${s.wm} mo, no rent)</span><i>${eurF(c.y1)}/mo</i></div><div><span>After works, rented</span><i>${eurF(c.after)}/mo</i></div></div>
+      <div class="hrow"><div><span>Maximum bid</span><i>${mb?eurF(mb):"Not affordable"}</i></div><div><span>Bank payment at ${eurF(P)}</span><i class="${c.ok?"ok":"ko"}">${eurF(c.pay)}/mo ${c.ok?"✓":"· over limit"}</i></div></div>`;
+    const figs=[["Bank / month",eurF(c.pay)],["Family / month",eurF(c.famPay)],["Tax & insurance / mo",eurF(c.running)],["Rent / month",eurF(s.coloc)],["Rent covers",Math.round(c.cover)+"% of loans"],["Cash out / year after works",eurF(c.after*12)],
+      ["Purchase costs",eurF(c.fees)+(c.ab?" ✓":"")],["Works, all-in",eurF(c.worksT)],["Total project",eurF(c.total)],["Own cash in",eurF(s.own)],["Family loan",eurF(s.fam)],["Bank loan",eurF(c.bank)],
+      ["Mortgage deed costs",eurF(c.deedC)],["Bank interest, total",eurF(c.interest)],["Gross yield on total",c.yieldT.toFixed(1)+"%"]];
     const steps=[-40000,-20000,0,20000,40000].map(d=>Math.max(10000,Math.round((P+d)/1000)*1000));
     if(s.abat&&Math.abs(P-ABAT_CAP)<=60000)steps.push(ABAT_CAP,ABAT_CAP+1000);
     const ladder=[...new Set(steps)].sort((a,b)=>a-b).map(b=>{const x=simCalc(s,b);return `<tr class="${b===P?"me":""}"><td>${eurF(b)}</td><td>${eurF(x.fees)}</td><td>${eurF(x.total)}</td><td class="${x.ok?"yes":"no"}">${eurF(x.pay)}</td></tr>`}).join("");
-    const wk=[0.67,1,1.33].map(m=>{const w=Math.round(s.works*m/1000)*1000,v=maxBid({...s,works:w});return `<tr class="${m===1?"me":""}"><td>${eurF(w)}</td><td>${eurF(w*(1+s.arch/100+s.cont/100)-s.grant)}</td><td>${v?eurF(v):"–"}</td></tr>`}).join("");
+    const wk=[0.67,1,1.33].map(m=>{const w=Math.round(s.works*m/1000)*1000,v=maxBid({...s,works:w});return `<tr class="${m===1?"me":""}"><td>${eurF(w)}</td><td>${eurF(w*(1+s.cont/100)-s.grant)}</td><td>${v?eurF(v):"–"}</td></tr>`}).join("");
     $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
       <div class="grid">${figs.map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
       <div class="sec">Bid ladder</div><table class="tbl"><tr><th>Bid</th><th>Fees</th><th>Total</th><th>Bank/mo</th></tr>${ladder}</table>
