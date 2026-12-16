@@ -409,13 +409,15 @@ function simCalc(s,P){
     rentEff,vacY:(s.coloc-rentEff)*12,revY:s.coloc*12,yieldT:total?s.coloc*12/total*100:0,cover:(pay+famPay)?rentEff/(pay+famPay)*100:0,...(()=>{const R=simReturns(s,P,worksT,total,bank,rentEff,running);
       // all cash you put in: own cash + what you pay out of pocket during the works + the first rented year
       const allCash=s.own+Math.max(0,y1)*wm+Math.max(0,after)*12, myGain=R.netRent-R.int1-famInt1+R.growth;
-      return {...R,allCash,famInt1,myGain,roeAll:allCash>0?myGain/allCash*100:null,famRet:s.fam>0?famInt1/s.fam*100:null}})()}}
+      // whole family (you + parents): family-loan interest stays in the family, so only the bank interest is a cost
+      const famGain=R.netRent-R.int1+R.growth, famCash=allCash+(s.fam||0);
+      return {...R,allCash,famInt1,myGain,famGain,famCash,roeAll:allCash>0?myGain/allCash*100:null,famRet:famCash>0?famGain/famCash*100:null}})()}}
 const SIM_TIPS={
   "Gross rental yield":"Rent for a full year, before any cost, divided by the total project cost (price, duties, notary, works, mortgage deed).",
   "Net rental yield":"Rent for a year after vacancy, property tax and insurance, divided by the total project cost.",
   "Return on investment":"What the property earns per year, however it is paid for: net rent + value growth, divided by the total project cost. Use it to compare properties or other investments.",
-  "Return on my cash":"What you gain per year (net rent + value growth − bank interest − family loan interest), divided by all the cash you put in yourself: your own cash + what you pay out of pocket during the works and the first rented year.",
-  "Return on family's cash":"What your family earns on their loan: the interest you pay them in a year, divided by the amount they lent. At 0% they only get their money back."};
+  "Return on my cash":"Your own gain per year after everything you pay: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest and the interest you pay your family. Divided by all the cash you put in yourself: own cash + what you pay out of pocket during the works and the first rented year.",
+  "Return on family's cash":"How the family's money as a whole (you + your parents) grows per year: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest. Divided by all the cash the family put in: your cash + your parents' loan. Interest on the family loan stays in the family, so it is not a cost here."};
 function simTip(t){let b=$("tipbox");if(!b){b=document.createElement("div");b.id="tipbox";b.className="tipbox";document.body.appendChild(b);b.onclick=()=>b.classList.remove("on")}
   b.innerHTML=`<b>${esc(t)}</b><p>${esc(SIM_TIPS[t]||"")}</p><span>Tap to close</span>`;b.classList.add("on")}
 // yearly returns once rented: net rent (after vacancy, tax, insurance) + value growth of the property (price + works)
@@ -540,7 +542,8 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     const pct=v=>v==null?"–":v.toFixed(1)+"%";
     $("roi").innerHTML=[["Gross rental yield",c.yieldT.toFixed(1)+"%"],["Net rental yield",c.netYield.toFixed(1)+"%"],["Return on investment",pct(c.totalRet)],
       ["Net rent / year",eurF(c.netRent)],["Value growth / year",eurF(c.growth)],["Bank interest, year 1",eurF(-c.int1)],
-      ["My cash invested",eurF(c.allCash)],["Return on my cash",pct(c.roeAll)],["Return on family's cash",pct(c.famRet)]]
+      ["My cash invested",eurF(c.allCash)],["My gain / year",eurF(c.myGain)],["Return on my cash",pct(c.roeAll)],
+      ["Family cash invested",eurF(c.famCash)],["Family gain / year",eurF(c.famGain)],["Return on family's cash",pct(c.famRet)]]
       .map(x=>`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("");
     $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
       ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}`};
