@@ -422,29 +422,33 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win
   const font=(sz,b,col)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);doc.setTextColor(...(col||navy))};
   const need=h=>{if(y+h>812){doc.addPage();y=48}};
   const sec=t=>{need(40);y+=6;font(9,true,muted);doc.text(t.toUpperCase(),L,y);y+=6;doc.setDrawColor(...line);doc.line(L,y,R,y);y+=14};
+  const secT=(t,tot)=>{need(40);y+=6;font(9,true,muted);doc.text(t.toUpperCase(),L,y);const w=doc.getTextWidth(t.toUpperCase());font(9.5,true);doc.text("·  "+tot,L+w+8,y);y+=6;doc.setDrawColor(...line);doc.line(L,y,R,y);y+=14};
   const pairs=(rows)=>{for(let i=0;i<rows.length;i+=2){need(18);[rows[i],rows[i+1]].forEach((r,j)=>{if(!r)return;const x=j?310:L;font(9.5,false,muted);doc.text(r[0],x,y);font(10,true);doc.text(String(r[1]),x+245,y,{align:"right"})});y+=13}};
   const table=(head,rows,meIdx,colorCol)=>{const xs=[L,L+170,L+330,R];need(22+rows.length*18);font(9,true,muted);head.forEach((h,i)=>doc.text(h,i?xs[i]:xs[0],y,{align:i?"right":"left"}));y+=6;doc.setDrawColor(...line);doc.line(L,y,R,y);y+=13;
     rows.forEach((r,ri)=>{if(ri===meIdx){doc.setFillColor(251,241,230);doc.rect(L-4,y-11,R-L+8,15,"F")}r.forEach((v,i)=>{font(10,ri===meIdx,i===colorCol&&r.ok!=null?(r.ok?green:red):navy);doc.text(String(v),i?xs[i]:xs[0],y,{align:i?"right":"left"})});y+=13.5})};
   font(20,true);doc.text("Loan simulation",L,y);y+=18;font(10,false,muted);
   doc.text((o?o.title:"Manual scenario (no listing linked)")+" - "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}),L,y,{maxWidth:R-L});y+=20;
-  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,92,10,10,"F");const ng=v=>v<-0.5?"- "+e(-v):v>0.5?"+ "+e(v):"EUR 0";
+  doc.setFillColor(...navy);doc.roundedRect(L,y,R-L,118,10,10,"F");const ng=v=>v<-0.5?"- "+e(-v):v>0.5?"+ "+e(v):"EUR 0";
   font(9,false,[200,200,200]);doc.text(`Monthly cash out at a bid of ${e(P)}`,L+16,y+20);doc.text("Bank",L+290,y+20,{align:"right"});doc.text("Family",L+395,y+20,{align:"right"});doc.text("Costs",R-16,y+20,{align:"right"});
   const hr=(yy,lab,sub,b,f,t)=>{font(11,true,[244,241,234]);doc.text(lab,L+16,yy);font(9.5,true,sub<-0.5?[240,178,122]:[159,216,184]);doc.text("Total "+ng(sub)+" / month",L+16,yy+13);[[b,L+290],[f,L+395],[t,R-16]].forEach(([v,x])=>{font(13,true,v<-0.5?[240,178,122]:[159,216,184]);doc.text(ng(v),x,yy+4,{align:"right"})})};
-  hr(y+42,"Loan with no rent",-c.y1,-c.pay,-c.famPay,c.ncNo);hr(y+72,"Loan with rent",-c.after,c.rb,c.rf,c.rc);y+=108;
+  hr(y+42,"Loan with no rent",-c.y1,-c.pay,-c.famPay,c.ncNo);hr(y+72,"Loan with rent",-c.after,c.rb,c.rf,c.rc);
+  doc.setDrawColor(70,82,100);doc.line(L+16,y+90,R-16,y+90);font(11,true,[244,241,234]);doc.text("Total cost",L+16,y+107);font(8.5,false,[190,190,190]);doc.text("bid + duties + notary + works",L+82,y+107);
+  font(13,true,[240,178,122]);doc.text(e(P+c.fees+c.worksT),R-16,y+108,{align:"right"});y+=134;
   if(s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865){font(9.5,true,red);doc.text(`Allowance cliff: above ${e(ABAT_CAP)} you lose the ${e(ABAT_BASE*REG)} registration allowance. Bidding exactly ${e(ABAT_CAP)} is cheaper overall.`,L,y,{maxWidth:R-L});y+=22}
-  // PDF sections: 1 acquisition, 2 works, 3 rent & monthly cash out, 4 financing
-  const gs=simGroups(s,c,P,mb,e,true), drop=["Price + costs","Maximum bid","Works, all-in"];
-  gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
-  gs[2]=["Rent & monthly cash out",[...gs[2][1],
-    ["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
-    ["Energy & water (works only)",e(-s.util)],["Rent after vacancy / month",e(c.rentEff)],
-    ["You pay / month during works",e(-c.y1)],["You pay / month once rented",e(-c.after)],["You pay / year once rented",e(-c.after*12)]]];
-  gs.forEach(([t,fs],i)=>{sec((i+1)+". "+t);pairs(fs)});
-  if(y+140>836){doc.addPage();y=48}else{y+=6;doc.setDrawColor(...navy);doc.setLineWidth(1.2);doc.line(L,y,R,y);doc.setLineWidth(.5);y+=8}
   sec("Assumptions");
   pairs([["Type of sale",s.sale==="auction"?"Biddit auction (fee scale)":"Private sale"],["First-home allowance",s.abat?"Yes":"No"],["Registration duties",pc(s.reg??12.5)+" of price"],["Notary & fees",pc(c.notPct)+" of price"+(s.sale==="auction"&&s.notaryA==null?" (Biddit scale)":"")],
     ["Property tax",e(s.tax)+" / year"],["Insurance",e(s.ins)+" / year"],["Energy & water in works",e(s.util)+" / month"],["Vacancy (vide locatif)",pc(s.vac||0)+" of rent"],
     ["Family loan length",s.famY+" years, 0%"],["Bank rate",pc(s.rate)+" / year"],["Bank loan length",s.years+" years"],["Max bank payment",e(s.cap)+" / month"],["Mortgage deed costs",pc(s.deed)+" of loan"]]);
+  y+=4;doc.setDrawColor(...navy);doc.setLineWidth(1.2);doc.line(L,y,R,y);doc.setLineWidth(.5);y+=8;
+  // PDF sections with their total next to the title: 1 acquisition, 2 works, 3 rent, 4 monthly cash out, 5 financing
+  const gs=simGroups(s,c,P,mb,e,true), drop=["Total cost","Price + costs","Maximum bid","Works, all-in"];
+  gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
+  const netRentY=c.revY-c.vacY-c.running*12;
+  const out=[[gs[0][0],gs[0][1],e(P+c.fees)],[gs[1][0],gs[1][1],e(c.worksT)],["Rent & yield",gs[2][1],e(netRentY)+" net / year"],
+    ["Monthly cash out",[["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
+      ["Vacancy / month",e(-(c.vacY/12))],["Energy & water (works only)",e(-s.util)],["Rent / month",e(s.coloc)],["You pay / month during works",e(-c.y1)],["You pay / month once rented",e(-c.after)],["You pay / year once rented",e(-c.after*12)]],e(-c.after)+" / month"],
+    [gs[3][0],gs[3][1],e(c.total)]];
+  out.forEach(([t,fs,tot],i)=>{secT((i+1)+". "+t,tot);pairs(fs)});
   if(y+22>834){doc.addPage();y=48}y+=2;font(7.5,false,muted);doc.text("Estimates only (Deal Scout). Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first EUR 200,000 if the total price is at most EUR 600,000. Check with your notary, bank and architect.",L,y,{maxWidth:R-L});
   const name=("Loan simulation "+(o?o.title:"manual")).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
   const file=new File([doc.output("blob")],name,{type:"application/pdf"});
