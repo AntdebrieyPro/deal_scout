@@ -398,8 +398,9 @@ function simCalc(s,P){
   const rentEff=s.coloc*(1-(s.vac||0)/100); // rent after vacancy (vide locatif)
   const y1=pay+famPay+running+s.util, after=pay+famPay+running-rentEff;
   // with rent: the rent pays the bank payment first, then the family loan
-  const r1=Math.max(0,rentEff-pay), r2=Math.max(0,r1-famPay); // rent pays the bank first, then the family loan, then the running costs
-  const rb=-Math.max(0,pay-rentEff), rf=-Math.max(0,famPay-r1), rc=r2-running, ncNo=-(running+s.util), surplus=Math.max(0,r2-running); // signed: negative = you pay, positive = rent left over
+  // the full rent pays the bank first, then the family loan, then the costs (tax, insurance and vacancy)
+  const vacM=s.coloc-rentEff, r1=Math.max(0,s.coloc-pay), r2=Math.max(0,r1-famPay);
+  const rb=-Math.max(0,pay-s.coloc), rf=-Math.max(0,famPay-r1), rc=r2-running-vacM, ncNo=-(running+s.util), surplus=Math.max(0,r2-running); // signed: negative = you pay, positive = rent left over
   return {fees,regC,notC,notPct,ab,worksT,carry,bank,deedC,total,pay,famPay,running,y1,after,rb,rf,rc,ncNo,surplus,net:after,interest:pay*n-bank,ok:pay<=s.cap+0.5,
     rentEff,vacY:(s.coloc-rentEff)*12,revY:s.coloc*12,yieldT:total?s.coloc*12/total*100:0,cover:(pay+famPay)?rentEff/(pay+famPay)*100:0}}
 // the four blocks of figures under the summary, shared by the app and the PDF
