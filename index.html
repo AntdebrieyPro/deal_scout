@@ -429,9 +429,6 @@ async function simPDF(s,o){let J;try{J=await loadJsPDF()}catch(e){toast("Check y
   pairs([["Property tax & insurance",e(c.running)],["Energy & water (works period)",e(s.util)],["Rent once rented (after vacancy)",e(-c.rentEff)],
     ["Cash out, works period",e(c.y1)],["Cash out, after works",e(c.after)],["Cash out per year after works",e(c.after*12)]]);
   simGroups(s,c,P,mb,e,true).forEach(([t,fs],i)=>{sec((i+1)+". "+t);pairs(fs)});
-  sec("Bid ladder");
-  const bids=[...new Set([P-100000,P,P+100000].map(b=>Math.max(10000,b)))];
-  table(["Bid","Purchase costs","Total project","Bank / month"],bids.map(b=>{const x=simCalc(s,b),r=[e(b),e(x.fees),e(x.total),e(x.pay)];r.ok=x.ok;return r}),bids.indexOf(P),3);
   if(y+130>836){doc.addPage();y=48}sec("Assumptions");
   pairs([["Type of sale",s.sale==="auction"?"Biddit auction (fee scale)":"Private sale"],["First-home allowance",s.abat?"Yes":"No"],["Registration duties",pc(s.reg??12.5)+" of price"],["Notary & fees",pc(c.notPct)+" of price"+(s.sale==="auction"&&s.notaryA==null?" (Biddit scale)":"")],
     ["Property tax",e(s.tax)+" / year"],["Insurance",e(s.ins)+" / year"],["Energy & water in works",e(s.util)+" / month"],["Vacancy (vide locatif)",pc(s.vac||0)+" of rent"],
@@ -482,10 +479,8 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
       <span class="l">No rent<small>works</small></span>${sv(-c.pay)}${sv(-c.famPay)}${sv(-c.pay-c.famPay)}<div class="sep"></div>
       <span class="l">With rent<small>${eurF(c.rentEff)}/mo</small></span>${sv(c.rb)}${sv(c.rf)}${sv(c.rb+c.rf)}</div>`;
     const groups=simGroups(s,c,P,mb,eurF,false);
-    const ladder=[...new Set([P-100000,P,P+100000].map(b=>Math.max(10000,b)))].map(b=>{const x=simCalc(s,b);return `<tr class="${b===P?"me":""}"><td>${eurF(b)}</td><td>${eurF(x.fees)}</td><td>${eurF(x.total)}</td><td class="${x.ok?"yes":"no"}">${eurF(x.pay)}</td></tr>`}).join("");
     $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
-      ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}
-      <div class="sec">Bid ladder</div><table class="tbl"><tr><th>Bid</th><th>Fees</th><th>Total</th><th>Bank/mo</th></tr>${ladder}</table>`};
+      ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}`};
   const save=k=>{if(FIN_KEYS.includes(k)){const fin={};FIN_KEYS.forEach(x=>fin[x]=s[x]);setReview("_finance",{sim:fin},true)}
     else{const own={};Object.keys(SIM0).filter(x=>!FIN_KEYS.includes(x)).forEach(x=>own[x]=s[x]);setReview(id||"_sim",{sim:own},true)}};
   function bindInputs(el){el.querySelectorAll("input[data-k]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.k;let v;
