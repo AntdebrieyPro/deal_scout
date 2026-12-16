@@ -150,6 +150,11 @@
   .seg{display:flex;background:#e9e3d7;border-radius:12px;padding:3px;gap:2px;margin-top:4px}
   .seg button{flex:1;padding:8px 4px;border-radius:10px;font-size:13px;font-weight:600;color:var(--muted)}
   .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .pdfv{position:fixed;inset:0;z-index:60;background:#525659;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  .pdfv iframe{flex:1;width:100%;border:0;background:#fff}
+  .pdfbar{display:flex;align-items:center;gap:10px;background:var(--navy);color:#f4f1ea;padding:10px 12px}
+  .pdfbar span{flex:1;font-size:12.5px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+  .pdfbar button{color:#f4f1ea;font-weight:650;font-size:14px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.1)}
   .tbl{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .tbl th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:right;padding:8px 8px;background:#f1ece2}
   .tbl td{text-align:right;padding:8px 8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -407,7 +412,8 @@ function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).
 function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf.jsPDF);
   return loadJsPDF.p||(loadJsPDF.p=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
     sc.onload=()=>res(window.jspdf.jsPDF);sc.onerror=()=>{loadJsPDF.p=null;sc.remove();rej(new Error("PDF tool could not load"))};document.head.appendChild(sc)}))}
-async function simPDF(s,o){let J;try{J=await loadJsPDF()}catch(e){toast("Check your connection: "+e.message);return}
+const isStandalone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(e){if(win)win.close();toast("Check your connection: "+e.message);return}
   const e=v=>(v<0?"-":"")+"EUR "+Math.round(Math.abs(v)).toLocaleString("en-GB"), pc=v=>(+v).toLocaleString("en-GB",{maximumFractionDigits:2})+"%";
   const P=s.bid,c=simCalc(s,P),mb=maxBid(s),doc=new J({unit:"pt",format:"a4"}),L=40,R=555;let y=48;
   const navy=[15,27,45],muted=[107,114,128],line=[230,224,212],acc=[200,116,58],red=[181,71,58],green=[47,125,91];
@@ -436,8 +442,15 @@ async function simPDF(s,o){let J;try{J=await loadJsPDF()}catch(e){toast("Check y
   if(y+22>834){doc.addPage();y=48}y+=2;font(7.5,false,muted);doc.text("Estimates only (Deal Scout). Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first EUR 200,000 if the total price is at most EUR 600,000. Check with your notary, bank and architect.",L,y,{maxWidth:R-L});
   const name=("Loan simulation "+(o?o.title:"manual")).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
   const file=new File([doc.output("blob")],name,{type:"application/pdf"});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(err){if(err.name==="AbortError")return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast("PDF downloaded")}
+  const url=URL.createObjectURL(file);
+  if(win&&!win.closed){win.location.href=url;return} // browser: open the PDF in the new tab
+  pdfViewer(url,file,name)}
+// home-screen app: show the PDF full screen inside the app, with Share for saving or sending it
+function pdfViewer(url,file,name){const v=document.createElement("div");v.className="pdfv";
+  v.innerHTML=`<div class="pdfbar"><button id="pdfX">✕ Close</button><span>${esc(name)}</span><button id="pdfS">Share</button></div><iframe src="${url}" title="${esc(name)}"></iframe>`;
+  document.body.appendChild(v);
+  v.querySelector("#pdfX").onclick=()=>{v.remove();URL.revokeObjectURL(url)};
+  v.querySelector("#pdfS").onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:name});else{const a=document.createElement("a");a.href=url;a.download=name;a.click()}}catch(e){}}}
 function openSim(id){setReview("_sim",{linked:id},true);mode="sim";store.set("ds_mode",mode);$("sheet").classList.remove("on");$("veil").classList.remove("on");render();scrollTo({top:0})}
 function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id=o?o.id:null;
   let s=o?simState(o):{...SIM0,...(rv("_finance").sim||{}),...(rv("_sim").sim||{})};
@@ -454,7 +467,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
      <option value="">Not linked · manual figures</option>${opts.map(x=>`<option value="${esc(x.id)}" ${x.id===L?"selected":""}>${esc(x.title)}${x.price?" · "+eur(x.price):""}</option>`).join("")}</select>
 </div>
    <div class="simhead" id="simhead"></div>
-   <div style="display:flex;gap:8px;margin:-4px 0 12px">${o?`<button class="btn ghost" id="simOpen" style="margin:0;padding:8px;font-size:13px;flex:1">Open listing</button>`:""}<button class="btn ghost" id="simPdf" style="margin:0;padding:8px;font-size:13px;flex:1">Download PDF</button></div>
+   <div style="display:flex;gap:8px;margin:-4px 0 12px">${o?`<button class="btn ghost" id="simOpen" style="margin:0;padding:8px;font-size:13px;flex:1">Open listing</button>`:""}<button class="btn ghost" id="simPdf" style="margin:0;padding:8px;font-size:13px;flex:1">Open PDF</button></div>
    <div id="simout"></div>
    <div class="sec">${o?"This property":"The property"}</div>
    <div class="sg">${f("bid","Bid / price")}${f("works","Works incl. architect & VAT")}${f("coloc","Expected rent once rented")}${f("vac","Vacancy (vide locatif)")}${f("wm","Works duration")}</div>
@@ -493,7 +506,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
   bindInputs(root);
   $("seg").onclick=e=>{const b=e.target.closest("[data-v]");if(b){s.sale=b.dataset.v;draw();save("sale")}};
   $("abt").onclick=()=>{s.abat=!s.abat;draw();save("abat")};
-  $("simPdf").onclick=()=>simPDF(s,o);loadJsPDF().catch(()=>{});
+  $("simPdf").onclick=()=>{const win=isStandalone()?null:window.open("","_blank");simPDF(s,o,win)};loadJsPDF().catch(()=>{});
   $("simLink").onchange=e=>{setReview("_sim",{linked:e.target.value||null},true);simView()};
   if(o)$("simOpen").onclick=()=>{mode="home";store.set("ds_mode",mode);render();detailHome(o.id)};
   draw()}
