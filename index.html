@@ -469,7 +469,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
    <div class="sec">Works & running costs</div>
    <div class="sg">${f("cont","Contingency (of works)")}${f("grant","Renovation grants expected")}${f("tax","Property tax")}${f("ins","Insurance")}${f("util","Energy & water during works")}</div>
    <div class="sec">Your finances · shared by all homes</div>
-   <div class="sg">${f("own","Own cash")}${f("fam","Family loan")}${f("famY","Family loan length (0%)")}${f("rate","Bank rate")}${f("years","Bank loan length")}${f("cap","Max bank payment")}${f("deed","Mortgage deed costs (of loan)")}</div>
+   <div class="sg">${f("own","Own cash")}<div></div>${f("fam","Family loan")}${f("famY","Family loan length (0%)")}${f("rate","Bank rate")}${f("years","Bank loan length")}${f("cap","Max bank payment")}${f("deed","Mortgage deed costs (of loan)")}</div>
    <div class="src" style="margin-bottom:10px">Estimates only. Fee scale: Biddit Brussels sale conditions; check the abattement, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</div>`;
   const draw=()=>{const P=s.bid,c=simCalc(s,P),mb=maxBid(s),cliff=s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865;
     $("seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.sale));
