@@ -416,7 +416,7 @@ const SIM_TIPS={
   "Net rental yield":"Rent for a year after vacancy, property tax and insurance, divided by the total project cost.",
   "Return on investment":"What the property earns per year, however it is paid for: net rent + value growth, divided by the total project cost. Use it to compare properties or other investments.",
   "Return on my cash":"Your own gain per year after everything you pay: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest and the interest you pay your family. Divided by all the cash you put in yourself: own cash + what you pay out of pocket during the works and the first rented year.",
-  "Return on family's cash":"How the family's money as a whole (you + your parents) grows per year: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest. Divided by all the cash the family put in: your cash + your parents' loan. Interest on the family loan stays in the family, so it is not a cost here."};
+  "Return on total cash":"How all the cash put in (yours + your parents' loan) grows per year: rent minus vacancy, property tax and insurance, plus value growth, minus bank interest. Divided by your cash + your parents' loan. Interest on the family loan stays in the family, so it is not a cost here."};
 function simTip(t){let b=$("tipbox");if(!b){b=document.createElement("div");b.id="tipbox";b.className="tipbox";document.body.appendChild(b);b.onclick=()=>b.classList.remove("on")}
   b.innerHTML=`<b>${esc(t)}</b><p>${esc(SIM_TIPS[t]||"")}</p><span>Tap to close</span>`;b.classList.add("on")}
 // yearly returns once rented: net rent (after vacancy, tax, insurance) + value growth of the property (price + works)
@@ -430,7 +430,7 @@ function simReturns(s,P,worksT,total,bank,rentEff,running){
 function simGroups(s,c,P,mb,m,pdf){const ok=pdf?"":" ✓";
   return [["Acquisition costs",[["Total project cost",m(c.total)],["Bid / price",m(P)],["Registration duties"+(c.ab?(pdf?" (allowance)":" ✓"):""),m(c.regC)],["Notary & fees",m(c.notC)],["Price + costs",m(P+c.fees)],["Maximum bid",mb?m(mb):"Not affordable"]]],
     ["Works",[["Works budget",m(s.works)],["Contingency "+(+s.cont)+"%",m(s.works*s.cont/100)],["Grants",m(-s.grant)],["Works, all-in",m(c.worksT)],["Duration",s.wm+" months"],["Costs during works",m(c.carry)]]],
-    ["Rent & returns",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Net rental yield",c.netYield.toFixed(1)+"%"],["Value growth "+(+(s.grow||0))+"% / year",m(c.growth)],["Return on investment",c.totalRet.toFixed(1)+"%"],["Return on my cash",c.roeAll==null?"–":c.roeAll.toFixed(1)+"%"],["Return on family's cash",c.famRet==null?"–":c.famRet.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["You pay / year once rented",m(c.after*12)]]],
+    ["Rent & returns",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Net rental yield",c.netYield.toFixed(1)+"%"],["Value growth "+(+(s.grow||0))+"% / year",m(c.growth)],["Return on investment",c.totalRet.toFixed(1)+"%"],["Return on my cash",c.roeAll==null?"–":c.roeAll.toFixed(1)+"%"],["Return on total cash",c.famRet==null?"–":c.famRet.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["You pay / year once rented",m(c.after*12)]]],
     ["Financing",[["Total project cost",m(c.total)],["Own cash in",m(s.own)],["Family loan",m(s.fam)],["Bank loan",m(c.bank)],["Mortgage deed costs",m(c.deedC)],["Bank interest, total",m(c.interest)],["Bank / month",m(c.pay)],["Family / month",m(c.famPay)],["Bank vs your limit",c.ok?"Within"+ok:"Over "+m(s.cap)]]]]}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
@@ -460,7 +460,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   y=108;
   // ---- three key figures
   {const kw=(R-L-16)/3,pct=v=>v==null?"–":v.toFixed(1)+"%";
-   [["Total acquisition costs",e(P+c.fees),"bid + duties + notary"],["Net rental yield on cash investment",pct(c.famNetYield),"net rent ÷ family cash"],["Total return on invested cash",pct(c.famRet),"incl. value growth, after bank interest"]]
+   [["Total acquisition costs",e(P+c.fees),"bid + duties + notary"],["Rental yield on cash investment",pct(c.famNetYield),"net rent ÷ total cash invested"],["Total return on invested cash",pct(c.famRet),"incl. value growth, after bank interest"]]
    .forEach(([lab,val,sub],i)=>{const x=L+i*(kw+8);doc.setFillColor(...CARD);doc.setDrawColor(...LINE);doc.roundedRect(x,y,kw,58,10,10,"FD");
      font(8,false,MUTED);doc.text(lab,x+12,y+16,{maxWidth:kw-24});font(17,true,i?ACC:INK);doc.text(val,x+12,y+38);font(7.5,false,MUTED);doc.text(sub,x+12,y+50,{maxWidth:kw-24})});
    y+=70}
@@ -548,7 +548,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     $("roi").innerHTML=[["Net rent / year",eurF(c.netRent)],["Value growth / year",eurF(c.growth)],["Bank interest, year 1",eurF(-c.int1)],
       ["Net rental yield",c.netYield.toFixed(1)+"%"],["Return on investment",pct(c.totalRet)],null,
       ["My cash invested",eurF(c.allCash)],["My gain / year",eurF(c.myGain)],["Return on my cash",pct(c.roeAll)],
-      ["Family cash invested",eurF(c.famCash)],["Family gain / year",eurF(c.famGain)],["Return on family's cash",pct(c.famRet)]]
+      ["Total cash invested",eurF(c.famCash)],["Total gain / year",eurF(c.famGain)],["Return on total cash",pct(c.famRet)]]
       .map(x=>!x?"<div></div>":`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("");
     $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
       ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}`};
