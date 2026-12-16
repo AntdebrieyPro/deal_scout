@@ -143,6 +143,8 @@
   .simhead .ok{color:#9fd8b8} .simhead .ko{color:#f0b27a}
   .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .sg>div{display:flex;flex-direction:column}
+  .unit{position:relative} .unit input{padding-right:62px}
+  .unit em{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;font-weight:600;color:var(--muted);pointer-events:none}
   .sg label{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600;flex:1}
   .sg input{padding:9px 11px;border-radius:11px;font-size:15px}
   .seg{display:flex;background:#e9e3d7;border-radius:12px;padding:3px;gap:2px;margin-top:4px}
@@ -443,7 +445,10 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
   let s=o?simState(o):{...SIM0,...(rv("_finance").sim||{}),...(rv("_sim").sim||{})};
   const MONEY=["own","fam","cap","bid","works","grant","tax","ins","util","rent","coloc"];
   const fmtIn=(k,v)=>v==null?"":MONEY.includes(k)?Math.round(v).toLocaleString("en-GB"):v;
-  const f=(k,l)=>`<div><label>${l}</label><input data-k="${k}" inputmode="${MONEY.includes(k)?"numeric":"decimal"}" value="${fmtIn(k,s[k])}"></div>`;
+  const UNIT={bid:"€",works:"€",grant:"€",own:"€",fam:"€",coloc:"€/mo",rent:"€/mo",util:"€/mo",cap:"€/mo",tax:"€/y",ins:"€/y",
+    reg:"%",notary:"%",notaryA:"%",cont:"%",deed:"%",rate:"%/y",wm:"months",rentMo:"months",famY:"years",years:"years"};
+  const box=(k,attrs)=>`<div class="unit"><input data-k="${k}" ${attrs}><em>${UNIT[k]||""}</em></div>`;
+  const f=(k,l)=>`<div><label>${l}</label>${box(k,`inputmode="${MONEY.includes(k)?"numeric":"decimal"}" value="${fmtIn(k,s[k])}"`)}</div>`;
   const opts=props.filter(x=>!CLOSED.includes(statusOf(x))||x.id===L).sort((a,b)=>(score(b)??0)-(score(a)??0));
   const root=$("list");simBuilt=L||"";
   root.innerHTML=`<div style="padding-top:12px"><label style="margin-top:0">Linked listing</label>
@@ -454,22 +459,22 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
    <div style="display:flex;gap:8px;margin:-4px 0 12px">${o?`<button class="btn ghost" id="simOpen" style="margin:0;padding:8px;font-size:13px;flex:1">Open listing</button>`:""}<button class="btn ghost" id="simPdf" style="margin:0;padding:8px;font-size:13px;flex:1">Download PDF</button></div>
    <div id="simout"></div>
    <div class="sec">${o?"This property":"The property"}</div>
-   <div class="sg">${f("bid","Bid / price (€)")}${f("works","Works incl. architect & VAT (€)")}${f("coloc","Expected rent once rented (€/mo)")}${f("wm","Works duration (months)")}${f("rent","Current rent received (€/mo)")}${f("rentMo","Months of rent before works")}</div>
+   <div class="sg">${f("bid","Bid / price")}${f("works","Works incl. architect & VAT")}${f("coloc","Expected rent once rented")}${f("wm","Works duration")}${f("rent","Current rent received")}${f("rentMo","Months of rent before works")}</div>
    <label>Type of sale</label><div class="seg" id="seg"><button data-v="auction">Biddit auction</button><button data-v="private">Private sale</button></div>
-   <div class="sg" style="margin-top:10px">${f("reg","Registration duties (%)")}<div id="notaryBox"></div></div>
+   <div class="sg" style="margin-top:10px">${f("reg","Registration duties")}<div id="notaryBox"></div></div>
    <div class="help" id="notaryHelp"></div>
    <div class="toggle" id="abt"><span>First home: registration allowance</span><div class="sw"></div></div>
    <div class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</div>
    <div class="sec">Works & running costs</div>
-   <div class="sg">${f("cont","Contingency (% of works)")}${f("grant","Renovation grants expected (€)")}${f("tax","Property tax (€/year)")}${f("ins","Insurance (€/year)")}${f("util","Energy & water during works (€/mo)")}</div>
+   <div class="sg">${f("cont","Contingency (of works)")}${f("grant","Renovation grants expected")}${f("tax","Property tax")}${f("ins","Insurance")}${f("util","Energy & water during works")}</div>
    <div class="sec">Your finances · shared by all homes</div>
-   <div class="sg">${f("own","Own cash (€)")}${f("fam","Family loan (€)")}${f("famY","Family loan length (years, 0%)")}${f("rate","Bank rate (% / year)")}${f("years","Bank loan length (years)")}${f("cap","Max bank payment (€/mo)")}${f("deed","Mortgage deed costs (% of loan)")}</div>
+   <div class="sg">${f("own","Own cash")}${f("fam","Family loan")}${f("famY","Family loan length (0%)")}${f("rate","Bank rate")}${f("years","Bank loan length")}${f("cap","Max bank payment")}${f("deed","Mortgage deed costs (of loan)")}</div>
    <div class="src" style="margin-bottom:10px">Estimates only. Fee scale: Biddit Brussels sale conditions; check the abattement, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</div>`;
   const draw=()=>{const P=s.bid,c=simCalc(s,P),mb=maxBid(s),cliff=s.abat&&P>ABAT_CAP&&P<=ABAT_CAP+ABAT_BASE*REG/0.865;
     $("seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.sale));
     const nk=s.sale==="auction"?"notaryA":"notary",nb=$("notaryBox");
-    if(nb.dataset.k!==nk){nb.dataset.k=nk;nb.innerHTML=`<label>Notary & fees (%)</label><input data-k="${nk}" inputmode="decimal" value="${s[nk]??""}" placeholder="${s.sale==="auction"?"auto: "+bidditNotary(P)+"%":""}">`;bindInputs(nb)}
-    else if(nk==="notaryA")nb.querySelector("input").placeholder="auto: "+bidditNotary(P)+"%";
+    if(nb.dataset.k!==nk){nb.dataset.k=nk;nb.innerHTML=`<label>Notary & fees</label>${box(nk,`inputmode="decimal" value="${s[nk]??""}" placeholder="${s.sale==="auction"?"auto: "+bidditNotary(P):""}"`)}`;bindInputs(nb)}
+    else if(nk==="notaryA")nb.querySelector("input").placeholder="auto: "+bidditNotary(P);
     $("notaryHelp").textContent=s.sale==="auction"?`Biddit: leave notary empty to use the notary's fixed scale (${bidditNotary(P)}% at this price, incl. Biddit and admin costs).`:"Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
     const sv=v=>v<-0.5?`<span class="v">−${eurF(-v)}</span>`:`<span class="v pos">${v>0.5?"+"+eurF(v):"€0"}</span>`;
     $("simhead").innerHTML=`<div class="lp"><span class="h">Per month · bid ${eur(P)}</span><span class="h r">Bank</span><span class="h r">Family</span><div class="sep"></div>
