@@ -469,7 +469,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   const ah=20+Math.ceil(asm.length/3)*12.5;doc.setFillColor(236,231,221);doc.roundedRect(L,y,R-L,ah,10,10,"F");font(8,true,MUTED);doc.text("ASSUMPTIONS",L+14,y+16);
   const aw=(R-L-28)/3;asm.forEach(([k,v],i)=>{const x=L+14+(i%3)*aw,yy=y+30+Math.floor(i/3)*12.5;font(8.5,false,MUTED);doc.text(k,x,yy);font(8.5,true);doc.text(String(v),x+aw-12,yy,{align:"right"})});y+=ah+10;
   // ---- sections
-  const gs=simGroups(s,c,P,mb,e,true),drop=["Total project cost","Price + costs","Maximum bid","Works, all-in"];
+  const gs=simGroups(s,c,P,mb,e,true),drop=["Total project cost","Price + costs","Maximum bid","Works, all-in","Return on my cash"];
   drop.push("Tax & insurance / year");gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
   const netRentY=c.revY-c.vacY-c.running*12;
   const out=[[gs[0][0],gs[0][1],e(P+c.fees)],[gs[1][0],gs[1][1],e(c.worksT)],["Rent & returns",gs[2][1],"Return on investment "+c.totalRet.toFixed(1)+"% / year"],
