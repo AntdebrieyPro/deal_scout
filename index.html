@@ -155,6 +155,9 @@
   .pdfbar{display:flex;align-items:center;gap:10px;background:var(--navy);color:#f4f1ea;padding:10px 12px}
   .pdfbar span{flex:1;font-size:12.5px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
   .pdfbar button{color:#f4f1ea;font-weight:650;font-size:14px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.1)}
+  .info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--navy);color:#f4f1ea;font:700 10px/1 Georgia,serif;font-style:italic;vertical-align:1px;margin-left:2px}
+  .tipbox{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:70;background:var(--navy);color:#f4f1ea;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(140%);transition:transform .2s}
+  .tipbox.on{transform:none} .tipbox b{font-size:14px} .tipbox p{margin:6px 0 8px;font-size:13.5px;line-height:1.45;opacity:.9} .tipbox span{font-size:11.5px;opacity:.55}
   .tbl{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .tbl th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:right;padding:8px 8px;background:#f1ece2}
   .tbl td{text-align:right;padding:8px 8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -375,8 +378,8 @@ function detailHome(id){const o=props.find(x=>x.id===id);if(!o)return;const s=sc
 // Biddit fixed-fee scale for Brussels (registration 12.5% + notary + costs), from the notary's sale conditions (art. 25)
 const BIDDIT_FEES=[[30000,.28],[40000,.2185],[50000,.2005],[60000,.189],[70000,.181],[80000,.1745],[90000,.169],[100000,.165],[110000,.162],[125000,.159],[150000,.156],[175000,.152],[200000,.149],[225000,.147],[250000,.1455],[275000,.144],[300000,.1425],[325000,.1415],[375000,.1405],[400000,.1385],[425000,.138],[500000,.1375],[550000,.136],[600000,.135],[750000,.1345],[1e6,.133],[2e6,.1315],[3e6,.1295]];
 const ABAT_CAP=600000, ABAT_BASE=200000, REG=0.125; // Brussels first-home allowance: no duties on the first €200k if price ≤ €600k
-const FIN_KEYS=["own","fam","famY","rate","years","cap","deed","grow"];
-const SIM0={own:100000,fam:0,famY:20,rate:3.3,years:25,cap:2500,deed:2,grow:2,
+const FIN_KEYS=["own","fam","famY","famRate","rate","years","cap","deed","grow"];
+const SIM0={own:100000,fam:0,famY:20,famRate:0,rate:3.3,years:25,cap:2500,deed:2,grow:2,
   bid:0,works:0,cont:15,grant:0,wm:12,tax:3000,ins:1500,util:150,coloc:0,vac:5,abat:true,sale:"private",reg:12.5,notary:1.6,notaryA:null};
 const eurF=v=>(v<0?"−":"")+"€"+Math.round(Math.abs(v)).toLocaleString("en-GB");
 function simState(o){const s={...SIM0,...(rv("_finance").sim||{}),...(rv(o.id).sim||{})};
@@ -393,7 +396,8 @@ function simCalc(s,P){
   const need=P+fees+worksT;
   const bank=Math.max(0,(need-s.own-s.fam)/(1-s.deed/100)), deedC=bank*s.deed/100;
   const i=s.rate/1200,n=s.years*12, pay=bank?(i?bank*i/(1-Math.pow(1+i,-n)):bank/n):0;
-  const famPay=s.famY?s.fam/(s.famY*12):0;
+  const fi=(s.famRate||0)/1200,fn=(s.famY||0)*12, famPay=!s.fam||!fn?0:fi?s.fam*fi/(1-Math.pow(1+fi,-fn)):s.fam/fn;
+  let fb=s.fam,famInt1=0;for(let k=0;k<12&&fb>0&&fn;k++){const it=fb*fi;famInt1+=it;fb-=famPay-it}
   const total=need+deedC, running=(s.tax+s.ins)/12;
   const rentEff=s.coloc*(1-(s.vac||0)/100); // rent after vacancy (vide locatif)
   const y1=pay+famPay+running+s.util, after=pay+famPay+running-rentEff;
@@ -404,8 +408,16 @@ function simCalc(s,P){
   return {fees,regC,notC,notPct,ab,worksT,carry,bank,deedC,total,pay,famPay,running,y1,after,rb,rf,rc,ncNo,surplus,net:after,interest:pay*n-bank,ok:pay<=s.cap+0.5,
     rentEff,vacY:(s.coloc-rentEff)*12,revY:s.coloc*12,yieldT:total?s.coloc*12/total*100:0,cover:(pay+famPay)?rentEff/(pay+famPay)*100:0,...(()=>{const R=simReturns(s,P,worksT,total,bank,rentEff,running);
       // all cash you put in: own cash + what you pay out of pocket during the works + the first rented year
-      const allCash=s.own+Math.max(0,y1)*wm+Math.max(0,after)*12;
-      return {...R,allCash,roeAll:allCash>0?(R.netRent-R.int1+R.growth)/allCash*100:null}})()}}
+      const allCash=s.own+Math.max(0,y1)*wm+Math.max(0,after)*12, myGain=R.netRent-R.int1-famInt1+R.growth;
+      return {...R,allCash,famInt1,myGain,roeAll:allCash>0?myGain/allCash*100:null,famRet:s.fam>0?famInt1/s.fam*100:null}})()}}
+const SIM_TIPS={
+  "Gross rental yield":"Rent for a full year, before any cost, divided by the total project cost (price, duties, notary, works, mortgage deed).",
+  "Net rental yield":"Rent for a year after vacancy, property tax and insurance, divided by the total project cost.",
+  "Return on investment":"What the property earns per year, however it is paid for: net rent + value growth, divided by the total project cost. Use it to compare properties or other investments.",
+  "Return on my cash":"What you gain per year (net rent + value growth − bank interest − family loan interest), divided by all the cash you put in yourself: your own cash + what you pay out of pocket during the works and the first rented year.",
+  "Return on family's cash":"What your family earns on their loan: the interest you pay them in a year, divided by the amount they lent. At 0% they only get their money back."};
+function simTip(t){let b=$("tipbox");if(!b){b=document.createElement("div");b.id="tipbox";b.className="tipbox";document.body.appendChild(b);b.onclick=()=>b.classList.remove("on")}
+  b.innerHTML=`<b>${esc(t)}</b><p>${esc(SIM_TIPS[t]||"")}</p><span>Tap to close</span>`;b.classList.add("on")}
 // yearly returns once rented: net rent (after vacancy, tax, insurance) + value growth of the property (price + works)
 function simReturns(s,P,worksT,total,bank,rentEff,running){
   const netRent=rentEff*12-running*12, growth=(P+worksT)*(s.grow||0)/100;
@@ -417,7 +429,7 @@ function simReturns(s,P,worksT,total,bank,rentEff,running){
 function simGroups(s,c,P,mb,m,pdf){const ok=pdf?"":" ✓";
   return [["Acquisition costs",[["Total cost",m(P+c.fees+c.worksT)],["Bid / price",m(P)],["Registration duties"+(c.ab?(pdf?" (allowance)":" ✓"):""),m(c.regC)],["Notary & fees",m(c.notC)],["Price + costs",m(P+c.fees)],["Maximum bid",mb?m(mb):"Not affordable"]]],
     ["Works",[["Works budget",m(s.works)],["Contingency "+(+s.cont)+"%",m(s.works*s.cont/100)],["Grants",m(-s.grant)],["Works, all-in",m(c.worksT)],["Duration",s.wm+" months"],["Costs during works",m(c.carry)]]],
-    ["Rent & returns",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Gross rental yield",c.yieldT.toFixed(1)+"%"],["Net rental yield",c.netYield.toFixed(1)+"%"],["Value growth "+(+(s.grow||0))+"% / year",m(c.growth)],["Total return / year",c.totalRet.toFixed(1)+"%"],["Return on own cash",c.roe==null?"–":c.roe.toFixed(1)+"%"],["Return on all cash invested",c.roeAll==null?"–":c.roeAll.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["You pay / year once rented",m(c.after*12)]]],
+    ["Rent & returns",[["Rent / month",m(s.coloc)],["Rent / year",m(c.revY)],["Vacancy "+(+(s.vac||0))+"% / year",m(-c.vacY)],["Tax & insurance / year",m(-c.running*12)],["Net rent / year",m(c.revY-c.vacY-c.running*12)],["Gross rental yield",c.yieldT.toFixed(1)+"%"],["Net rental yield",c.netYield.toFixed(1)+"%"],["Value growth "+(+(s.grow||0))+"% / year",m(c.growth)],["Return on investment",c.totalRet.toFixed(1)+"%"],["Return on my cash",c.roeAll==null?"–":c.roeAll.toFixed(1)+"%"],["Return on family's cash",c.famRet==null?"–":c.famRet.toFixed(1)+"%"],["Rent covers",Math.round(c.cover)+"% of loans"],["You pay / year once rented",m(c.after*12)]]],
     ["Financing",[["Total project",m(c.total)],["Own cash in",m(s.own)],["Family loan",m(s.fam)],["Bank loan",m(c.bank)],["Mortgage deed costs",m(c.deedC)],["Bank interest, total",m(c.interest)],["Bank / month",m(c.pay)],["Family / month",m(c.famPay)],["Bank vs your limit",c.ok?"Within"+ok:"Over "+m(s.cap)]]]]}
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
@@ -452,14 +464,14 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   const lw=bw/4;parts.forEach(([n,v,cl],i)=>{const x=L+14+i*lw;doc.setFillColor(...cl);doc.circle(x+4,y+51,3.5,"F");font(8,false,MUTED);doc.text(n,x+12,y+48);font(9.5,true);doc.text(e(v)+"  ("+Math.round(v/tot*100)+"%)",x+12,y+60)});y+=80;
   // ---- assumptions (compact, 3 columns)
   const asm=[["Sale",s.sale==="auction"?"Biddit auction":"Private sale"],["First-home allowance",s.abat?"Yes":"No"],["Registration duties",pc(s.reg??12.5)],["Notary & fees",pc(c.notPct)+(s.sale==="auction"&&s.notaryA==null?" (scale)":"")],
-    ["Property tax",e(s.tax)+"/y"],["Insurance",e(s.ins)+"/y"],["Energy in works",e(s.util)+"/mo"],["Vacancy",pc(s.vac||0)],["Bank rate",pc(s.rate)+"/y"],["Bank loan",s.years+" years"],["Family loan",s.famY+" years, 0%"],["Mortgage deed",pc(s.deed)+" of loan"],["Value growth",pc(s.grow||0)+"/y"]];
+    ["Property tax",e(s.tax)+"/y"],["Insurance",e(s.ins)+"/y"],["Energy in works",e(s.util)+"/mo"],["Vacancy",pc(s.vac||0)],["Bank rate",pc(s.rate)+"/y"],["Bank loan",s.years+" years"],["Family loan",s.famY+" years, "+pc(s.famRate||0)],["Mortgage deed",pc(s.deed)+" of loan"],["Value growth",pc(s.grow||0)+"/y"]];
   const ah=20+Math.ceil(asm.length/3)*12.5;doc.setFillColor(236,231,221);doc.roundedRect(L,y,R-L,ah,10,10,"F");font(8,true,MUTED);doc.text("ASSUMPTIONS",L+14,y+16);
   const aw=(R-L-28)/3;asm.forEach(([k,v],i)=>{const x=L+14+(i%3)*aw,yy=y+30+Math.floor(i/3)*12.5;font(8.5,false,MUTED);doc.text(k,x,yy);font(8.5,true);doc.text(String(v),x+aw-12,yy,{align:"right"})});y+=ah+10;
   // ---- sections
   const gs=simGroups(s,c,P,mb,e,true),drop=["Total cost","Price + costs","Maximum bid","Works, all-in"];
   drop.push("Tax & insurance / year");gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
   const netRentY=c.revY-c.vacY-c.running*12;
-  const out=[[gs[0][0],gs[0][1],e(P+c.fees)],[gs[1][0],gs[1][1],e(c.worksT)],["Rent & returns",gs[2][1],"Total return "+c.totalRet.toFixed(1)+"% / year"],
+  const out=[[gs[0][0],gs[0][1],e(P+c.fees)],[gs[1][0],gs[1][1],e(c.worksT)],["Rent & returns",gs[2][1],"Return on investment "+c.totalRet.toFixed(1)+"% / year"],
     ["Monthly cash out",[["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
       ["Vacancy / month",e(-(c.vacY/12))],["Energy & water (works only)",e(-s.util)],["Rent / month",e(s.coloc)],["Tax & insurance / year",e(-c.running*12)],["You pay / year once rented",e(-c.after*12)]],"No rent "+sg(-c.y1)+"   ·   With rent "+sg(-c.after)+"  / month"],
     [gs[3][0],gs[3][1],e(c.total)]];
@@ -487,7 +499,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
   const MONEY=["own","fam","cap","bid","works","grant","tax","ins","util","coloc"];
   const fmtIn=(k,v)=>v==null?"":MONEY.includes(k)?Math.round(v).toLocaleString("en-GB"):v;
   const UNIT={bid:"€",works:"€",grant:"€",own:"€",fam:"€",coloc:"€/mo",rent:"€/mo",util:"€/mo",cap:"€/mo",tax:"€/y",ins:"€/y",
-    reg:"%",vac:"%",notary:"%",notaryA:"%",cont:"%",deed:"%",grow:"%/y",rate:"%/y",wm:"months",famY:"years",years:"years"};
+    reg:"%",vac:"%",notary:"%",notaryA:"%",cont:"%",deed:"%",famRate:"%/y",grow:"%/y",rate:"%/y",wm:"months",famY:"years",years:"years"};
   const box=(k,attrs)=>`<div class="unit"><input data-k="${k}" ${attrs}><em>${UNIT[k]||""}</em></div>`;
   const f=(k,l)=>`<div><label>${l}</label>${box(k,`inputmode="${MONEY.includes(k)?"numeric":"decimal"}" value="${fmtIn(k,s[k])}"`)}</div>`;
   const opts=props.filter(x=>!CLOSED.includes(statusOf(x))||x.id===L).sort((a,b)=>(score(b)??0)-(score(a)??0));
@@ -508,7 +520,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
    <div class="sec">Works & running costs</div>
    <div class="sg">${f("cont","Contingency (of works)")}${f("grant","Renovation grants expected")}${f("tax","Property tax")}${f("ins","Insurance")}${f("util","Energy & water during works")}</div>
    <div class="sec">Your finances · shared by all homes</div>
-   <div class="sg">${f("own","Own cash")}<div></div>${f("fam","Family loan")}${f("famY","Family loan length (0%)")}${f("rate","Bank rate")}${f("years","Bank loan length")}${f("cap","Max bank payment")}${f("deed","Mortgage deed costs (of loan)")}${f("grow","Property value growth")}<div></div></div>
+   <div class="sg">${f("own","Own cash")}<div></div>${f("fam","Family loan")}${f("famY","Family loan length")}${f("rate","Bank rate")}${f("years","Bank loan length")}${f("cap","Max bank payment")}${f("deed","Mortgage deed costs (of loan)")}${f("famRate","Family loan rate")}${f("grow","Property value growth")}</div>
    <div class="grid" id="roi" style="margin-top:12px"></div>
    <h2 style="margin:26px 0 0">Executive summary</h2>
    <div id="simout"></div>
@@ -525,11 +537,13 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
       <span class="l">No rent${tot(-c.y1)}</span>${sv(-c.pay)}${sv(-c.famPay)}${sv(c.ncNo)}<div class="sep"></div>
       <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}</div>`;
     const groups=simGroups(s,c,P,mb,eurF,false);
-    $("roi").innerHTML=[["Gross rental yield",c.yieldT.toFixed(1)+"%"],["Net rental yield",c.netYield.toFixed(1)+"%"],["Total return / year",c.totalRet.toFixed(1)+"%"],
+    const pct=v=>v==null?"–":v.toFixed(1)+"%";
+    $("roi").innerHTML=[["Gross rental yield",c.yieldT.toFixed(1)+"%"],["Net rental yield",c.netYield.toFixed(1)+"%"],["Return on investment",pct(c.totalRet)],
       ["Net rent / year",eurF(c.netRent)],["Value growth / year",eurF(c.growth)],["Bank interest, year 1",eurF(-c.int1)],
-      ["Return on own cash",c.roe==null?"–":c.roe.toFixed(1)+"%"],["All cash invested",eurF(c.allCash)],["Return on all cash",c.roeAll==null?"–":c.roeAll.toFixed(1)+"%"]].map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+      ["My cash invested",eurF(c.allCash)],["Return on my cash",pct(c.roeAll)],["Return on family's cash",pct(c.famRet)]]
+      .map(x=>`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("");
     $("simout").innerHTML=`${cliff?`<div class="note w"><b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(ABAT_BASE*REG/1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.</div>`:""}
-      ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}`};
+      ${groups.map(([t,fs],i)=>`<div class="sec">${i+1}. ${t}</div><div class="grid" style="margin-top:0">${fs.map(x=>`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("")}</div>`).join("")}`};
   const save=k=>{if(FIN_KEYS.includes(k)){const fin={};FIN_KEYS.forEach(x=>fin[x]=s[x]);setReview("_finance",{sim:fin},true)}
     else{const own={};Object.keys(SIM0).filter(x=>!FIN_KEYS.includes(x)).forEach(x=>own[x]=s[x]);setReview(id||"_sim",{sim:own},true)}};
   function bindInputs(el){el.querySelectorAll("input[data-k]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.k;let v;
@@ -543,6 +557,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
   $("seg").onclick=e=>{const b=e.target.closest("[data-v]");if(b){s.sale=b.dataset.v;draw();save("sale")}};
   $("abt").onclick=()=>{s.abat=!s.abat;draw();save("abat")};
   $("simPdf").onclick=()=>{const win=isStandalone()?null:window.open("","_blank");simPDF(s,o,win)};loadJsPDF().catch(()=>{});
+  $("roi").onclick=$("simout").onclick=ev=>{const b=ev.target.closest("[data-tip]");if(b)simTip(b.dataset.tip)};
   $("simLink").onchange=e=>{setReview("_sim",{linked:e.target.value||null},true);simView()};
   if(o)$("simOpen").onclick=()=>{mode="home";store.set("ds_mode",mode);render();detailHome(o.id)};
   draw()}
