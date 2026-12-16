@@ -474,7 +474,6 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
 </div>
    <div class="simhead" id="simhead"></div>
    <div style="display:flex;gap:8px;margin:-4px 0 12px">${o?`<button class="btn ghost" id="simOpen" style="margin:0;padding:8px;font-size:13px;flex:1">Open listing</button>`:""}<button class="btn ghost" id="simPdf" style="margin:0;padding:8px;font-size:13px;flex:1">Open PDF</button></div>
-   <div id="simout"></div>
    <div class="sec">${o?"This property":"The property"}</div>
    <div class="sg">${f("bid","Bid / price")}${f("works","Works incl. architect & VAT")}${f("coloc","Expected rent once rented")}${f("vac","Vacancy (vide locatif)")}${f("wm","Works duration")}</div>
    <label>Type of sale</label><div class="seg" id="seg"><button data-v="auction">Biddit auction</button><button data-v="private">Private sale</button></div>
@@ -482,6 +481,8 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
    <div class="help" id="notaryHelp"></div>
    <div class="toggle" id="abt"><span>First home: registration allowance</span><div class="sw"></div></div>
    <div class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</div>
+   <h2 style="margin:26px 0 0">Executive summary</h2>
+   <div id="simout"></div>
    <div class="sec">Works & running costs</div>
    <div class="sg">${f("cont","Contingency (of works)")}${f("grant","Renovation grants expected")}${f("tax","Property tax")}${f("ins","Insurance")}${f("util","Energy & water during works")}</div>
    <div class="sec">Your finances · shared by all homes</div>
