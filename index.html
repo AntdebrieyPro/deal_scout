@@ -460,7 +460,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   y=108;
   // ---- three key figures
   {const kw=(R-L-16)/3,pct=v=>v==null?"–":v.toFixed(1)+"%";
-   [["Total acquisition costs",e(P+c.fees),"bid + duties + notary"],["Net rental yield on family's investment",pct(c.famNetYield),"net rent ÷ family cash"],["Total return on invested cash",pct(c.famRet),"incl. value growth, after bank interest"]]
+   [["Total acquisition costs",e(P+c.fees),"bid + duties + notary"],["Net rental yield on cash investment",pct(c.famNetYield),"net rent ÷ family cash"],["Total return on invested cash",pct(c.famRet),"incl. value growth, after bank interest"]]
    .forEach(([lab,val,sub],i)=>{const x=L+i*(kw+8);doc.setFillColor(...CARD);doc.setDrawColor(...LINE);doc.roundedRect(x,y,kw,58,10,10,"FD");
      font(8,false,MUTED);doc.text(lab,x+12,y+16,{maxWidth:kw-24});font(17,true,i?ACC:INK);doc.text(val,x+12,y+38);font(7.5,false,MUTED);doc.text(sub,x+12,y+50,{maxWidth:kw-24})});
    y+=70}
