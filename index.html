@@ -136,7 +136,7 @@
   .simhead{background:var(--navy);color:#f4f1ea;border-radius:18px;padding:14px 16px;margin:12px 0;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:4;box-shadow:0 6px 18px rgba(15,27,45,.25)}
   .lp{display:grid;grid-template-columns:.85fr 1fr 1fr 1fr;gap:4px 8px;align-items:baseline}
   .lp .h{font-size:11.5px;opacity:.65} .lp .l{font-size:13px;font-weight:600} .lp .l small{display:block;font-weight:400;font-size:11.5px;opacity:.65}
-  .lp .v{font:700 16px/1.3 Georgia,serif;white-space:nowrap;color:#f0b27a;text-align:right} .lp .v.pos{color:#9fd8b8} .lp .h.r{text-align:right} .lp .ttl2{font-weight:700;font-size:12px;line-height:1.25;letter-spacing:.1px;white-space:nowrap} .lp .yr{grid-column:1/4;font-size:11.5px;opacity:.7;align-self:center} .lp .v.yrv{grid-column:4;font-size:13px} .lp .l small.t{font-weight:700;opacity:1;color:#f0b27a} .lp .l small.t.pos{color:#9fd8b8}
+  .lp .v{font:700 16px/1.3 Georgia,serif;white-space:nowrap;color:#f0b27a;text-align:right} .lp .v.pos{color:#9fd8b8} .lp .h.r{text-align:right} .lp .ttl2{font-weight:700;font-size:12px;line-height:1.25;letter-spacing:.1px;white-space:nowrap} .lp .yr{grid-column:1/4;font-size:11.5px;opacity:.7;align-self:center;margin-top:6px} .lp .v.yrv{margin-top:6px} .lp .v.yrv{grid-column:4;font-size:13px} .lp .l small.t{font-weight:700;opacity:1;color:#f0b27a} .lp .l small.t.pos{color:#9fd8b8}
   .lp .sep{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);margin:4px 0}
   .simhead span{font-size:12.5px;opacity:.75}
   .simhead b{display:block;font:700 30px/1.15 Georgia,serif;color:#f0b27a;margin:4px 0}
@@ -585,9 +585,9 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     $("notaryHelp").textContent=s.sale==="auction"?`Biddit: leave notary empty to use the notary's fixed scale (${bidditNotary(P)}% at this price, incl. Biddit and admin costs).`:"Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
     const sv=v=>v<-0.5?`<span class="v">−${eurF(-v)}</span>`:`<span class="v pos">${v>0.5?"+"+eurF(v):"€0"}</span>`;
     const tot=v=>`<small class="t ${v>-0.5?"pos":""}">${v<-0.5?"−"+eurF(-v):v>0.5?"+"+eurF(v):"€0"}</small>`;
-    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly payments</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span>
+    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly payments</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span><div class="sep"></div>
       <span class="l">No rent${tot(-c.y1)}</span>${sv(-c.pay)}${sv(-c.famPay)}${sv(c.ncNo)}<div class="sep"></div>
-      <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}<div class="sep"></div>
+      <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}
       <span class="yr">* Yearly return on invested cash</span><span class="v yrv ${(c.r10Tot??0)<0?"":"pos"}">${c.r10Tot==null?"–":c.r10Tot.toFixed(1)+"% /y"}</span></div>`;
     simLast=c;const groups=simGroups(s,c,P,mb,eurF,false);
     const pct=v=>v==null?"–":v.toFixed(1)+"%";
