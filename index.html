@@ -502,7 +502,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   y=108;
   // ---- three key figures
   {const kw=(R-L-16)/3,pct=v=>v==null?"–":v.toFixed(1)+"%";
-   [["Total project cost",e(c.total),"bid + duties + notary + works + mortgage deed"],["Yearly return on invested cash",pct(c.r10Tot),"per year over 10 years"],["ROI 10 years",c.roi10==null?"–":(c.roi10>0?"+":"")+c.roi10.toFixed(0)+"%","€10 becomes €"+(10*(1+(c.roi10||0)/100)).toFixed(1)]]
+   [["Total project cost",e(c.total),"bid + duties + notary + works + mortgage deed"],["Yearly return on invested cash",pct(c.r10Tot),""],["ROI 10 years",c.roi10==null?"–":(c.roi10>0?"+":"")+c.roi10.toFixed(0)+"%",""]]
    .forEach(([lab,val,sub],i)=>{const x=L+i*(kw+8);doc.setFillColor(...CARD);doc.setDrawColor(...LINE);doc.roundedRect(x,y,kw,58,10,10,"FD");
      font(8,false,MUTED);doc.text(lab,x+12,y+16,{maxWidth:kw-24});font(17,true,i?ACC:INK);doc.text(val,x+12,y+38);font(7.5,false,MUTED);doc.text(sub,x+12,y+50,{maxWidth:kw-24})});
    y+=70}
