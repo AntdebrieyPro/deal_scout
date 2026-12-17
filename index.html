@@ -523,7 +523,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   drop.push("Tax & insurance / year");gs.forEach(g=>g[1]=g[1].filter(x=>!drop.includes(x[0])&&!x[0].startsWith("You pay")&&!/^(Bank|Family) \/ month$/.test(x[0])));
   const netRentY=c.revY-c.vacY-c.running*12;
   const out=[[gs[0][0],gs[0][1],e(P+c.fees)],[gs[1][0],gs[1][1],e(c.worksT)],["Rent & returns",gs[2][1],"Return on investment "+c.totalRet.toFixed(1)+"% / year"],
-    ["Monthly cash out",[["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
+    ["Monthly payments",[["Bank loan / month",e(-c.pay)],["Family loan / month",e(-c.famPay)],["Property tax / month",e(-s.tax/12)],["Insurance / month",e(-s.ins/12)],
       ["Vacancy / month",e(-(c.vacY/12))],["Energy & water (works only)",e(-s.util)],["Rent / month",e(s.coloc)],["Tax & insurance / year",e(-c.running*12)],["You pay / year once rented",e(-c.after*12)]],"No rent "+sg(-c.y1)+"   ·   With rent "+sg(-c.after)+"  / month"],
     [gs[3][0],gs[3][1],e(c.total)]];
   out.splice(2,0,out.pop()); // financing as section 3
@@ -585,7 +585,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     $("notaryHelp").textContent=s.sale==="auction"?`Biddit: leave notary empty to use the notary's fixed scale (${bidditNotary(P)}% at this price, incl. Biddit and admin costs).`:"Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
     const sv=v=>v<-0.5?`<span class="v">−${eurF(-v)}</span>`:`<span class="v pos">${v>0.5?"+"+eurF(v):"€0"}</span>`;
     const tot=v=>`<small class="t ${v>-0.5?"pos":""}">${v<-0.5?"−"+eurF(-v):v>0.5?"+"+eurF(v):"€0"}</small>`;
-    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly cash out</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span>
+    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly payments</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span>
       <span class="l">No rent${tot(-c.y1)}</span>${sv(-c.pay)}${sv(-c.famPay)}${sv(c.ncNo)}<div class="sep"></div>
       <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}<div class="sep"></div>
       <span class="yr">* Yearly return on invested cash</span><span class="v yrv ${(c.r10Tot??0)<0?"":"pos"}">${c.r10Tot==null?"–":c.r10Tot.toFixed(1)+"% /y"}</span></div>`;
