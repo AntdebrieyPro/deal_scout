@@ -585,7 +585,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     $("notaryHelp").textContent=s.sale==="auction"?`Biddit: leave notary empty to use the notary's fixed scale (${bidditNotary(P)}% at this price, incl. Biddit and admin costs).`:"Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";$("abt").querySelector(".sw").classList.toggle("on",s.abat);
     const sv=v=>v<-0.5?`<span class="v">−${eurF(-v)}</span>`:`<span class="v pos">${v>0.5?"+"+eurF(v):"€0"}</span>`;
     const tot=v=>`<small class="t ${v>-0.5?"pos":""}">${v<-0.5?"−"+eurF(-v):v>0.5?"+"+eurF(v):"€0"}</small>`;
-    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly cash out</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span><div class="sep"></div>
+    $("simhead").innerHTML=`<div class="lp"><span class="ttl2">Monthly cash out</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span>
       <span class="l">No rent${tot(-c.y1)}</span>${sv(-c.pay)}${sv(-c.famPay)}${sv(c.ncNo)}<div class="sep"></div>
       <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}<div class="sep"></div>
       <span class="yr">* Yearly return on invested cash</span><span class="v yrv ${(c.r10Tot??0)<0?"":"pos"}">${c.r10Tot==null?"–":c.r10Tot.toFixed(1)+"% /y"}</span></div>`;
