@@ -421,6 +421,7 @@ const SIM_TIPS={
   "Paid during works (no rent)":"During the works there is no rent yet, but the bank, the family loan and the running costs (tax, insurance, energy) must already be paid every month. That money comes out of your own pocket, so it counts as cash you put in, like your own cash on day 1. Note: during the works banks often charge only interest on the amount already drawn, so in reality this is usually lower than shown here.",
   "Rent shortfall after works":"Once the house is rented, the months where the rent does not cover the bank, the family loan and the costs (tax, insurance, vacancy). You pay the difference yourself, so it adds to the cash you put in. €0 means the rent covers everything.",
   "Return on total cash":"The yearly return over the first 10 years on all the family's money together (your cash + your parents' loan): purchase costs on day 1, works, rent after vacancy, tax, insurance, bank payments and value growth, measured on what the family owns at year 10 (value − bank loan left). Family-loan payments stay in the family, so they are not a cost here. It used to be a one-year snapshot that ignored the day-1 costs.",
+  "ROI 10 years":()=>simLast?`Everything the house gives back over 10 years divided by everything it costs, not per year. Gives back: home value at year 10 (${eurF(simLast.p10.value)}) + all rent collected after vacancy (${eurF(simLast.p10.rentSum)}). Costs: total project cost (${eurF(simLast.total)}) + bank interest paid (${eurF(simLast.p10.intSum)}) + tax, insurance and energy (${eurF(simLast.p10.costSum)}). Family-loan interest stays in the family, so it is not counted. Before selling costs.`:"Home value at year 10 + rent collected, divided by total project cost + bank interest + running costs over 10 years.",
   "Property value":()=>`The value starts at what you pay (price + works all-in) and then grows by the value growth you entered. This assumes your works add at least their cost to the market value, which is your rule for choosing them. Energy upgrades (better PEB), an extra or better unit and quality finishes usually add value; compulsory or hidden works (roof, wiring, asbestos, regularisation) often add less than they cost, but can be needed to sell or rent at all. A valuation by an agent after the works confirms it. Sensitivity: every 10% of difference between value and cost changes your net worth at year 10 by about ${simLast?eurF(simLast.vfImpact.nw):"10% of the value"} and your 10-year return on your cash by about ${simLast?simLast.vfImpact.my.toFixed(1):"a few"} points, up or down.`,
   "Value growth / year":()=>SIM_TIPS["Property value"]()};
 function simTip(t){let b=$("tipbox");if(!b){b=document.createElement("div");b.id="tipbox";b.className="tipbox";document.body.appendChild(b);b.onclick=()=>b.classList.remove("on")}
@@ -440,17 +441,17 @@ function simGroups(s,c,P,mb,m,pdf){const ok=pdf?"":" ✓";
 // month-by-month projection: loan balances, property value, cash put in, and yearly returns (IRR) on your cash and on the total cash
 function simProject(s,P,c,years,at){
   const n=s.years*12, i=s.rate/1200, fn=(s.famY||0)*12, fi=(s.famRate||0)/1200, wm=Math.max(0,s.wm), g=(s.grow||0)/100;
-  let bank=c.bank, fam=s.fam||0, myCash=s.own, totCash=s.own+(s.fam||0), inWorks=0, inRented=0, out={};
+  let bank=c.bank, fam=s.fam||0, myCash=s.own, totCash=s.own+(s.fam||0), inWorks=0, inRented=0, rentSum=0, costSum=0, intSum=0, out={};
   const ix=(s.idx||0)/100, vf=s._vf||1;
   const my=[-s.own], tot=[-(s.own+(s.fam||0))];
   for(let m=1;m<=years*12;m++){
     const bp=m<=n&&bank>0.5?Math.min(c.pay,bank*(1+i)):0, fp=m<=fn&&fam>0.5?Math.min(c.famPay,fam*(1+fi)):0;
-    bank=bank*(1+i)-bp; fam=fam*(1+fi)-fp;
+    intSum+=bp?bank*i:0; bank=bank*(1+i)-bp; fam=fam*(1+fi)-fp;
     const up=Math.pow(1+ix,Math.floor((m-1)/12)); // rent and costs indexed once a year
     const works=m<=wm, costs=(c.running+(works?s.util:0))*up, rent=works?0:c.rentEff*up;
     const mine=bp+fp+costs-rent;            // what leaves your pocket this month (negative = surplus)
     myCash+=Math.max(0,mine); if(works)inWorks+=Math.max(0,mine); else inRented+=Math.max(0,mine);
-    totCash+=Math.max(0,bp+costs-rent);
+    totCash+=Math.max(0,bp+costs-rent); rentSum+=rent; costSum+=costs;
     my.push(-mine); tot.push(-(bp+costs-rent)); // the family as a whole: family-loan payments stay inside
     if(m%12===0){const y=m/12, value=(P+c.worksT)*vf*Math.pow(1+g,y), nw=value-bank-fam;
       const want=!at||at.includes(y);
@@ -458,7 +459,8 @@ function simProject(s,P,c,years,at){
       const irr=cf=>{if(!want)return null;const f=r=>{let a=0,d=1;const q=1/(1+r);for(let k=0;k<cf.length;k++){a+=cf[k]*d;d*=q}return a};
         let lo=-0.2,hi=0.2,flo=f(lo);const fhi=f(hi);if(!isFinite(flo)||!isFinite(fhi)||flo*fhi>0)return null;
         for(let k=0;k<60;k++){const mid=(lo+hi)/2,fm=f(mid);if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}}return (Math.pow(1+(lo+hi)/2,12)-1)*100};
-      out[y]={value,bank,fam,nw,myCash,totCash,totGain:value-bank-totCash,inWorks,inRented,gain:nw-myCash,
+      const spent=c.total+intSum+costSum;
+      out[y]={value,bank,fam,nw,myCash,totCash,rentSum,costSum,intSum,spent,roi:spent>0?((value+rentSum)/spent-1)*100:null,totGain:value-bank-totCash,inWorks,inRented,gain:nw-myCash,
         rMy:irr([...my.slice(0,-1),my[my.length-1]+value-bank-fam]),
         rTot:irr([...tot.slice(0,-1),tot[tot.length-1]+value-bank])}}}
   return out}
@@ -468,7 +470,7 @@ function simTenYears(s,P,c){const k=v=>Math.abs(v)<500?"€0":(v<0?"−":"")+"�
   return `<table class="tbl ten"><tr><th>End of year</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr>${rows.map(([l,f,b])=>`<tr${b?' class="me"':""}><td>${l}${SIM_TIPS[l]?` <button class="info" data-tip="${l}" aria-label="What is ${l}?">i</button>`:""}</td>${ys.map(y=>`<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
    <div class="help">Value grows ${+(s.grow||0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`}
 function simFull(s,P){const c=simCalc(s,P),p=simProject(s,P,c,10,[10])[10],lo=simProject({...s,_vf:0.9},P,c,10,[10])[10];
-  return {...c,p10:p,r10My:p.rMy,r10Tot:p.rTot,vfImpact:{nw:p.value-lo.value,my:(p.rMy??0)-(lo.rMy??0),tot:(p.rTot??0)-(lo.rTot??0)}}}
+  return {...c,p10:p,r10My:p.rMy,r10Tot:p.rTot,roi10:p.roi,vfImpact:{nw:p.value-lo.value,my:(p.rMy??0)-(lo.rMy??0),tot:(p.rTot??0)-(lo.rTot??0)}}}
 let simLast=null;
 function maxBid(s){let best=null;for(let P=10000;P<=3e6;P+=1000)if(simCalc(s,P).ok)best=P;return best}
 /* ---------- PDF report of the simulation (built on the phone with jsPDF) ---------- */
@@ -498,7 +500,7 @@ async function simPDF(s,o,win){let J;try{J=await loadJsPDF()}catch(err){if(win)w
   y=108;
   // ---- three key figures
   {const kw=(R-L-16)/3,pct=v=>v==null?"–":v.toFixed(1)+"%";
-   [["Total project cost",e(c.total),"bid + duties + notary + works + mortgage deed"],["Rental yield on cash investment",pct(c.famNetYield),"net rent ÷ total cash invested"],["Total return on invested cash",pct(c.r10Tot),"per year over 10 years, all costs included"]]
+   [["Total project cost",e(c.total),"bid + duties + notary + works + mortgage deed"],["Rental yield on cash investment",pct(c.famNetYield),"net rent ÷ total cash invested"],["ROI 10 years",c.roi10==null?"–":(c.roi10>0?"+":"")+c.roi10.toFixed(0)+"%","(value + rent) ÷ (all costs + interest), 10 years"]]
    .forEach(([lab,val,sub],i)=>{const x=L+i*(kw+8);doc.setFillColor(...CARD);doc.setDrawColor(...LINE);doc.roundedRect(x,y,kw,58,10,10,"FD");
      font(8,false,MUTED);doc.text(lab,x+12,y+16,{maxWidth:kw-24});font(17,true,i?ACC:INK);doc.text(val,x+12,y+38);font(7.5,false,MUTED);doc.text(sub,x+12,y+50,{maxWidth:kw-24})});
    y+=70}
@@ -585,7 +587,7 @@ function simView(){const L=rv("_sim").linked,o=L?props.find(x=>x.id===L):null,id
     simLast=c;const groups=simGroups(s,c,P,mb,eurF,false);
     const pct=v=>v==null?"–":v.toFixed(1)+"%";
     $("roi").innerHTML=[["Net rent / year",eurF(c.netRent)],["Value growth / year",eurF(c.growth)],["Bank interest, year 1",eurF(-c.int1)],
-      ["Net rental yield",c.netYield.toFixed(1)+"%"],["Return on investment",pct(c.totalRet)],null,
+      ["Net rental yield",c.netYield.toFixed(1)+"%"],["Return on investment",pct(c.totalRet)],["ROI 10 years",c.roi10==null?"–":(c.roi10>0?"+":"")+c.roi10.toFixed(0)+"%"],
       ["My cash in, 10 years",eurF(c.p10.myCash)],["My gain, 10 years",eurF(c.p10.gain)],["Return on my cash",pct(c.r10My)+" /y"],
       ["Total cash in, 10 years",eurF(c.p10.totCash)],["Total gain, 10 years",eurF(c.p10.totGain)],["Return on total cash",pct(c.r10Tot)+" /y"]]
       .map(x=>!x?"<div></div>":`<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]]?` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>`:""}</span><b>${x[1]}</b></div>`).join("");
