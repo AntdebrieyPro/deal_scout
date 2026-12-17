@@ -56,6 +56,7 @@
   .t{font-weight:650;font-size:15.5px;line-height:1.3}
   .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .new{display:inline-block;background:var(--green);color:#fff;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
   .chip{font-size:12px;background:#f1ece2;border-radius:8px;padding:3px 8px;color:#3d4653}
   .chip b{font-weight:650}
   .src-tag{display:inline-block;font-size:11px;font-weight:650;letter-spacing:.02em;color:#6b5a3e;background:#efe6d6;border-radius:6px;padding:2px 7px;margin-bottom:5px}
@@ -233,6 +234,9 @@ const ppm=o=>o.price&&o.living_m2?"€"+Math.round(o.price/o.living_m2).toLocale
 const dm=d=>d?new Date(d+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
 const sale=o=>o.sale_type==="Online auction"?(o.auction_start&&o.auction_start>new Date().toISOString().slice(0,10)?`Auction ${dm(o.auction_start)}–${dm(o.auction_end)}`:`Auction ends ${dm(o.auction_end)}`):o.sale_type?"Notary sale":null;
 const yld=o=>o.price&&o.rent_month?(o.rent_month*12/o.price*100).toFixed(1)+"%":null;
+// days since the scout added a listing (from its added_on date), or null when unknown
+const ageDays=o=>{if(!o.added_on)return null;const a=new Date(String(o.added_on).slice(0,10)+"T12:00"),n=new Date();n.setHours(12,0,0,0);return Math.round((n-a)/864e5)};
+const ageColor=d=>d==null?"var(--accent)":d<3?"var(--green)":d<=10?"#e08a2e":"var(--red)";
 const fmtDate=d=>d?new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"date unknown";
 
 /* ---------- PIN encryption (PBKDF2 + AES-GCM, all on the phone) ---------- */
@@ -319,9 +323,9 @@ function render(){
       :[["Price",o.price_label||k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",o.ebitda_label||k(o.ebitda_k)]]).filter(c=>c[1]).map(c=>`<span class="chip">${c[0]?c[0]+" ":""}<b>${c[1]}</b></span>`).join("");
     return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
-      <div class="body"><div class="src-tag">${esc(site(o))}</div><div class="t">${esc(o.title)}</div><div class="meta">${h?esc(o.type)+" · "+esc(o.area||o.commune):esc(o.sector)+" · "+esc(o.location)}</div>
+      <div class="body"><div class="src-tag">${ageDays(o)!=null&&ageDays(o)<=1?'<span class="new">New</span>':""}${esc(site(o))}</div><div class="t">${esc(o.title)}</div><div class="meta">${h?esc(o.type)+" · "+esc(o.area||o.commune):esc(o.sector)+" · "+esc(o.location)}</div>
       <div class="chips">${st!=="New"?`<span class="pill" style="background:${stColor(st)}">${st}</span>`:""}${chips||'<span class="chip">No figures published</span>'}</div></div>
-      ${!r.reviewed&&st==="New"?'<span class="dot"></span>':""}</button>`}).join(""):`<div class="empty">${token?(tab==="todo"?(all.length?"All caught up ✨<br>":"")+"New finds land here every morning.":"Nothing here yet."):""}</div>`;
+      ${!r.reviewed&&st==="New"?`<span class="dot" style="background:${ageColor(ageDays(o))}" title="${ageDays(o)==null?"":"added "+ageDays(o)+" days ago"}"></span>`:""}</button>`}).join(""):`<div class="empty">${token?(tab==="todo"?(all.length?"All caught up ✨<br>":"")+"New finds land here every morning.":"Nothing here yet."):""}</div>`;
 }
 
 /* ---------- detail ---------- */
