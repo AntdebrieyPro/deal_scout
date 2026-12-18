@@ -46,6 +46,8 @@
   .row2{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
   .sort button{padding:4px 8px;border-radius:8px;font-weight:600}
   .sort button.on{color:var(--ink);background:#e9e3d7}
+  .stf{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-top:6px;font-size:13px;color:var(--muted)}
+  .stf button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
   main{padding:4px 16px calc(30px + var(--safe-b))}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;position:relative}
   .card.done{opacity:.62}
@@ -194,6 +196,7 @@
 <div class="controls" id="controls">
   <div class="tabs" id="tabs"></div>
   <div class="row2"><span id="count"></span><span class="sort" id="sort"><button data-s="score" class="on">Best score</button><button data-s="new">Newest</button></span></div>
+  <div class="sort stf" id="stf" hidden></div>
 </div>
 <main id="list"></main>
 </div>
@@ -215,6 +218,7 @@ const MODES={
   sim:{statuses:[],short:[],subs:[],label:"Loan simulator",noun:["",""]}};
 let opps=[], props=[], reviews={}, tab="todo", sort="score", sha=null, saveTimer=null, token=null, updated=null, propsUpdated=null;
 const store0=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let stFilter=null;
 let mode=["home","sim","biz"].includes(store0("ds_mode","home"))?store0("ds_mode","home"):"home", simBuilt=null;
 const M=()=>MODES[mode], items=()=>mode==="home"?props:opps;
 const $=id=>document.getElementById(id);
@@ -315,13 +319,15 @@ function render(){
   $("sTotal").textContent=all.length;$("sTodo").textContent=all.filter(o=>inTab(o,"todo")).length;$("sHot").textContent=all.filter(o=>score(o)>=3.5&&open(o)).length;
   $("sub").textContent=M().label+(upd?" · updated "+fmtDate(upd):"");
   $("tabs").innerHTML=TABS.map(([id,l])=>`<button data-t="${id}" class="${tab===id?"on":""}">${l}<i>${all.filter(o=>inTab(o,id)).length}</i></button>`).join("");
-  let list=all.filter(o=>inTab(o));
+  const showF=mode==="home"&&tab==="short";$("stf").hidden=!showF;
+  if(showF){$("stf").innerHTML=M().short.map(st=>`<button data-st="${st}" class="${stFilter===st?"on":""}"><i style="background:${stColor(st)}"></i>${st}</button>`).join("")}else stFilter=null;
+  let list=all.filter(o=>inTab(o)&&(!showF||!stFilter||statusOf(o)===stFilter));
   list.sort(sort==="score"?(a,b)=>(score(b)??0)-(score(a)??0):(a,b)=>(b.added_on||"").localeCompare(a.added_on||"")||(b.listing_date||"").localeCompare(a.listing_date||""));
   $("count").textContent=list.length+" "+M().noun[list.length===1?0:1];
   $("list").innerHTML=list.length?list.map(o=>{const s=score(o),r=rv(o.id),st=statusOf(o),h=mode==="home";
     const chips=(h?[["",o.price_label||eur(o.price)],["",o.living_m2?o.living_m2+" m²":null],["",ppm(o)],["",o.units>1?o.units+" units":o.bedrooms?o.bedrooms+" bed":null],["Yield",yld(o)],["",sale(o)]]
       :[["Price",o.price_label||k(o.price_k)],["Revenue",o.revenue_label||k(o.revenue_k)],["EBITDA",o.ebitda_label||k(o.ebitda_k)]]).filter(c=>c[1]).map(c=>`<span class="chip">${c[0]?c[0]+" ":""}<b>${c[1]}</b></span>`).join("");
-    return `<button class="card ${r.reviewed?"done":""}" data-id="${esc(o.id)}">
+    return `<button class="card ${r.reviewed&&tab==="closed"?"done":""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${(s||0)/5*360}deg,#ece6da 0)"><b>${s??"–"}</b></div>
       <div class="body"><div class="src-tag">${!r.seen&&!r.reviewed?'<span class="new">New</span>':""}${esc(site(o))}</div><div class="t">${esc(o.title)}</div><div class="meta">${h?esc(o.type)+" · "+esc(o.area||o.commune):esc(o.sector)+" · "+esc(o.location)}</div>
       <div class="chips">${st!=="New"?`<span class="pill" style="background:${stColor(st)}">${st}</span>`:""}${chips||'<span class="chip">No figures published</span>'}</div></div>
@@ -649,6 +655,7 @@ async function loadData(){if(!token)return;setSync("Loading…");
   catch(e){setSync("Could not load: "+e.message);if(/token/.test(e.message))toast("Token refused: open ⚙ → Change token")}}
 
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;render();scrollTo({top:0,behavior:"smooth"})}};
+$("stf").onclick=e=>{const b=e.target.closest("[data-st]");if(b){stFilter=stFilter===b.dataset.st?null:b.dataset.st;render()}};
 $("sort").onclick=e=>{const b=e.target.closest("[data-s]");if(b){sort=b.dataset.s;$("sort").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));render()}};
 $("list").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const id=c.dataset.id;if(!rv(id).seen)setReview(id,{seen:true},true);detail(id)};
 $("veil").onclick=closeSheet;$("gear").onclick=settings;
