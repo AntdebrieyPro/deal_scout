@@ -1,0 +1,76 @@
+# Deal Scout — notes for Claude
+
+Antoine's personal phone app to track **homes to buy in Brussels**, simulate **how to finance them**, and track **companies to acquire** in Wallonia & Brussels. He uses it as a home-screen web app on his iPhone.
+
+## How the project is built
+
+- **One file does everything:** `index.html` (HTML, CSS and JavaScript together). `manifest.json` and the icons make it installable on the iPhone home screen.
+- **Hosting:** GitHub Pages from this public repo (`andebriey/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
+- **Data is private and separate:** the private repo `andebriey/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
+  - A daily scheduled task (the "scout") adds new listings to `properties.json` and `opportunities.json` every morning. **Don't change the format of these files** without updating that task too.
+  - Never put personal data or the token in this public repo.
+
+## The three tabs
+
+1. **Homes**: property listings, scored 1–5. Statuses: New, Shortlisted, Visit planned, Offer made, Passed, Sold / gone.
+2. **Simulator**: the loan and return simulator (see below). It can be linked to one home listing or used with manual figures.
+3. **Companies**: acquisition targets. Statuses: New, Shortlisted, Contacted, …
+
+Listing tabs are **To review · Shortlist · Archive · All**.
+- **NEW** badge: shown until the listing has been opened once (`seen` in reviews).
+- **Dot** on unreviewed listings, coloured by days since `added_on`: green < 3, orange 3–10, red > 10.
+- **Shortlist** has a status filter (centered). It resets when the tab or section changes.
+- Cards are faded only in **Archive**.
+
+## The simulator: rules we agreed on
+
+**Order of the page:**
+1. linked listing;
+2. blue **"Monthly payments"** summary, pinned at the top while scrolling, with columns **Bank / Family / Costs**, rows **No rent** and **With rent**, the total under each row label, and an italic note **"\* Yearly ROI on cash"**;
+3. Open listing / Open PDF buttons;
+4. This property;
+5. Works & running costs;
+6. Your finances;
+7. **Executive summary** (sections 1. Acquisition costs, 2. Works, 3. Rent & returns, 4. Financing, 5. 20-year view).
+
+**Calculations:**
+- **Purchase costs:** Biddit uses the notary's fixed fee scale (art. 25 of the Brussels sale conditions), with the first-home allowance (€200k exempt, only if the total price is ≤ €600k, all or nothing). A private sale uses 12.5% registration duties plus a notary %. Both percentages are editable.
+- **Rent with vacancy:** the full rent pays the **bank first, then the family loan, then the costs**. Costs = property tax + insurance + vacancy (plus energy during works). Money you pay shows in orange with a minus sign; rent left over shows in green with a plus sign.
+- **Total project cost** = bid + duties + notary + works all-in + mortgage deed. Use this one name everywhere.
+- **Value of the house** starts at price + works all-in. Antoine's rule: works must add at least their cost. The ⓘ explains the sensitivity.
+- **Rent & cost indexation** applies yearly in the projection. Loans are not indexed.
+
+**Returns: exactly three, with these names everywhere** (app, PDF, ⓘ, tables):
+- **ROI 10 years**: what all the cash really put in (own cash + parents' loan + everything paid out of pocket) becomes after 10 years, as a total %. The bank loan is leverage: its interest is a cost, the borrowed amount is not our cash.
+- **Yearly ROI on cash**: the same, as a yearly rate (IRR). This is the one to compare with the stock market.
+- **Yearly ROI on my cash**: the same, for Antoine's money only. The parents' loan is a cost to him.
+- **Net rental yield** also exists (rent only), as a separate idea.
+
+**Removed on purpose — don't bring these back:** gross rental yield, average monthly cash out, maximum bid in the summary, bid ladder, max bid by works budget, the "€10 becomes €X" example, the architect % field (architect costs are included in works), "rent before works", one-year snapshot returns, worst-case urbanism scenario.
+
+**The PDF** ("Open PDF") is built on the phone with jsPDF and must stay **one A4 page**:
+- **Header:** card with the listing address and reference.
+- **Three key boxes, title and figure only:** Total project cost (keeps its one-line description) · Yearly ROI on cash · ROI 10 years.
+- **"Where the money goes"** bar, then the assumptions box, then a line.
+- **Numbered sections with their total next to the title:** 1. Acquisition costs, 2. Works, 3. Financing, 4. Rent & returns, 5. Monthly payments.
+- **Text rules:** use the € sign. Avoid characters the PDF font can't print, such as arrows (→).
+- **Opening:** opens in a new tab in a browser, or full screen inside the app with a Share button. Never use the share sheet directly.
+
+**ⓘ info buttons:** small, in the top-right corner of each box. The card closes only with its ✕.
+
+## Before every change
+
+1. `git pull` first. **Only one session should work on the app at a time**: a parallel session once added a duplicate row.
+2. Make the change.
+3. Run the checks: `node tests/simulator.test.mjs` (26 checks on real cases, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
+4. If you add a feature with numbers, add a check for it in `tests/simulator.test.mjs`.
+5. Commit with a clear message, then push to `main`.
+
+## How to work with Antoine
+
+- **Language:** the app's interface is in **English**. Antoine writes in French or English: answer in the language he uses.
+- **Be straight:** if an idea isn't good or a label would be misleading (e.g. "monthly" on a yearly figure), say so, explain why, and propose a better option.
+- **Big visual changes:** for the PDF or a new layout, **show a draft first** and implement only after his OK.
+- **Ambiguous requests:** when a request could mean two things (e.g. "delete the line"), ask which one before changing it.
+- **Explaining:** use plain words and real examples with his figures. He is learning to code, so explain what changed and why.
+- **Don't make up rules or numbers:** Belgian figures (taxes, allowances, bank rules) can change. Say when something should be checked with the notary, bank or architect.
