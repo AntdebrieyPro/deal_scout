@@ -40,13 +40,14 @@
   .stat.hot b{color:#f0b27a}
   .controls{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--bg);padding:14px 16px 8px}
   .tabs{display:flex;background:#e9e3d7;border-radius:14px;padding:4px;gap:2px}
-  .tabs button{flex:1;padding:8px 4px;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted)}
+  .tabs button{flex:1 1 0;min-width:0;padding:8px 4px;text-align:center;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted)}
   .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .tabs i{font-style:normal;font-weight:500;opacity:.6;margin-left:3px}
   .row2{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
   .sort button{padding:4px 8px;border-radius:8px;font-weight:600}
   .sort button.on{color:var(--ink);background:#e9e3d7}
-  .stf{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-top:6px;font-size:13px;color:var(--muted)}
+  .stf{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px;font-size:13px;color:var(--muted)}
+  .stf[hidden]{display:none}
   .stf button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
   main{padding:4px 16px calc(30px + var(--safe-b))}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;position:relative}
@@ -654,12 +655,12 @@ async function loadData(){if(!token)return;setSync("Loading…");
     opps=o?.json?.opportunities||[];updated=o?.json?.updated;props=p?.json?.properties||[];propsUpdated=p?.json?.updated;sha=r?.sha||null;merge(r?.json?.reviews);setSync();render()}
   catch(e){setSync("Could not load: "+e.message);if(/token/.test(e.message))toast("Token refused: open ⚙ → Change token")}}
 
-$("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){tab=b.dataset.t;render();scrollTo({top:0,behavior:"smooth"})}};
+$("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){if(b.dataset.t!==tab)stFilter=null;tab=b.dataset.t;render();scrollTo({top:0,behavior:"smooth"})}};
 $("stf").onclick=e=>{const b=e.target.closest("[data-st]");if(b){stFilter=stFilter===b.dataset.st?null:b.dataset.st;render()}};
 $("sort").onclick=e=>{const b=e.target.closest("[data-s]");if(b){sort=b.dataset.s;$("sort").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));render()}};
 $("list").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const id=c.dataset.id;if(!rv(id).seen)setReview(id,{seen:true},true);detail(id)};
 $("veil").onclick=closeSheet;$("gear").onclick=settings;
-$("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||b.dataset.m===mode)return;mode=b.dataset.m;store.set("ds_mode",mode);tab="todo";simBuilt=null;render();scrollTo({top:0})};
+$("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||b.dataset.m===mode)return;mode=b.dataset.m;store.set("ds_mode",mode);tab="todo";stFilter=null;simBuilt=null;render();scrollTo({top:0})};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)loadData()});
 let lastTouch=0;document.addEventListener("touchend",e=>{const now=Date.now();if(now-lastTouch<350&&!e.target.closest("input,textarea")){e.preventDefault();const el=e.target.closest("button:not([data-k]),a,.card,.toggle");if(el)el.click()}lastTouch=now},{passive:false});
 document.addEventListener("gesturestart",e=>e.preventDefault());
