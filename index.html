@@ -319,7 +319,7 @@ function render(){
   $("sTotal").textContent=all.length;$("sTodo").textContent=all.filter(o=>inTab(o,"todo")).length;$("sHot").textContent=all.filter(o=>score(o)>=3.5&&open(o)).length;
   $("sub").textContent=M().label+(upd?" · updated "+fmtDate(upd):"");
   $("tabs").innerHTML=TABS.map(([id,l])=>`<button data-t="${id}" class="${tab===id?"on":""}">${l}<i>${all.filter(o=>inTab(o,id)).length}</i></button>`).join("");
-  const showF=mode==="home"&&tab==="short";$("stf").hidden=!showF;
+  const showF=mode!=="sim"&&tab==="short"&&M().short.length>1;$("stf").hidden=!showF;
   if(showF){$("stf").innerHTML=M().short.map(st=>`<button data-st="${st}" class="${stFilter===st?"on":""}"><i style="background:${stColor(st)}"></i>${st}</button>`).join("")}else stFilter=null;
   let list=all.filter(o=>inTab(o)&&(!showF||!stFilter||statusOf(o)===stFilter));
   list.sort(sort==="score"?(a,b)=>(score(b)??0)-(score(a)??0):(a,b)=>(b.added_on||"").localeCompare(a.added_on||"")||(b.listing_date||"").localeCompare(a.listing_date||""));
