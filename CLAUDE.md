@@ -5,8 +5,8 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
 ## How the project is built
 
 - **One file does everything:** `index.html` (HTML, CSS and JavaScript together). `manifest.json` and the icons make it installable on the iPhone home screen.
-- **Hosting:** GitHub Pages from this public repo (`brieypro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
-- **Data is private and separate:** the private repo `brieypro/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
+- **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
+- **Data is private and separate:** the private repo `AntdebrieyPro/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
   - A daily scheduled task (the "scout") adds new listings to `properties.json` and `opportunities.json` every morning. **Don't change the format of these files** without updating that task too.
   - Never put personal data or the token in this public repo.
 
