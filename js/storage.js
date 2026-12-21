@@ -1,8 +1,28 @@
-/* ---------- PIN encryption (PBKDF2 + AES-GCM, all on the phone) ---------- */
+/*
+  STORAGE: protects your GitHub token with the PIN, then reads and saves your data.
+
+  Your data is in a private GitHub repository, in 3 files:
+    properties.json     homes, written by the daily scout
+    opportunities.json  companies, written by the daily scout
+    reviews.json        your statuses, notes and simulator inputs, written by this app
+
+  "async" and "await" mean: this takes time (internet, encryption), wait for the answer.
+  Uses helpers.js. After loading, it calls render() in listings.js.
+*/
+
+// ---------- PIN encryption: everything happens on the phone ----------
+//
+// Turn text into bytes (enc) and bytes back into text (dec)
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+
+// Turn bytes into plain letters that can be saved (toB), and back (fromB)
 const toB = (a) => btoa(String.fromCharCode(...new Uint8Array(a)));
 const fromB = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+// Make an encryption key from the PIN.
+// It repeats the calculation 310,000 times on purpose: guessing PINs becomes slow.
+// The salt is a random value, so the same PIN never gives the same key twice.
 async function keyFrom(pin, salt) {
   const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, [
     "deriveKey",
@@ -15,6 +35,9 @@ async function keyFrom(pin, salt) {
     ["encrypt", "decrypt"],
   );
 }
+
+// Lock a secret (the GitHub token) with the PIN.
+// In: PIN and secret. Out: the 3 pieces needed to open it again with the right PIN.
 async function seal(pin, secret) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -25,6 +48,8 @@ async function seal(pin, secret) {
   );
   return { salt: toB(salt), iv: toB(iv), data: toB(data) };
 }
+
+// Open the locked token with the PIN. A wrong PIN causes an error, so nothing is revealed.
 async function unseal(pin, v) {
   const d = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromB(v.iv) },
@@ -34,12 +59,19 @@ async function unseal(pin, v) {
   return dec.decode(d);
 }
 
-/* ---------- GitHub (private data repo) ---------- */
+// ---------- Talking to GitHub ----------
+//
+// Web address of a file in your private repository
 const api = (p) => `https://api.github.com/repos/${vault.owner}/${vault.repo}/contents/${p}`;
+
+// Information sent with each request. The token proves you may read the data.
 const hdr = (t) => ({
   Authorization: "Bearer " + (t || token),
   Accept: "application/vnd.github+json",
 });
+
+// GitHub sends and receives files in a coded form called base64:
+// b64d decodes it into text, b64e codes text into it
 const b64d = (s) => dec.decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
 const b64e = (s) => {
   const b = enc.encode(s);
@@ -47,7 +79,12 @@ const b64e = (s) => {
   b.forEach((c) => (x += String.fromCharCode(c)));
   return btoa(x);
 };
+
+// Read one file from GitHub.
+// In: file path. The token, owner and repository are only given during setup.
+// Out: the content and its version code (sha), or null if the file does not exist.
 async function getFile(path, t, owner, repo) {
+  // The time at the end of the address forces a fresh copy instead of an old saved one
   const url = `https://api.github.com/repos/${owner || vault.owner}/${repo || vault.repo}/contents/${path}?t=${Date.now()}`;
   const r = await fetch(url, { headers: hdr(t) });
   if (r.status === 404) return null;
@@ -56,25 +93,39 @@ async function getFile(path, t, owner, repo) {
   return { sha: j.sha, json: JSON.parse(b64d(j.content)) };
 }
 
-/* ---------- reviews sync ---------- */
+// ---------- Saving your reviews ----------
+//
+// Change something in your review of a listing, then plan a save.
+// Example: setReview(id, { status: "Shortlisted" })
+// quiet = true: do not show the "Saved" message.
 function setReview(id, patch, quiet) {
   reviews[id] = { ...rv(id), ...patch, at: new Date().toISOString() };
   scheduleSave(quiet);
 }
+
+// Combine the reviews from GitHub with those on the phone.
+// If both have the same listing, the most recent change wins.
 function merge(remote) {
   for (const [id, r] of Object.entries(remote || {})) {
     const l = reviews[id];
     if (!l || (r.at || "") > (l.at || "")) reviews[id] = r;
   }
 }
+
+// Show the save status under the title. Without a text: "Synced..."
 function setSync(t) {
   $("sync").textContent = t ?? "Synced with your private GitHub repo";
 }
+
+// Save 1.2 seconds after the last change, so typing a note does not save at every letter
 function scheduleSave(quiet) {
   clearTimeout(saveTimer);
   setSync("Saving…");
   saveTimer = setTimeout(() => pushReviews(quiet), 1200);
 }
+
+// Send your reviews to GitHub.
+// retry = true means this is already the second attempt.
 async function pushReviews(quiet, retry) {
   try {
     const body = {
@@ -87,6 +138,9 @@ async function pushReviews(quiet, retry) {
       headers: { ...hdr(), "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+
+    // 409 or 422: the file changed on GitHub in the meantime (another device).
+    // Get that version, combine it with ours, and try once more.
     if ((res.status === 409 || res.status === 422) && !retry) {
       const f = await getFile("data/reviews.json");
       sha = f?.sha || null;
@@ -102,7 +156,10 @@ async function pushReviews(quiet, retry) {
   }
 }
 
-/* ---------- load ---------- */
+// ---------- Loading ----------
+//
+// Load the 3 files at the same time, then show the list.
+// If the homes file cannot be read, the rest of the app still works.
 async function loadData() {
   if (!token) return;
   setSync("Loading…");

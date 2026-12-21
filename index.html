@@ -1,6 +1,8 @@
 <!doctype html>
+<!-- INDEX: the skeleton of the page. It is mostly empty boxes: the JavaScript files fill them. style.css = how it looks, js/ = what it does. -->
 <html lang="en">
   <head>
+    <!-- Settings for the phone: size, colours, name and icon on the home screen -->
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -13,11 +15,14 @@
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="manifest" href="manifest.json" />
     <title>Deal Scout</title>
+    <!-- ?v= is the version number. Increase it on ALL the links below at each release, so phones load the new files. -->
     <link rel="stylesheet" href="style.css?v=1" />
   </head>
   <body>
+    <!-- PIN screen (js/lock.js) -->
     <div class="lock" id="lock" hidden></div>
     <div class="app">
+      <!-- Blue header: title, settings, the three sections and the counters -->
       <header>
         <div class="top">
           <div>
@@ -87,6 +92,7 @@
         <div class="sync" id="sync"></div>
       </header>
 
+      <!-- Tabs, sorting and status filter (js/listings.js) -->
       <div class="controls" id="controls">
         <div class="tabs" id="tabs"></div>
         <div class="row2">
@@ -98,13 +104,16 @@
         </div>
         <div class="sort stf" id="stf" hidden></div>
       </div>
+      <!-- The list of cards, or the simulator page -->
       <main id="list"></main>
     </div>
 
+    <!-- Dark background, sliding panel and short messages, hidden until needed -->
     <div class="veil" id="veil"></div>
     <div class="sheet" id="sheet"></div>
     <div class="toast" id="toast"></div>
 
+    <!-- The code. The order matters: helpers first, main last. -->
     <script src="js/helpers.js?v=1"></script>
     <script src="js/storage.js?v=1"></script>
     <script src="js/lock.js?v=1"></script>

@@ -1,9 +1,22 @@
-/* ---------- lock / setup screens ---------- */
-let entry = "";
-let firstPin = null;
+/*
+  LOCK: the PIN screen, the first-time setup and the Settings panel.
+
+  First time:  showSetup (paste the token) -> choosePin (type the PIN twice) -> loadData
+  After that:  showLock (type the PIN) -> tryUnlock -> loadData
+
+  Uses seal, unseal and loadData from storage.js, and openSheet from listings.js.
+*/
+
+let entry = ""; // the digits typed so far
+let firstPin = null; // the PIN typed the first time, when choosing a new one
+
+// HTML of the number pad: 1 to 9, an empty space, 0 and delete
 function pad() {
   return `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join("")}<span></span><button data-k="0">0</button><button class="ghost" data-k="del">⌫</button></div>`;
 }
+
+// Fill the first n of the 4 dots.
+// state: "busy" makes them blink, "shake" shakes them (wrong PIN).
 function setDots(n, state) {
   const d = $("dots");
   if (!d) return;
@@ -11,11 +24,17 @@ function setDots(n, state) {
   d.classList.toggle("busy", state === "busy");
   if (state === "shake") {
     d.classList.remove("shake");
+
+    // This odd line makes the browser restart the animation, even right after another shake
     void d.offsetWidth;
     d.classList.add("shake");
   }
 }
+
+// true while the PIN is being checked: extra taps are ignored
 let padBusy = false;
+
+// Make the number pad work. onFull = what to run once 4 digits are typed.
 function bindPad(onFull) {
   const p = $("lock").querySelector(".pad");
   p.addEventListener("pointerdown", (e) => {
@@ -33,6 +52,9 @@ function bindPad(onFull) {
     if (entry.length === 4) onFull();
   });
 }
+
+// Run a slow task (fn) while the dots blink.
+// The very short pause lets the screen show the dots before the work starts.
 async function busy(fn) {
   padBusy = true;
   setDots(4, "busy");
@@ -43,13 +65,19 @@ async function busy(fn) {
     padBusy = false;
   }
 }
+
+// HTML of the 4 dots, with the first n filled
 function dots(n) {
   return `<div class="dots" id="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? "f" : ""}"></i>`).join("")}</div>`;
 }
+
+// Switch the page to "locked" style (true) or back to normal (false)
 function lockUI(on) {
   document.documentElement.classList.toggle("locked", on);
   if (on) scrollTo(0, 0);
 }
+
+// Show the PIN screen
 function showLock() {
   entry = "";
   lockUI(true);
@@ -69,6 +97,8 @@ function showLock() {
     }
   };
 }
+
+// Try the typed PIN. If it is right: open the app and load the data.
 async function tryUnlock() {
   try {
     token = await busy(() => unseal(entry, vault));
@@ -82,6 +112,8 @@ async function tryUnlock() {
     $("err").textContent = "Wrong PIN";
   }
 }
+
+// Show the first-time setup screen, where you paste the GitHub token
 function showSetup() {
   lockUI(true);
   $("lock").hidden = false;
@@ -92,6 +124,8 @@ function showSetup() {
   <label>Access token</label><input id="sTok" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off">
   <div class="help">Fine-grained token with “Contents: Read and write” on the data repository.</div>
   <button class="btn" id="sGo">Continue</button><div class="err" id="err"></div></div>`;
+
+  // Continue button: check the token by reading a real file, then ask for a PIN
   $("sGo").onclick = async () => {
     const owner = $("sOwner").value.trim();
     const repo = $("sRepo").value.trim();
@@ -107,12 +141,18 @@ function showSetup() {
     }
   };
 }
+
+// What was typed on the setup screen, kept until the PIN is chosen
 let pendingSetup = null;
+
+// Start choosing a new PIN
 function choosePin() {
   entry = "";
   firstPin = null;
   renderChoose("Choose a 4-digit PIN");
 }
+
+// Ask for the PIN twice. If both are the same, lock the token with it and open the app.
 function renderChoose(msg) {
   $("lock").innerHTML =
     `<h1>Deal Scout</h1><div class="sub" id="pmsg">${msg}</div>${dots(0)}${pad()}<div class="err" id="err"></div>`;
@@ -140,6 +180,9 @@ function renderChoose(msg) {
     }
   });
 }
+
+// Lock the app: forget the token and the data in memory, then ask for the PIN.
+// What is stored on GitHub does not change.
 function lockNow() {
   token = null;
   opps = [];
@@ -150,6 +193,7 @@ function lockNow() {
   showLock();
 }
 
+// Show the Settings panel and make its 3 buttons work
 function settings() {
   openSheet(`<h2>Settings</h2>
   <div class="help">Connected to the private repository <b>${esc(vault?.owner)}/${esc(vault?.repo)}</b>. Your token is stored on this phone only, encrypted with your PIN.</div>
