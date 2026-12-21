@@ -1,57 +1,117 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0f1b2d">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Deal Scout">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.json">
-<title>Deal Scout</title>
-<link rel="stylesheet" href="style.css?v=1">
-</head>
-<body>
-<div class="lock" id="lock" hidden></div>
-<div class="app">
-<header>
-  <div class="top">
-    <div><h1>Deal Scout</h1><div class="sub" id="sub">Wallonia &amp; Brussels · loading…</div></div>
-    <button class="gear" id="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f1ea" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-  </div>
-  <div class="mode" id="mode">
-    <button data-m="home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Homes</button>
-    <button data-m="sim"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Simulator</button>
-    <button data-m="biz"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3 21V10l6 4V10l6 4V4h6v17z"/></svg>Companies</button>
-  </div>
-  <div class="stats" id="stats">
-    <div class="stat"><b id="sTotal">–</b><span>tracked</span></div>
-    <div class="stat"><b id="sTodo">–</b><span>to review</span></div>
-    <div class="stat hot"><b id="sHot">–</b><span>score ≥ 3.5</span></div>
-  </div>
-  <div class="sync" id="sync"></div>
-</header>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f1b2d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Deal Scout" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="manifest" href="manifest.json" />
+    <title>Deal Scout</title>
+    <link rel="stylesheet" href="style.css?v=1" />
+  </head>
+  <body>
+    <div class="lock" id="lock" hidden></div>
+    <div class="app">
+      <header>
+        <div class="top">
+          <div>
+            <h1>Deal Scout</h1>
+            <div class="sub" id="sub">Wallonia &amp; Brussels · loading…</div>
+          </div>
+          <button class="gear" id="gear" aria-label="Settings">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#f4f1ea"
+              stroke-width="1.8"
+            >
+              <circle cx="12" cy="12" r="3.2" />
+              <path
+                d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="mode" id="mode">
+          <button data-m="home">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke-width="2"
+              stroke-linejoin="round"
+            >
+              <path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z" /></svg
+            >Homes
+          </button>
+          <button data-m="sim">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke-width="2"
+              stroke-linejoin="round"
+            >
+              <rect x="5" y="3" width="14" height="18" rx="2" />
+              <path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2" /></svg
+            >Simulator
+          </button>
+          <button data-m="biz">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke-width="2"
+              stroke-linejoin="round"
+            >
+              <path d="M3 21V10l6 4V10l6 4V4h6v17z" /></svg
+            >Companies
+          </button>
+        </div>
+        <div class="stats" id="stats">
+          <div class="stat"><b id="sTotal">–</b><span>tracked</span></div>
+          <div class="stat"><b id="sTodo">–</b><span>to review</span></div>
+          <div class="stat hot"><b id="sHot">–</b><span>score ≥ 3.5</span></div>
+        </div>
+        <div class="sync" id="sync"></div>
+      </header>
 
-<div class="controls" id="controls">
-  <div class="tabs" id="tabs"></div>
-  <div class="row2"><span id="count"></span><span class="sort" id="sort"><button data-s="score" class="on">Best score</button><button data-s="new">Newest</button></span></div>
-  <div class="sort stf" id="stf" hidden></div>
-</div>
-<main id="list"></main>
-</div>
+      <div class="controls" id="controls">
+        <div class="tabs" id="tabs"></div>
+        <div class="row2">
+          <span id="count"></span
+          ><span class="sort" id="sort"
+            ><button data-s="score" class="on">Best score</button
+            ><button data-s="new">Newest</button></span
+          >
+        </div>
+        <div class="sort stf" id="stf" hidden></div>
+      </div>
+      <main id="list"></main>
+    </div>
 
-<div class="veil" id="veil"></div>
-<div class="sheet" id="sheet"></div>
-<div class="toast" id="toast"></div>
+    <div class="veil" id="veil"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
 
-<script src="js/helpers.js?v=1"></script>
-<script src="js/storage.js?v=1"></script>
-<script src="js/lock.js?v=1"></script>
-<script src="js/listings.js?v=1"></script>
-<script src="js/simulator-math.js?v=1"></script>
-<script src="js/simulator-page.js?v=1"></script>
-<script src="js/pdf.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
-</body>
+    <script src="js/helpers.js?v=1"></script>
+    <script src="js/storage.js?v=1"></script>
+    <script src="js/lock.js?v=1"></script>
+    <script src="js/listings.js?v=1"></script>
+    <script src="js/simulator-math.js?v=1"></script>
+    <script src="js/simulator-page.js?v=1"></script>
+    <script src="js/pdf.js?v=1"></script>
+    <script src="js/main.js?v=1"></script>
+  </body>
 </html>
