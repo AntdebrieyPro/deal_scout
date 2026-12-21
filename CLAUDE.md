@@ -4,11 +4,39 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
 
 ## How the project is built
 
-- **One file does everything:** `index.html` (HTML, CSS and JavaScript together). `manifest.json` and the icons make it installable on the iPhone home screen.
+- **No framework and no build step:** plain HTML, CSS and JavaScript. What is in the repo is exactly what runs on the phone. `manifest.json` and the icons make it installable on the iPhone home screen.
+- **The files:**
+
+  | File | What it holds |
+  |---|---|
+  | `index.html` | The page skeleton, and the links to all the other files |
+  | `style.css` | Colours, sizes and layout |
+  | `js/helpers.js` | Settings, statuses, the app's memory and small tools (formatting € and dates) |
+  | `js/storage.js` | PIN encryption, reading and saving on GitHub |
+  | `js/lock.js` | PIN screen, first-time setup and the Settings panel |
+  | `js/listings.js` | Cards, tabs and detail panels |
+  | `js/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
+  | `js/simulator-page.js` | The Simulator tab |
+  | `js/pdf.js` | The one-page PDF |
+  | `js/main.js` | Button clicks and app start (always loaded last) |
+
+  The files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
 - **Data is private and separate:** the private repo `AntdebrieyPro/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
   - A daily scheduled task (the "scout") adds new listings to `properties.json` and `opportunities.json` every morning. **Don't change the format of these files** without updating that task too.
   - Never put personal data or the token in this public repo.
+
+## Keep the code readable for a beginner
+
+Antoine reads this code in VS Code to learn. Every change must keep it readable:
+
+- **One step per line.** One variable per `const` or `let`. Format with `npx prettier@3 --write .`.
+- **Every file and every function starts with a short comment** in simple English: what it does, what goes in, what comes out. Calculations explain **why**, with an example in figures.
+- **Clear names for new code.** Existing short names are explained at the top of each file.
+- **Update the comments when the code changes.** A wrong comment is worse than no comment.
+- **Put code in the file where it belongs.** If a new file is needed, add it to `index.html` and to the table above.
+- **Never rename the simulator inputs in `SIM0`** (`fam`, `famY`, …) or the field names of the data files: Antoine's saved data uses the same names.
+- **This repo is public:** no personal information in comments.
 
 ## The three tabs
 
@@ -62,9 +90,10 @@ Listing tabs are **To review · Shortlist · Archive · All**.
 
 1. `git pull` first. **Only one session should work on the app at a time**: a parallel session once added a duplicate row.
 2. Make the change.
-3. Run the checks: `node tests/simulator.test.mjs` (26 checks on real cases, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
+3. Run the checks: `node tests/simulator.test.mjs` (27 checks: 26 on real cases, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
 4. If you add a feature with numbers, add a check for it in `tests/simulator.test.mjs`.
-5. Commit with a clear message, then push to `main`.
+5. **Increase the version number** `?v=` on **all** the links in `index.html` (for example `?v=1` becomes `?v=2` everywhere). Otherwise an iPhone could mix old and new files. A check fails if the numbers differ, but it cannot see that you forgot to increase them.
+6. Commit with a clear message, then push to `main`.
 
 ## How to work with Antoine
 
