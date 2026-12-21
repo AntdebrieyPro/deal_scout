@@ -1,15 +1,16 @@
-// Automatic checks for the loan simulator in index.html.
+// Automatic checks for the loan simulator in js/simulator-math.js.
 // Run with:  node tests/simulator.test.mjs
-// They load the simulator code straight from index.html, so they always test what the app runs.
+// They load the simulator code straight from js/simulator-math.js, so they always test what the app runs.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const start = html.indexOf("/* ---------- financial simulator (homes) ---------- */");
-const end = html.indexOf("/* ---------- PDF report of the simulation");
-if (start < 0 || end < 0) throw new Error("Simulator markers not found in index.html");
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const html = read("index.html");
+// every script and stylesheet that index.html loads, e.g. "js/pdf.js?v=1"
+const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map((m) => m[1]);
+const allCode = html + links.map((l) => read(l.split("?")[0])).join("\n");
 const ctx = vm.createContext({ Math, Number, Object, Array, isFinite, console, esc: x => x, $: () => null });
-vm.runInContext(html.slice(start, end) + "\n;globalThis.api={SIM0,simCalc,simFull,simProject,pmt,maxBid,bidditNotary};", ctx);
+vm.runInContext(read("js/simulator-math.js") + "\n;globalThis.api={SIM0,simCalc,simFull,simProject,pmt,maxBid,bidditNotary};", ctx);
 const { SIM0, simCalc, simFull, simProject, pmt, maxBid, bidditNotary } = ctx.api;
 
 let failed = 0, passed = 0;
@@ -60,7 +61,10 @@ yes("Maximum bid keeps the bank payment within the limit", (() => { const m = ma
 
 // --- one vocabulary for returns (old names must not come back)
 for (const old of ["Return on investment", "Return on my cash", "Return on total cash", "Total return on", "Yearly return on invested cash", "Our money after"])
-  yes(`Old label "${old}" is gone`, !html.includes(old));
+  yes(`Old label "${old}" is gone`, !allCode.includes(old));
+
+// --- all files carry the same version number, so the iPhone never mixes old and new files
+yes("All 9 file links in index.html have the same ?v= number", links.length === 9 && new Set(links.map((l) => l.split("?v=")[1])).size === 1 && /\?v=\d+$/.test(links[0]));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
