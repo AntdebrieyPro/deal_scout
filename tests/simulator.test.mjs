@@ -42,7 +42,7 @@ const yes = (name, cond) => {
   console.log(`${cond ? "ok  " : "FAIL"}  ${name}`);
 };
 
-// test scenario used throughout our checks: Place Loix, €600k on Biddit, €300k works, parents €300k at 0%, rent €1,400
+// Example numbers used by most of the checks below
 const base = {
   ...SIM0,
   sale: "auction",
@@ -64,10 +64,15 @@ near(
 );
 
 // --- loan maths
-near("Monthly payment €586,224 at 4% over 40 years", pmt(586224, 4, 40), 2450, 1);
-near("Total interest €586,224 at 4% over 40 years", pmt(586224, 4, 40) * 480 - 586224, 589803, 5);
+near("Monthly payment of an example loan at 4% over 40 years", pmt(586224, 4, 40), 2450, 1);
+near(
+  "Total interest of an example loan at 4% over 40 years",
+  pmt(586224, 4, 40) * 480 - 586224,
+  589803,
+  5,
+);
 near("No payment when the loan length is 0", pmt(500000, 3, 0), 0, 0);
-near("0% family loan €300k over 20 years", pmt(300000, 0, 20), 1250, 0.01);
+near("Example loan at 0% over 20 years", pmt(300000, 0, 20), 1250, 0.01);
 
 // --- monthly payments in the summary
 const c = simCalc(base, 600000);
@@ -75,7 +80,7 @@ near("Bank loan", c.bank, 613265, 1);
 near("Pay per month without rent", c.y1, 4780, 1);
 near("Pay per month with rent", c.after, 3300, 1);
 near(
-  "Bank + family + costs columns add up to the total (with rent)",
+  "The three payment columns add up to the total (with rent)",
   c.rb + c.rf + c.rc,
   -c.after,
   0.01,

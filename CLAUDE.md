@@ -90,7 +90,7 @@ Listing tabs are **To review · Shortlist · Archive · All**.
 
 1. `git pull` first. **Only one session should work on the app at a time**: a parallel session once added a duplicate row.
 2. Make the change.
-3. Run the checks: `node tests/simulator.test.mjs` (27 checks: 26 on real cases, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
+3. Run the checks: `node tests/simulator.test.mjs` (27 checks: 26 on example figures, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
 4. If you add a feature with numbers, add a check for it in `tests/simulator.test.mjs`.
 5. **Increase the version number** `?v=` on **all** the links in `index.html` (for example `?v=1` becomes `?v=2` everywhere). Otherwise an iPhone could mix old and new files. A check fails if the numbers differ, but it cannot see that you forgot to increase them.
 6. Commit with a clear message, then push to `main`.
