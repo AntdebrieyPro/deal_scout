@@ -1,7 +1,7 @@
 /* ---------- list ---------- */
 function inTab(o, t = tab) {
-  const s = statusOf(o),
-    r = rv(o.id).reviewed;
+  const s = statusOf(o);
+  const r = rv(o.id).reviewed;
   if (t === "todo") return !r && !CLOSED.includes(s);
   if (t === "short") return M().short.includes(s);
   if (t === "closed") return CLOSED.includes(s);
@@ -27,8 +27,8 @@ function render() {
   }
   simBuilt = null;
   const open = (o) => !CLOSED.includes(statusOf(o));
-  const all = items(),
-    upd = mode === "home" ? propsUpdated : updated;
+  const all = items();
+  const upd = mode === "home" ? propsUpdated : updated;
   $("mode")
     .querySelectorAll("button")
     .forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
@@ -62,10 +62,10 @@ function render() {
   $("list").innerHTML = list.length
     ? list
         .map((o) => {
-          const s = score(o),
-            r = rv(o.id),
-            st = statusOf(o),
-            h = mode === "home";
+          const s = score(o);
+          const r = rv(o.id);
+          const st = statusOf(o);
+          const h = mode === "home";
           const chips = (
             h
               ? [
@@ -107,10 +107,10 @@ function openSheet(html) {
   $("veil").classList.add("on");
 }
 function swipeToClose() {
-  const sh = $("sheet"),
-    top = $("stop");
-  let y0 = null,
-    dy = 0;
+  const sh = $("sheet");
+  const top = $("stop");
+  let y0 = null;
+  let dy = 0;
   top.addEventListener(
     "touchstart",
     (e) => {
@@ -145,9 +145,9 @@ function detail(id) {
   if (mode === "home") return detailHome(id);
   const o = opps.find((x) => x.id === id);
   if (!o) return;
-  const s = score(o),
-    r = rv(id),
-    st = statusOf(o);
+  const s = score(o);
+  const r = rv(id);
+  const st = statusOf(o);
   const figs = [
     ["Asking price", o.price_label || k(o.price_k)],
     ["Revenue", o.revenue_label || k(o.revenue_k)],
@@ -191,9 +191,9 @@ function detail(id) {
 function detailHome(id) {
   const o = props.find((x) => x.id === id);
   if (!o) return;
-  const s = score(o),
-    r = rv(id),
-    st = statusOf(o);
+  const s = score(o);
+  const r = rv(id);
+  const st = statusOf(o);
   const figs = [
     ["Asking price", o.price_label || eur(o.price)],
     ["Living area", o.living_m2 ? o.living_m2 + " m²" : null],

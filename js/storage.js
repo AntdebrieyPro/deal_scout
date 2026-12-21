@@ -1,8 +1,8 @@
 /* ---------- PIN encryption (PBKDF2 + AES-GCM, all on the phone) ---------- */
-const enc = new TextEncoder(),
-  dec = new TextDecoder();
-const toB = (a) => btoa(String.fromCharCode(...new Uint8Array(a))),
-  fromB = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const toB = (a) => btoa(String.fromCharCode(...new Uint8Array(a)));
+const fromB = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function keyFrom(pin, salt) {
   const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, [
     "deriveKey",
@@ -16,8 +16,8 @@ async function keyFrom(pin, salt) {
   );
 }
 async function seal(pin, secret) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)),
-    iv = crypto.getRandomValues(new Uint8Array(12));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     await keyFrom(pin, salt),

@@ -1,6 +1,6 @@
 /* ---------- lock / setup screens ---------- */
-let entry = "",
-  firstPin = null;
+let entry = "";
+let firstPin = null;
 function pad() {
   return `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join("")}<span></span><button data-k="0">0</button><button class="ghost" data-k="del">⌫</button></div>`;
 }
@@ -93,9 +93,9 @@ function showSetup() {
   <div class="help">Fine-grained token with “Contents: Read and write” on the data repository.</div>
   <button class="btn" id="sGo">Continue</button><div class="err" id="err"></div></div>`;
   $("sGo").onclick = async () => {
-    const owner = $("sOwner").value.trim(),
-      repo = $("sRepo").value.trim(),
-      t = $("sTok").value.trim();
+    const owner = $("sOwner").value.trim();
+    const repo = $("sRepo").value.trim();
+    const t = $("sTok").value.trim();
     $("err").textContent = "Checking…";
     try {
       const f = await getFile("data/opportunities.json", t, owner, repo);

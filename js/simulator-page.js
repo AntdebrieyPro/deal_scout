@@ -8,9 +8,9 @@ function openSim(id) {
   scrollTo({ top: 0 });
 }
 function simView() {
-  const L = rv("_sim").linked,
-    o = L ? props.find((x) => x.id === L) : null,
-    id = o ? o.id : null;
+  const L = rv("_sim").linked;
+  const o = L ? props.find((x) => x.id === L) : null;
+  const id = o ? o.id : null;
   let s = o ? simState(o) : { ...SIM0, ...(rv("_finance").sim || {}), ...(rv("_sim").sim || {}) };
   const MONEY = ["own", "fam", "cap", "bid", "works", "grant", "tax", "ins", "util", "coloc"];
   const fmtIn = (k, v) =>
@@ -73,16 +73,16 @@ function simView() {
    <div id="simout"></div>
    <div class="src" style="margin-bottom:10px">Estimates only. Fee scale: Biddit Brussels sale conditions; check the abattement, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</div>`;
   const draw = () => {
-    const P = s.bid,
-      c = simFull(s, P),
-      mb = maxBid(s),
-      cliff =
-        s.abat && P > ABAT_CAP && P <= ABAT_CAP + (ABAT_BASE * ((s.reg ?? 12.5) / 100)) / 0.865;
+    const P = s.bid;
+    const c = simFull(s, P);
+    const mb = maxBid(s);
+    const cliff =
+      s.abat && P > ABAT_CAP && P <= ABAT_CAP + (ABAT_BASE * ((s.reg ?? 12.5) / 100)) / 0.865;
     $("seg")
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("on", b.dataset.v === s.sale));
-    const nk = s.sale === "auction" ? "notaryA" : "notary",
-      nb = $("notaryBox");
+    const nk = s.sale === "auction" ? "notaryA" : "notary";
+    const nb = $("notaryBox");
     if (nb.dataset.k !== nk) {
       nb.dataset.k = nk;
       nb.innerHTML = `<label>Notary & fees</label>${box(nk, `inputmode="decimal" value="${s[nk] ?? ""}" placeholder="${s.sale === "auction" ? "auto: " + bidditNotary(P) : ""}"`)}`;
@@ -131,8 +131,8 @@ function simView() {
           : `<div class="fig"><span>${x[0]}${SIM_TIPS[x[0]] ? ` <button class="info" data-tip="${x[0]}" aria-label="What is ${x[0]}?">i</button>` : ""}</span><b>${x[1]}</b></div>`,
       )
       .join("");
-    const ltv = P + c.worksT > 0 ? (c.bank / (P + c.worksT)) * 100 : 0,
-      upfront = c.fees + c.deedC;
+    const ltv = P + c.worksT > 0 ? (c.bank / (P + c.worksT)) * 100 : 0;
+    const upfront = c.fees + c.deedC;
     const warn = [
       ltv > 90
         ? `<b>Bank loan is ${ltv.toFixed(0)}% of price + works.</b> Belgian banks usually lend at most about 90% of the property's value, so they may refuse this as entered.`
@@ -167,15 +167,15 @@ function simView() {
           let v;
           if (MONEY.includes(k)) {
             // keep digits only, then show 8,000 / 800,000 and put the cursor back after the same digit
-            const pos = inp.selectionStart ?? inp.value.length,
-              before = inp.value.slice(0, pos).replace(/\D/g, "").length,
-              d = inp.value.replace(/\D/g, "");
+            const pos = inp.selectionStart ?? inp.value.length;
+            const before = inp.value.slice(0, pos).replace(/\D/g, "").length;
+            const d = inp.value.replace(/\D/g, "");
             v = d ? parseInt(d, 10) : NaN;
             const out = d ? v.toLocaleString("en-GB") : "";
             if (out !== inp.value) {
               inp.value = out;
-              let i = 0,
-                n = 0;
+              let i = 0;
+              let n = 0;
               while (i < out.length && n < before) {
                 if (/\d/.test(out[i])) n++;
                 i++;

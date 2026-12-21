@@ -48,16 +48,16 @@ const MODES = {
   },
   sim: { statuses: [], short: [], subs: [], label: "Loan simulator", noun: ["", ""] },
 };
-let opps = [],
-  props = [],
-  reviews = {},
-  tab = "todo",
-  sort = "score",
-  sha = null,
-  saveTimer = null,
-  token = null,
-  updated = null,
-  propsUpdated = null;
+let opps = [];
+let props = [];
+let reviews = {};
+let tab = "todo";
+let sort = "score";
+let sha = null;
+let saveTimer = null;
+let token = null;
+let updated = null;
+let propsUpdated = null;
 const store0 = (k, d) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -67,11 +67,11 @@ const store0 = (k, d) => {
 };
 let stFilter = null;
 let mode = ["home", "sim", "biz"].includes(store0("ds_mode", "home"))
-    ? store0("ds_mode", "home")
-    : "home",
-  simBuilt = null;
-const M = () => MODES[mode],
-  items = () => (mode === "home" ? props : opps);
+  ? store0("ds_mode", "home")
+  : "home";
+let simBuilt = null;
+const M = () => MODES[mode];
+const items = () => (mode === "home" ? props : opps);
 const $ = (id) => document.getElementById(id);
 const store = {
   get: (k, d) => {
@@ -170,8 +170,8 @@ const yld = (o) =>
 // days since the scout added a listing (from its added_on date), or null when unknown
 const ageDays = (o) => {
   if (!o.added_on) return null;
-  const a = new Date(String(o.added_on).slice(0, 10) + "T12:00"),
-    n = new Date();
+  const a = new Date(String(o.added_on).slice(0, 10) + "T12:00");
+  const n = new Date();
   n.setHours(12, 0, 0, 0);
   return Math.round((n - a) / 864e5);
 };

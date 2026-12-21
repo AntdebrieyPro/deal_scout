@@ -30,9 +30,9 @@ const BIDDIT_FEES = [
   [2e6, 0.1315],
   [3e6, 0.1295],
 ];
-const ABAT_CAP = 600000,
-  ABAT_BASE = 200000,
-  REG = 0.125; // Brussels first-home allowance: no duties on the first €200k if price ≤ €600k
+const ABAT_CAP = 600000;
+const ABAT_BASE = 200000;
+const REG = 0.125; // Brussels first-home allowance: no duties on the first €200k if price ≤ €600k
 const FIN_KEYS = [
   "own",
   "fam",
@@ -91,50 +91,50 @@ function bidditNotary(P) {
 }
 // monthly payment of a loan (amount, yearly rate %, years); 0 when there is nothing to repay or no length
 function pmt(amount, ratePct, years) {
-  const i = ratePct / 1200,
-    n = Math.round(years * 12);
+  const i = ratePct / 1200;
+  const n = Math.round(years * 12);
   if (!(amount > 0) || !(n > 0)) return 0;
   return i ? (amount * i) / (1 - Math.pow(1 + i, -n)) : amount / n;
 }
 function simCalc(s, P) {
-  const ab = s.abat && P <= ABAT_CAP,
-    regPct = s.reg ?? 12.5;
+  const ab = s.abat && P <= ABAT_CAP;
+  const regPct = s.reg ?? 12.5;
   const regC = (regPct / 100) * Math.max(0, P - (ab ? ABAT_BASE : 0));
   const notPct =
-      s.sale === "auction" ? (s.notaryA != null ? s.notaryA : bidditNotary(P)) : s.notary,
-    notC = (P * notPct) / 100,
-    fees = regC + notC;
+    s.sale === "auction" ? (s.notaryA != null ? s.notaryA : bidditNotary(P)) : s.notary;
+  const notC = (P * notPct) / 100;
+  const fees = regC + notC;
   const worksT = s.works * (1 + s.cont / 100) - s.grant;
-  const wm = Math.max(0, s.wm),
-    carry = ((s.tax + s.ins) * wm) / 12 + s.util * wm; // paid monthly, not financed
+  const wm = Math.max(0, s.wm);
+  const carry = ((s.tax + s.ins) * wm) / 12 + s.util * wm; // paid monthly, not financed
   const need = P + fees + worksT;
-  const bank = Math.max(0, (need - s.own - s.fam) / (1 - s.deed / 100)),
-    deedC = (bank * s.deed) / 100;
-  const n = s.years * 12,
-    pay = pmt(bank, s.rate, s.years);
-  const fi = (s.famRate || 0) / 1200,
-    fn = (s.famY || 0) * 12,
-    famPay = pmt(s.fam, s.famRate || 0, s.famY || 0);
-  let fb = s.fam,
-    famInt1 = 0;
+  const bank = Math.max(0, (need - s.own - s.fam) / (1 - s.deed / 100));
+  const deedC = (bank * s.deed) / 100;
+  const n = s.years * 12;
+  const pay = pmt(bank, s.rate, s.years);
+  const fi = (s.famRate || 0) / 1200;
+  const fn = (s.famY || 0) * 12;
+  const famPay = pmt(s.fam, s.famRate || 0, s.famY || 0);
+  let fb = s.fam;
+  let famInt1 = 0;
   for (let k = 0; k < 12 && fb > 0 && fn; k++) {
     const it = fb * fi;
     famInt1 += it;
     fb -= famPay - it;
   }
-  const total = need + deedC,
-    running = (s.tax + s.ins) / 12;
+  const total = need + deedC;
+  const running = (s.tax + s.ins) / 12;
   const rentEff = s.coloc * (1 - (s.vac || 0) / 100); // rent after vacancy (vide locatif)
-  const y1 = pay + famPay + running + s.util,
-    after = pay + famPay + running - rentEff;
+  const y1 = pay + famPay + running + s.util;
+  const after = pay + famPay + running - rentEff;
   // the full rent pays the bank first, then the family loan, then the costs (tax, insurance and vacancy)
-  const vacM = s.coloc - rentEff,
-    r1 = Math.max(0, s.coloc - pay),
-    r2 = Math.max(0, r1 - famPay);
-  const rb = -Math.max(0, pay - s.coloc),
-    rf = -Math.max(0, famPay - r1),
-    rc = r2 - running - vacM,
-    ncNo = -(running + s.util); // signed: negative = you pay, positive = rent left over
+  const vacM = s.coloc - rentEff;
+  const r1 = Math.max(0, s.coloc - pay);
+  const r2 = Math.max(0, r1 - famPay);
+  const rb = -Math.max(0, pay - s.coloc);
+  const rf = -Math.max(0, famPay - r1);
+  const rc = r2 - running - vacM;
+  const ncNo = -(running + s.util); // signed: negative = you pay, positive = rent left over
   return {
     fees,
     regC,
@@ -205,12 +205,12 @@ function simTip(t) {
 }
 // yearly returns once rented: net rent (after vacancy, tax, insurance) + value growth of the property (price + works)
 function simReturns(s, P, worksT, total, bank, rentEff, running) {
-  const netRent = rentEff * 12 - running * 12,
-    growth = ((P + worksT) * (s.grow || 0)) / 100;
-  let bal = bank,
-    int1 = 0;
-  const i = s.rate / 1200,
-    pay = pmt(bank, s.rate, s.years);
+  const netRent = rentEff * 12 - running * 12;
+  const growth = ((P + worksT) * (s.grow || 0)) / 100;
+  let bal = bank;
+  let int1 = 0;
+  const i = s.rate / 1200;
+  const pay = pmt(bank, s.rate, s.years);
   for (let k = 0; k < 12 && bal > 0; k++) {
     const it = bal * i;
     int1 += it;
@@ -282,38 +282,38 @@ function simGroups(s, c, P, mb, m, pdf) {
 }
 // month-by-month projection: loan balances, property value, cash put in, and yearly returns (IRR) on your cash and on the total cash
 function simProject(s, P, c, years, at) {
-  const n = s.years * 12,
-    i = s.rate / 1200,
-    fn = (s.famY || 0) * 12,
-    fi = (s.famRate || 0) / 1200,
-    wm = Math.max(0, s.wm),
-    g = (s.grow || 0) / 100;
-  let bank = c.bank,
-    fam = s.fam || 0,
-    myCash = s.own,
-    totCash = s.own + (s.fam || 0),
-    inWorks = 0,
-    inRented = 0,
-    rentSum = 0,
-    costSum = 0,
-    intSum = 0,
-    totBack = 0,
-    myBack = 0,
-    out = {};
-  const ix = (s.idx || 0) / 100,
-    vf = s._vf || 1;
-  const my = [-s.own],
-    tot = [-(s.own + (s.fam || 0))];
+  const n = s.years * 12;
+  const i = s.rate / 1200;
+  const fn = (s.famY || 0) * 12;
+  const fi = (s.famRate || 0) / 1200;
+  const wm = Math.max(0, s.wm);
+  const g = (s.grow || 0) / 100;
+  let bank = c.bank;
+  let fam = s.fam || 0;
+  let myCash = s.own;
+  let totCash = s.own + (s.fam || 0);
+  let inWorks = 0;
+  let inRented = 0;
+  let rentSum = 0;
+  let costSum = 0;
+  let intSum = 0;
+  let totBack = 0;
+  let myBack = 0;
+  let out = {};
+  const ix = (s.idx || 0) / 100;
+  const vf = s._vf || 1;
+  const my = [-s.own];
+  const tot = [-(s.own + (s.fam || 0))];
   for (let m = 1; m <= years * 12; m++) {
-    const bp = m <= n && bank > 0.5 ? Math.min(c.pay, bank * (1 + i)) : 0,
-      fp = m <= fn && fam > 0.5 ? Math.min(c.famPay, fam * (1 + fi)) : 0;
+    const bp = m <= n && bank > 0.5 ? Math.min(c.pay, bank * (1 + i)) : 0;
+    const fp = m <= fn && fam > 0.5 ? Math.min(c.famPay, fam * (1 + fi)) : 0;
     intSum += bp ? bank * i : 0;
     bank = bank * (1 + i) - bp;
     fam = fam * (1 + fi) - fp;
     const up = Math.pow(1 + ix, Math.floor((m - 1) / 12)); // rent and costs indexed once a year
-    const works = m <= wm,
-      costs = (c.running + (works ? s.util : 0)) * up,
-      rent = works ? 0 : c.rentEff * up;
+    const works = m <= wm;
+    const costs = (c.running + (works ? s.util : 0)) * up;
+    const rent = works ? 0 : c.rentEff * up;
     const mine = bp + fp + costs - rent; // what leaves your pocket this month (negative = surplus)
     myCash += Math.max(0, mine);
     myBack += Math.max(0, -mine);
@@ -326,16 +326,16 @@ function simProject(s, P, c, years, at) {
     my.push(-mine);
     tot.push(-(bp + costs - rent)); // the family as a whole: family-loan payments stay inside
     if (m % 12 === 0) {
-      const y = m / 12,
-        value = (P + c.worksT) * vf * Math.pow(1 + g, y),
-        nw = value - bank - fam;
+      const y = m / 12;
+      const value = (P + c.worksT) * vf * Math.pow(1 + g, y);
+      const nw = value - bank - fam;
       const want = !at || at.includes(y);
       // yearly return (IRR): the monthly rate at which the money in and out balances, searched between -20% and +20% a month
       const irr = (cf) => {
         if (!want) return null;
         const f = (r) => {
-          let a = 0,
-            d = 1;
+          let a = 0;
+          let d = 1;
           const q = 1 / (1 + r);
           for (let k = 0; k < cf.length; k++) {
             a += cf[k] * d;
@@ -343,14 +343,14 @@ function simProject(s, P, c, years, at) {
           }
           return a;
         };
-        let lo = -0.2,
-          hi = 0.2,
-          flo = f(lo);
+        let lo = -0.2;
+        let hi = 0.2;
+        let flo = f(lo);
         const fhi = f(hi);
         if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return null;
         for (let k = 0; k < 60; k++) {
-          const mid = (lo + hi) / 2,
-            fm = f(mid);
+          const mid = (lo + hi) / 2;
+          const fm = f(mid);
           if (flo * fm <= 0) hi = mid;
           else {
             lo = mid;
@@ -389,12 +389,12 @@ function simProject(s, P, c, years, at) {
 }
 function simTenYears(s, P, c) {
   const k = (v) =>
-      Math.abs(v) < 500
-        ? "€0"
-        : (v < 0 ? "−" : "") + "€" + Math.round(Math.abs(v) / 1000).toLocaleString("en-GB") + "k",
-    pr = simProject(s, P, c, 20, [1, 5, 10, 20]),
-    ys = [1, 5, 10, 20].filter((y) => pr[y]),
-    pct = (v) => (v == null ? "–" : v.toFixed(1) + "%");
+    Math.abs(v) < 500
+      ? "€0"
+      : (v < 0 ? "−" : "") + "€" + Math.round(Math.abs(v) / 1000).toLocaleString("en-GB") + "k";
+  const pr = simProject(s, P, c, 20, [1, 5, 10, 20]);
+  const ys = [1, 5, 10, 20].filter((y) => pr[y]);
+  const pct = (v) => (v == null ? "–" : v.toFixed(1) + "%");
   const rows = [
     ["Property value", (y) => k(pr[y].value)],
     ["Bank loan left", (y) => k(-pr[y].bank)],
@@ -412,9 +412,9 @@ function simTenYears(s, P, c) {
    <div class="help">Value grows ${+(s.grow || 0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth + rent left over received − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`;
 }
 function simFull(s, P) {
-  const c = simCalc(s, P),
-    p = simProject(s, P, c, 10, [10])[10],
-    lo = simProject({ ...s, _vf: 0.9 }, P, c, 10, [10])[10];
+  const c = simCalc(s, P);
+  const p = simProject(s, P, c, 10, [10])[10];
+  const lo = simProject({ ...s, _vf: 0.9 }, P, c, 10, [10])[10];
   return {
     ...c,
     p10: p,

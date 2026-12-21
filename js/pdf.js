@@ -27,31 +27,31 @@ async function simPDF(s, o, win) {
     toast("Check your connection: " + err.message);
     return;
   }
-  const e = (v) => (v < 0 ? "-" : "") + "€" + Math.round(Math.abs(v)).toLocaleString("en-GB"),
-    pc = (v) => (+v).toLocaleString("en-GB", { maximumFractionDigits: 2 }) + "%";
+  const e = (v) => (v < 0 ? "-" : "") + "€" + Math.round(Math.abs(v)).toLocaleString("en-GB");
+  const pc = (v) => (+v).toLocaleString("en-GB", { maximumFractionDigits: 2 }) + "%";
   const sg = (v) => (v < -0.5 ? "-" + e(-v) : v > 0.5 ? "+" + e(v) : "€0");
-  const P = s.bid,
-    c = simFull(s, P),
-    mb = maxBid(s),
-    doc = new J({ unit: "pt", format: "a4" }),
-    W = 595,
-    H = 842,
-    L = 36,
-    R = W - 36;
+  const P = s.bid;
+  const c = simFull(s, P);
+  const mb = maxBid(s);
+  const doc = new J({ unit: "pt", format: "a4" });
+  const W = 595;
+  const H = 842;
+  const L = 36;
+  const R = W - 36;
   let y = 0;
-  const NAVY = [15, 27, 45],
-    NAVY2 = [29, 43, 66],
-    INK = [20, 32, 46],
-    MUTED = [107, 114, 128],
-    LINE = [230, 224, 212],
-    BEIGE = [244, 241, 234],
-    CARD = [255, 253, 248],
-    ACC = [200, 116, 58],
-    AMBER = [199, 154, 43],
-    GREEN = [47, 125, 91],
-    RED = [181, 71, 58],
-    PEACH = [240, 178, 122],
-    MINT = [159, 216, 184];
+  const NAVY = [15, 27, 45];
+  const NAVY2 = [29, 43, 66];
+  const INK = [20, 32, 46];
+  const MUTED = [107, 114, 128];
+  const LINE = [230, 224, 212];
+  const BEIGE = [244, 241, 234];
+  const CARD = [255, 253, 248];
+  const ACC = [200, 116, 58];
+  const AMBER = [199, 154, 43];
+  const GREEN = [47, 125, 91];
+  const RED = [181, 71, 58];
+  const PEACH = [240, 178, 122];
+  const MINT = [159, 216, 184];
   const font = (sz, b, col) => {
     doc.setFont("helvetica", b ? "bold" : "normal");
     doc.setFontSize(sz);
@@ -112,8 +112,8 @@ async function simPDF(s, o, win) {
   y = 108;
   // ---- three key figures
   {
-    const kw = (R - L - 16) / 3,
-      pct = (v) => (v == null ? "–" : v.toFixed(1) + "%");
+    const kw = (R - L - 16) / 3;
+    const pct = (v) => (v == null ? "–" : v.toFixed(1) + "%");
     [
       ["Total project cost", e(c.total), "bid + duties + notary + works + mortgage deed"],
       ["Yearly ROI on cash", pct(c.r10Tot), ""],
@@ -138,13 +138,13 @@ async function simPDF(s, o, win) {
   }
   // ---- where the money goes (stacked bar)
   const parts = [
-      ["Bid", P, NAVY],
-      ["Registration duties", c.regC, ACC],
-      ["Notary & fees", c.notC, AMBER],
-      ["Works all-in", c.worksT, GREEN],
-      ["Mortgage deed", c.deedC, [120, 130, 145]],
-    ],
-    tot = parts.reduce((a, p) => a + Math.max(0, p[1]), 0) || 1;
+    ["Bid", P, NAVY],
+    ["Registration duties", c.regC, ACC],
+    ["Notary & fees", c.notC, AMBER],
+    ["Works all-in", c.worksT, GREEN],
+    ["Mortgage deed", c.deedC, [120, 130, 145]],
+  ];
+  const tot = parts.reduce((a, p) => a + Math.max(0, p[1]), 0) || 1;
   card(70);
   font(10, true);
   doc.text("Where the money goes", L + 14, y + 19);
@@ -194,8 +194,8 @@ async function simPDF(s, o, win) {
   doc.text("ASSUMPTIONS", L + 14, y + 16);
   const aw = (R - L - 28) / 3;
   asm.forEach(([k, v], i) => {
-    const x = L + 14 + (i % 3) * aw,
-      yy = y + 30 + Math.floor(i / 3) * 12.5;
+    const x = L + 14 + (i % 3) * aw;
+    const yy = y + 30 + Math.floor(i / 3) * 12.5;
     font(8.5, false, MUTED);
     doc.text(k, x, yy);
     font(8.5, true);
@@ -203,14 +203,14 @@ async function simPDF(s, o, win) {
   });
   y += ah + 10;
   // ---- sections
-  const gs = simGroups(s, c, P, mb, e, true),
-    drop = [
-      "Total project cost",
-      "Price + costs",
-      "Maximum bid",
-      "Works, all-in",
-      "Yearly ROI on my cash",
-    ];
+  const gs = simGroups(s, c, P, mb, e, true);
+  const drop = [
+    "Total project cost",
+    "Price + costs",
+    "Maximum bid",
+    "Works, all-in",
+    "Yearly ROI on my cash",
+  ];
   drop.push("Tax & insurance / year");
   gs.forEach(
     (g) =>
@@ -249,8 +249,8 @@ async function simPDF(s, o, win) {
   ];
   out.splice(2, 0, out.pop()); // financing as section 3
   out.forEach(([t, fs, tt], i) => {
-    const rows = Math.ceil(fs.length / 2),
-      h = 32 + rows * 13.2;
+    const rows = Math.ceil(fs.length / 2);
+    const h = 32 + rows * 13.2;
     need(h + 8);
     card(h);
     doc.setFillColor(...ACC);
@@ -265,8 +265,8 @@ async function simPDF(s, o, win) {
     doc.line(L + 14, y + 26, R - 14, y + 26);
     const hw = (R - L - 28 - 20) / 2;
     fs.forEach(([k, v], j) => {
-      const x = L + 14 + (j % 2) * (hw + 20),
-        yy = y + 39 + Math.floor(j / 2) * 13.2;
+      const x = L + 14 + (j % 2) * (hw + 20);
+      const yy = y + 39 + Math.floor(j / 2) * 13.2;
       font(8.8, false, MUTED);
       doc.text(k, x, yy);
       const neg = /^-/.test(String(v));
