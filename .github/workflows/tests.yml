@@ -1,4 +1,4 @@
-name: Simulator checks
+name: App checks
 on: [push, pull_request]
 jobs:
   test:
@@ -8,4 +8,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tests/simulator.test.mjs
+      # The code layout, then all the *.test.mjs files
+      - run: npx --yes prettier@3 --check .
+      - run: node --test

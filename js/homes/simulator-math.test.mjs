@@ -1,46 +1,34 @@
-// Automatic checks for the loan simulator in js/homes/simulator-math.js.
-// Run with:  node tests/simulator.test.mjs
-// They load the simulator code straight from js/homes/simulator-math.js, so they always test what the app runs.
+/*
+  SIMULATOR MATH TESTS: check the calculations of simulator-math.js on example figures.
+  Run all the tests of the app with:  node --test
+
+  They load the real simulator-math.js, so they always test what the app runs.
+  If a check fails, either the code has a mistake, or a rule changed on purpose.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const html = read("index.html");
-// every script and stylesheet that index.html loads, e.g. "js/homes/pdf.js?v=3"
-const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(
-  (m) => m[1],
-);
-const allCode = html + links.map((l) => read(l.split("?")[0])).join("\n");
-const ctx = vm.createContext({
-  Math,
-  Number,
-  Object,
-  Array,
-  isFinite,
-  console,
-  esc: (x) => x,
-  $: () => null,
-});
+// Run simulator-math.js in a small separate space, because it is written for the browser.
+// $ and esc normally come from core/helpers.js: simple replacements are enough here.
+const code = readFileSync(new URL("./simulator-math.js", import.meta.url), "utf8");
+const ctx = vm.createContext({ console, esc: (x) => x, $: () => null });
 vm.runInContext(
-  read("js/homes/simulator-math.js") +
-    "\n;globalThis.api={SIM0,simCalc,simFull,simProject,pmt,maxBid,bidditNotary};",
+  code + "\n;globalThis.api={SIM0,simCalc,simFull,simProject,pmt,maxBid,bidditNotary};",
   ctx,
 );
 const { SIM0, simCalc, simFull, simProject, pmt, maxBid, bidditNotary } = ctx.api;
 
-let failed = 0,
-  passed = 0;
-const near = (name, got, want, tol = 1) => {
-  const ok = Number.isFinite(got) && Math.abs(got - want) <= tol;
-  ok ? passed++ : failed++;
-  console.log(
-    `${ok ? "ok  " : "FAIL"}  ${name}: got ${Number.isFinite(got) ? got.toFixed(2) : got}, want ${want} (±${tol})`,
-  );
-};
-const yes = (name, cond) => {
-  cond ? passed++ : failed++;
-  console.log(`${cond ? "ok  " : "FAIL"}  ${name}`);
-};
+// Check that a figure is close to the expected one. tol = the difference we accept, because of rounding.
+const near = (name, got, want, tol = 1) =>
+  test(name, () => {
+    const ok = Number.isFinite(got) && Math.abs(got - want) <= tol;
+    assert.ok(ok, `got ${got}, want ${want} (±${tol})`);
+  });
+
+// Check that something is true
+const yes = (name, cond) => test(name, () => assert.ok(cond));
 
 // Example numbers used by most of the checks below
 const base = {
@@ -120,25 +108,3 @@ yes(
     return m && simCalc(base, m).pay <= base.cap + 0.5;
   })(),
 );
-
-// --- one vocabulary for returns (old names must not come back)
-for (const old of [
-  "Return on investment",
-  "Return on my cash",
-  "Return on total cash",
-  "Total return on",
-  "Yearly return on invested cash",
-  "Our money after",
-])
-  yes(`Old label "${old}" is gone`, !allCode.includes(old));
-
-// --- all files carry the same version number, so the iPhone never mixes old and new files
-yes(
-  "All 14 file links in index.html have the same ?v= number",
-  links.length === 14 &&
-    new Set(links.map((l) => l.split("?v=")[1])).size === 1 &&
-    /\?v=\d+$/.test(links[0]),
-);
-
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);

@@ -1,7 +1,7 @@
 /*
   SIMULATOR MATH: all the calculations of the loan and return simulator.
   The page itself is in simulator-page.js and the PDF in pdf.js. Both use the results from here.
-  tests/simulator.test.mjs checks this file.
+  simulator-math.test.mjs, in the same folder, checks this file.
 
   Short names used in this file:
     s  your inputs (the full list is in SIM0 below)

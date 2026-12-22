@@ -27,8 +27,11 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/companies/companies.js` | Company statuses, sub-scores and figures on the card |
   | `js/companies/company-detail.js` | Company detail panel |
   | **`js/main.js`** | Button clicks and app start (always loaded last) |
+  | **Tests** (not loaded by the app) | |
+  | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, old labels |
+  | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
-  The files are loaded in this order and share their functions and variables (no `import`/`export`).
+  The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
 - **Data is private and separate:** the private repo `AntdebrieyPro/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
   - A daily scheduled task (the "scout") adds new listings to `properties.json` and `opportunities.json` every morning. **Don't change the format of these files** without updating that task too.
@@ -40,11 +43,28 @@ Antoine reads this code in VS Code to learn. Every change must keep it readable:
 
 - **One step per line.** One variable per `const` or `let`. Format with `npx prettier@3 --write .`.
 - **Every file and every function starts with a short comment** in simple English: what it does, what goes in, what comes out. Calculations explain **why**, with an example in figures.
-- **Clear names for new code.** Existing short names are explained at the top of each file.
+- **Clear names for new code.** Existing short names are explained at the top of each file. See the naming rules below.
 - **Update the comments when the code changes.** A wrong comment is worse than no comment.
-- **Put code in the file where it belongs:** only for homes in `js/homes/`, only for companies in `js/companies/`, used by both in `js/core/`. If a new file is needed, add it to `index.html`, to the table above, and update the number of file links in `tests/simulator.test.mjs`.
 - **Never rename the simulator inputs in `SIM0`** (`fam`, `famY`, …) or the field names of the data files: Antoine's saved data uses the same names.
 - **This repo is public:** no personal information in comments.
+
+## Keep the structure
+
+Every change follows these rules:
+
+- **Right folder.** Ask "who uses this code?":
+  - only homes, the simulator or the PDF: `js/homes/`;
+  - only companies: `js/companies/`;
+  - both: `js/core/`. Code moves to `core/` when both really use it, not "just in case".
+- **`js/core/` stays neutral.** Statuses, sub-scores and card figures go in `homes.js` or `companies.js`, not in `core/`. Core may call them only when it draws the screen, never while the files are loading, because core loads first.
+- **`js/main.js`** only holds the taps on the main screen and the app start.
+- **One topic per file.** If a file starts to cover two topics, propose a split to Antoine first.
+- **Clear names.** Files: small letters and hyphens (`home-detail.js`). Functions: say what they do or give (`homeSubtitle`, `openSheet`). Lists that belong to one section start with its name (`COMPANY_STATUSES`). No new one-letter names, except the ones explained at the top of the files.
+- **Comments explain why**, not only what. Example: "noon avoids landing on the wrong day because of time zones".
+- **Tests sit next to what they test**, with the same name: `simulator-math.js` and `simulator-math.test.mjs`. Checks about the whole app go in `index.test.mjs`. `node --test` finds them all by itself.
+- **New calculation or bug fixed: add a check** with example figures (invented ones, the repo is public).
+- **New, moved or deleted file:** update `index.html`, the table above and, if a folder changes, the project map in `README.md`.
+- **Move or change, not both.** Moving code and changing what it does go in separate commits, so mistakes are easy to find.
 
 ## The three tabs
 
@@ -98,8 +118,8 @@ Listing tabs are **To review · Shortlist · Archive · All**.
 
 1. `git pull` first. **Only one session should work on the app at a time**: a parallel session once added a duplicate row.
 2. Make the change.
-3. Run the checks: `node tests/simulator.test.mjs` (27 checks: 26 on example figures, e.g. €600k on Biddit = €56,000 of fees). They also run on GitHub on every push ("Simulator checks").
-4. If you add a feature with numbers, add a check for it in `tests/simulator.test.mjs`.
+3. Run the checks: `node --test` (example figures, e.g. €600k on Biddit = €56,000 of fees, and checks on the whole app) and `npx prettier@3 --check .`. They also run on GitHub on every push ("App checks").
+4. If you add a feature with numbers, add a check for it next to its code (see "Keep the structure").
 5. **Increase the version number** `?v=` on **all** the links in `index.html` (for example `?v=1` becomes `?v=2` everywhere). Otherwise an iPhone could mix old and new files. A check fails if the numbers differ, but it cannot see that you forgot to increase them.
 6. Commit with a clear message, then push to `main`.
 

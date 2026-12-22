@@ -6,6 +6,33 @@ Personal phone web app with three sections:
 - **Simulator:** estimate the costs, loans and returns of buying a home, with a one-page PDF.
 - **Companies:** track small companies for sale in Wallonia and Brussels.
 
-It is plain HTML, CSS and JavaScript, with no build step. The code is in `js/core/` (shared), `js/homes/` and `js/companies/`.
+It is plain HTML, CSS and JavaScript, with no build step: the files here are exactly what runs on the phone.
+
+## Project map
+
+| Where | What it does |
+|---|---|
+| `index.html` | The skeleton of the page. It loads all the other files. |
+| `style.css` | How the app looks: colours, sizes, layout |
+| `js/core/` | What homes and companies share: memory, PIN, saving, tabs, list of cards, sliding panel |
+| `js/homes/` | Only for homes: statuses, detail panel, simulator, PDF |
+| `js/companies/` | Only for companies: statuses, detail panel |
+| `js/main.js` | What happens when you tap, and how the app starts |
+| `*.test.mjs` | Automatic checks, next to the code they check |
+| `CLAUDE.md` | The rules to follow when changing the app |
+
+**Where to start reading:**
+
+1. `index.html`: the boxes of the page, and the list of files at the bottom.
+2. `js/companies/companies.js`: short and simple, a good first JavaScript file.
+3. `js/core/helpers.js`: the short names used everywhere are explained at the top.
+4. `js/core/listings.js`: `render()` draws the screen. It is the heart of the app.
+5. `js/main.js`: how a tap leads to a new screen.
+
+Leave the simulator for last: it is the longest part.
+
+**Run the checks** (needs [Node.js](https://nodejs.org)): `node --test`
+
+## Data
 
 This repository holds only the app code. The listings and notes live in a separate private repository and are loaded with a personal token, unlocked by a PIN on the phone.
