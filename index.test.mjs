@@ -4,7 +4,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 // Read a file of the project. Example: read("js/main.js")
 const read = (path) => readFileSync(new URL("./" + path, import.meta.url), "utf8");
@@ -46,3 +46,12 @@ for (const old of [
   "Our money after",
 ])
   test(`Old label "${old}" is gone`, () => assert.ok(!allCode.includes(old)));
+
+// Why: a wrong path gives no error on screen, only a blank icon on the iPhone home screen
+test("The manifest and all the icons exist", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+  const headLinks = [...html.matchAll(/<link rel="(?:apple-touch-icon|manifest)" href="([^"]+)"/g)];
+  const paths = [...headLinks.map((m) => m[1]), ...manifest.icons.map((i) => i.src)];
+  assert.equal(paths.length, 4);
+  for (const path of paths) assert.ok(existsSync(new URL("./" + path, import.meta.url)), path);
+});

@@ -14,6 +14,7 @@ It is plain HTML, CSS and JavaScript, with no build step: the files here are exa
 |---|---|
 | `index.html` | The skeleton of the page. It loads all the other files. |
 | `style.css` | How the app looks: colours, sizes, layout |
+| `icons/` | The app's icons for the iPhone home screen |
 | `js/core/` | What homes and companies share: memory, PIN, saving, tabs, list of cards, sliding panel |
 | `js/homes/` | Only for homes: statuses, detail panel, simulator, PDF |
 | `js/companies/` | Only for companies: statuses, detail panel |

@@ -11,6 +11,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   |---|---|
   | `index.html` | The page skeleton, and the links to all the other files |
   | `style.css` | Colours, sizes and layout |
+  | `icons/` | The app's icons for the iPhone home screen (named in `index.html` and `manifest.json`) |
   | **`js/core/`** | **Shared by homes and companies** |
   | `js/core/helpers.js` | The app's memory, tabs, scores, dates and small tools; the empty `MODES` that each section fills |
   | `js/core/storage.js` | PIN encryption, reading and saving on GitHub |
@@ -28,7 +29,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/companies/company-detail.js` | Company detail panel |
   | **`js/main.js`** | Button clicks and app start (always loaded last) |
   | **Tests** (not loaded by the app) | |
-  | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, old labels |
+  | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
