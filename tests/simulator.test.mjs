@@ -1,12 +1,12 @@
-// Automatic checks for the loan simulator in js/simulator-math.js.
+// Automatic checks for the loan simulator in js/homes/simulator-math.js.
 // Run with:  node tests/simulator.test.mjs
-// They load the simulator code straight from js/simulator-math.js, so they always test what the app runs.
+// They load the simulator code straight from js/homes/simulator-math.js, so they always test what the app runs.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html = read("index.html");
-// every script and stylesheet that index.html loads, e.g. "js/pdf.js?v=1"
+// every script and stylesheet that index.html loads, e.g. "js/homes/pdf.js?v=2"
 const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(
   (m) => m[1],
 );
@@ -22,7 +22,7 @@ const ctx = vm.createContext({
   $: () => null,
 });
 vm.runInContext(
-  read("js/simulator-math.js") +
+  read("js/homes/simulator-math.js") +
     "\n;globalThis.api={SIM0,simCalc,simFull,simProject,pmt,maxBid,bidditNotary};",
   ctx,
 );
@@ -134,8 +134,8 @@ for (const old of [
 
 // --- all files carry the same version number, so the iPhone never mixes old and new files
 yes(
-  "All 9 file links in index.html have the same ?v= number",
-  links.length === 9 &&
+  "All 14 file links in index.html have the same ?v= number",
+  links.length === 14 &&
     new Set(links.map((l) => l.split("?v=")[1])).size === 1 &&
     /\?v=\d+$/.test(links[0]),
 );

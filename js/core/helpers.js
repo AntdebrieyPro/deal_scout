@@ -1,6 +1,7 @@
 /*
-  HELPERS: settings, shared memory and small tools.
+  HELPERS: shared memory and small tools, used by both homes and companies.
   This file loads first, because all the other files use what is defined here.
+  What is only for homes is in homes/homes.js, only for companies in companies/companies.js.
 
   Short names you will see everywhere in the app:
     $("id")  the element of the page with that id
@@ -16,15 +17,6 @@
     a ?? b      means "a, or b if a is empty"
 */
 
-// Statuses of a company, each with its colour (the colours are defined in style.css)
-const STATUSES = [
-  ["New", "var(--blue)"],
-  ["Shortlisted", "var(--green)"],
-  ["Contacted", "var(--purple)"],
-  ["Passed", "var(--gray)"],
-  ["Sold / gone", "var(--red)"],
-];
-
 // The four tabs above the list: [short name used in the code, text on screen]
 const TABS = [
   ["todo", "To review"],
@@ -36,49 +28,16 @@ const TABS = [
 // Listings with one of these statuses go to the Archive tab
 const CLOSED = ["Passed", "Sold / gone", "Unverified"];
 
-// The four sub-scores of a company: [name in the data file, text on screen]
-const SUB = [
-  ["fit", "Fit (industry/OEM)"],
-  ["affordability", "Affordability"],
-  ["financial_health", "Financial health"],
-  ["upside", "Upside (automation/AI)"],
-];
-
 // Values already filled in on the setup screen: where your private data is stored
 const DEFAULT = { owner: "AntdebrieyPro", repo: "deal_scout_data" };
 
-// Settings of each section.
+// Settings of each section. It starts empty, and is filled when these files load:
+//   homes/homes.js          adds MODES.home and MODES.sim (the Simulator)
+//   companies/companies.js  adds MODES.biz
+// Each section has:
 // statuses: possible statuses. short: statuses shown in the Shortlist tab.
 // subs: sub-scores. label: text under the title. noun: [singular, plural].
-const MODES = {
-  biz: {
-    statuses: STATUSES,
-    short: ["Shortlisted", "Contacted"],
-    subs: SUB,
-    label: "Wallonia & Brussels",
-    noun: ["opportunity", "opportunities"],
-  },
-  home: {
-    statuses: [
-      ["New", "var(--blue)"],
-      ["Shortlisted", "var(--green)"],
-      ["Visit planned", "var(--purple)"],
-      ["Offer made", "var(--accent)"],
-      ["Passed", "var(--gray)"],
-      ["Sold / gone", "var(--red)"],
-    ],
-    short: ["Shortlisted", "Visit planned", "Offer made"],
-    subs: [
-      ["location", "Location"],
-      ["value", "Price / value"],
-      ["potential", "Income & potential"],
-      ["condition", "Condition"],
-    ],
-    label: "Brussels homes",
-    noun: ["property", "properties"],
-  },
-  sim: { statuses: [], short: [], subs: [], label: "Loan simulator", noun: ["", ""] },
-};
+const MODES = {};
 
 // The app's memory while it is open. "let" means the value can change.
 let opps = []; // companies
@@ -163,14 +122,6 @@ const score = (o) => {
 const col = (s) =>
   s == null ? "var(--gray)" : s >= 4 ? "var(--green)" : s >= 3 ? "var(--amber)" : "var(--red)";
 
-// Write an amount given in thousands. Example: 850 -> "€850k", 1200 -> "€1.2M"
-const k = (v) =>
-  v == null
-    ? null
-    : v >= 1000
-      ? "€" + (v / 1000).toFixed(v % 1000 ? 1 : 0).replace(/\.0$/, "") + "M"
-      : "€" + v + "k";
-
 // Your review of a listing, or an empty one if you have not touched it yet
 const rv = (id) => reviews[id] || {};
 
@@ -209,43 +160,14 @@ const site = (o) => {
 const statusOf = (o) =>
   rv(o.id).status || (o.gone ? "Sold / gone" : o.unverified ? "Unverified" : "New");
 
-// Colour of a status
+// Colour of a status, found in the lists of companies and homes
 const stColor = (s) =>
   s === "Unverified"
     ? "var(--amber)"
-    : ([...STATUSES, ...MODES.home.statuses].find((x) => x[0] === s) || [0, "var(--gray)"])[1];
-
-// Write an amount given in euros, shortened. Example: 480000 -> "€480k"
-const eur = (v) =>
-  v == null
-    ? null
-    : "€" +
-      (v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : Math.round(v / 1000) + "k");
-
-// Price per m² of a home, or null if the price or the area is missing
-const ppm = (o) =>
-  o.price && o.living_m2
-    ? "€" + Math.round(o.price / o.living_m2).toLocaleString("en-GB") + "/m²"
-    : null;
-
-// Short date. Example: "2026-03-05" -> "5 Mar".
-// "T12:00" (noon) avoids landing on the wrong day because of time zones.
-const dm = (d) =>
-  d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
-
-// How a home is sold: auction dates, notary sale, or null if unknown
-const sale = (o) =>
-  o.sale_type === "Online auction"
-    ? o.auction_start && o.auction_start > new Date().toISOString().slice(0, 10)
-      ? `Auction ${dm(o.auction_start)}–${dm(o.auction_end)}`
-      : `Auction ends ${dm(o.auction_end)}`
-    : o.sale_type
-      ? "Notary sale"
-      : null;
-
-// Yearly rent divided by the price, as a %. Shown on the home listings.
-const yld = (o) =>
-  o.price && o.rent_month ? (((o.rent_month * 12) / o.price) * 100).toFixed(1) + "%" : null;
+    : ([...MODES.biz.statuses, ...MODES.home.statuses].find((x) => x[0] === s) || [
+        0,
+        "var(--gray)",
+      ])[1];
 
 // Days since the scout added a listing, or null if the date is unknown
 const ageDays = (o) => {

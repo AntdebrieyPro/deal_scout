@@ -4,7 +4,7 @@
   First time:  showSetup (paste the token) -> choosePin (type the PIN twice) -> loadData
   After that:  showLock (type the PIN) -> tryUnlock -> loadData
 
-  Uses seal, unseal and loadData from storage.js, and openSheet from listings.js.
+  Uses seal, unseal and loadData from core/storage.js, and openSheet from core/panel.js.
 */
 
 let entry = ""; // the digits typed so far

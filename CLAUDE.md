@@ -11,14 +11,22 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   |---|---|
   | `index.html` | The page skeleton, and the links to all the other files |
   | `style.css` | Colours, sizes and layout |
-  | `js/helpers.js` | Settings, statuses, the app's memory and small tools (formatting € and dates) |
-  | `js/storage.js` | PIN encryption, reading and saving on GitHub |
-  | `js/lock.js` | PIN screen, first-time setup and the Settings panel |
-  | `js/listings.js` | Cards, tabs and detail panels |
-  | `js/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
-  | `js/simulator-page.js` | The Simulator tab |
-  | `js/pdf.js` | The one-page PDF |
-  | `js/main.js` | Button clicks and app start (always loaded last) |
+  | **`js/core/`** | **Shared by homes and companies** |
+  | `js/core/helpers.js` | The app's memory, tabs, scores, dates and small tools; the empty `MODES` that each section fills |
+  | `js/core/storage.js` | PIN encryption, reading and saving on GitHub |
+  | `js/core/panel.js` | The sliding panel: open, close, swipe |
+  | `js/core/lock.js` | PIN screen, first-time setup and the Settings panel |
+  | `js/core/listings.js` | Tabs, counters and the list of cards |
+  | **`js/homes/`** | **Only for homes** |
+  | `js/homes/homes.js` | Home statuses, sub-scores, figures on the card, price per m², yield, sale dates |
+  | `js/homes/home-detail.js` | Home detail panel |
+  | `js/homes/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
+  | `js/homes/simulator-page.js` | The Simulator tab |
+  | `js/homes/pdf.js` | The one-page PDF |
+  | **`js/companies/`** | **Only for companies** |
+  | `js/companies/companies.js` | Company statuses, sub-scores and figures on the card |
+  | `js/companies/company-detail.js` | Company detail panel |
+  | **`js/main.js`** | Button clicks and app start (always loaded last) |
 
   The files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -34,7 +42,7 @@ Antoine reads this code in VS Code to learn. Every change must keep it readable:
 - **Every file and every function starts with a short comment** in simple English: what it does, what goes in, what comes out. Calculations explain **why**, with an example in figures.
 - **Clear names for new code.** Existing short names are explained at the top of each file.
 - **Update the comments when the code changes.** A wrong comment is worse than no comment.
-- **Put code in the file where it belongs.** If a new file is needed, add it to `index.html` and to the table above.
+- **Put code in the file where it belongs:** only for homes in `js/homes/`, only for companies in `js/companies/`, used by both in `js/core/`. If a new file is needed, add it to `index.html`, to the table above, and update the number of file links in `tests/simulator.test.mjs`.
 - **Never rename the simulator inputs in `SIM0`** (`fam`, `famY`, …) or the field names of the data files: Antoine's saved data uses the same names.
 - **This repo is public:** no personal information in comments.
 

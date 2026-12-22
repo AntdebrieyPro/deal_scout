@@ -7,7 +7,7 @@
     reviews.json        your statuses, notes and simulator inputs, written by this app
 
   "async" and "await" mean: this takes time (internet, encryption), wait for the answer.
-  Uses helpers.js. After loading, it calls render() in listings.js.
+  Uses core/helpers.js. After loading, it calls render() in core/listings.js.
 */
 
 // ---------- PIN encryption: everything happens on the phone ----------
