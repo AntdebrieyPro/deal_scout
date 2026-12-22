@@ -31,7 +31,7 @@ function detailHome(id) {
      <div class="ring" style="background:conic-gradient(${col(s)} ${((s || 0) / 5) * 360}deg,#e6dfd1 0)"><b>${s ?? "–"}</b></div>
      <div><h2>${esc(o.title)}</h2><div class="meta">${esc(o.address || "Address on request")} · ${esc(o.area || o.commune)}</div></div></div>
    <div class="grid">${figs.map((f) => `<div class="fig"><span>${f[0]}</span><b>${f[1] ?? "–"}</b></div>`).join("")}</div>
-   <button class="btn acc" id="simb" style="margin:0 0 12px">Financial simulator · how high can I bid?</button>
+   <button class="btn acc" id="simb" style="margin:0 0 12px">Financial simulator</button>
    ${o.why ? `<div class="note g">${esc(o.why)}</div>` : ""}${o.watch_out ? `<div class="note w"><b>Watch out:</b> ${esc(o.watch_out)}</div>` : ""}
    <div class="sec">Score breakdown</div>
    ${M()

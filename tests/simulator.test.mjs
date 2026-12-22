@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html = read("index.html");
-// every script and stylesheet that index.html loads, e.g. "js/homes/pdf.js?v=2"
+// every script and stylesheet that index.html loads, e.g. "js/homes/pdf.js?v=3"
 const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(
   (m) => m[1],
 );
