@@ -62,9 +62,23 @@ Every change follows these rules:
 - **Clear names.** Files: small letters and hyphens (`home-detail.js`). Functions: say what they do or give (`homeSubtitle`, `openSheet`). Lists that belong to one section start with its name (`COMPANY_STATUSES`). No new one-letter names, except the ones explained at the top of the files.
 - **Comments explain why**, not only what. Example: "noon avoids landing on the wrong day because of time zones".
 - **Tests sit next to what they test**, with the same name: `simulator-math.js` and `simulator-math.test.mjs`. Checks about the whole app go in `index.test.mjs`. `node --test` finds them all by itself.
-- **New calculation or bug fixed: add a check** with example figures (invented ones, the repo is public).
+- **Test first, then the code.** For a new calculation, a new behaviour or a bug:
+  1. write the check from the expected result (Antoine's rule, or a figure worked out by hand), with invented example figures because the repo is public;
+  2. run it and **see it fail** for the right reason;
+  3. write the code until it passes.
+
+  Why: a test written afterwards tends to copy what the code does, mistakes included. Never change the expected result just to make a check pass: if it looks wrong, ask Antoine. When code is only moved, the existing checks must pass before and after.
 - **New, moved or deleted file:** update `index.html`, the table above and, if a folder changes, the project map in `README.md`.
 - **Move or change, not both.** Moving code and changing what it does go in separate commits, so mistakes are easy to find.
+
+## Look at the screen
+
+For every visible change, passing tests are not enough: look at the result.
+
+- **Before coding,** write down what should be visible (for example "the button fits on one line").
+- **Take screenshots before and after** in Chrome at iPhone size (390 x 844), open them and compare them with that list. Check the screens that changed, and the PDF if it changed.
+- **Use invented listings and a simulated GitHub.** Never ask for Antoine's PIN or token, and never show his real data in a screenshot. Claude in Chrome runs in his own browser: use it only if he asks.
+- **Say what was not seen.** Chrome is not Safari on an iPhone: Antoine checks swipes, the home-screen app and sharing on his phone.
 
 ## The three tabs
 
@@ -117,11 +131,10 @@ Listing tabs are **To review · Shortlist · Archive · All**.
 ## Before every change
 
 1. `git pull` first. **Only one session should work on the app at a time**: a parallel session once added a duplicate row.
-2. Make the change.
+2. Write the check first and see it fail, then make the change (see "Keep the structure"). For a visible change, also follow "Look at the screen".
 3. Run the checks: `node --test` (example figures, e.g. €600k on Biddit = €56,000 of fees, and checks on the whole app) and `npx prettier@3 --check .`. They also run on GitHub on every push ("App checks").
-4. If you add a feature with numbers, add a check for it next to its code (see "Keep the structure").
-5. **Increase the version number** `?v=` on **all** the links in `index.html` (for example `?v=1` becomes `?v=2` everywhere). Otherwise an iPhone could mix old and new files. A check fails if the numbers differ, but it cannot see that you forgot to increase them.
-6. Commit with a clear message, then push to `main`.
+4. **Increase the version number** `?v=` on **all** the links in `index.html` (for example `?v=1` becomes `?v=2` everywhere). Otherwise an iPhone could mix old and new files. A check fails if the numbers differ, but it cannot see that you forgot to increase them.
+5. Commit with a clear message, then push to `main`.
 
 ## How to work with Antoine
 
