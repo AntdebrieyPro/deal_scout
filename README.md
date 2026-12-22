@@ -21,6 +21,12 @@ It is plain HTML, CSS and JavaScript, with no build step: the files here are exa
 | `js/main.js` | What happens when you tap, and how the app starts |
 | `*.test.mjs` | Automatic checks, next to the code they check |
 | `CLAUDE.md` | The rules to follow when changing the app |
+| `manifest.json` | The app's name and icons when it is installed on the iPhone |
+| `.prettierrc` | The layout rule for the code: lines of about 100 characters at most |
+| `.prettierignore` | The files that Prettier (the tool that tidies the layout) must leave alone |
+| `.github/` | Runs the checks on GitHub after every push |
+
+**Why some files stay in the main folder:** GitHub, Claude and Prettier look for `index.html`, `README.md`, `CLAUDE.md`, `.github/` and the `.prettier…` files exactly there. Moving them would break the app or the checks. Names that start with a dot are settings files: you rarely need to open them.
 
 **Where to start reading:**
 
