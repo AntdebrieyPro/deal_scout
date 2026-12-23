@@ -218,8 +218,8 @@ function drawGoneMap(t, report, y, width, height) {
   card(P.left, y, width, height);
   title(3, "Where they were", P.left + 14, y + 20);
 
-  // 96 = the room for the title above the map and the legend under it
-  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 96 };
+  // 110 = the room for the title above the map and the legend under it
+  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 110 };
   const homes = report.gone
     .map((r, i) => ({ ...r, number: i + 1 }))
     .filter((r) => r.lat != null && r.lng != null);
@@ -243,21 +243,19 @@ function drawGoneMap(t, report, y, width, height) {
   for (const [name, lat, lng] of COMMUNE_LABELS)
     text(name, toX(lng), toY(lat), { size: 6.5, color: C.border, bold: true, align: "center" });
 
-  // The landmarks. A square such as Place Flagey would be only 4 points wide: too small to see.
-  // So each one is drawn at least 13 points long. The Cinquantenaire is larger: real size.
+  // The landmarks. A square such as Place Brugmann would be only 4 points wide: too small to see.
+  // So each one is drawn at least 13 points long. The large ones keep their real size.
   const middles = [];
-  for (const [, color, outline] of LANDMARKS) {
-    const points = toPoints(outline);
-    const xs = points.map((p) => p[0]);
-    const ys = points.map((p) => p[1]);
-    const width = Math.max(...xs) - Math.min(...xs);
-    const height = Math.max(...ys) - Math.min(...ys);
-    const middle = { x: Math.min(...xs) + width / 2, y: Math.min(...ys) + height / 2 };
-    const size = Math.max(13, width, height);
-    drawLandmark(t, outline, color, middle.x, middle.y, size);
+  for (const [, color, outlines] of LANDMARKS) {
+    const whole = middleAndSize(toPoints(outlines.flat()));
+    const size = Math.max(13, whole.width, whole.height);
+    drawLandmark(t, outlines, color, whole.x, whole.y, size);
 
-    // Homes may stand on the large park, but not on the small landmarks: they would hide them
-    if (size === 13) middles.push(middle);
+    // Homes may stand on a wide landmark (the park, the ULB), but not on a small or narrow one:
+    // they would hide it. Each of the two ponds is protected separately.
+    if (Math.min(whole.width, whole.height) >= 13) continue;
+    for (const points of shapeAround(outlines, whole.x, whole.y, size))
+      middles.push(middleAndSize(points));
   }
 
   // The homes. Those too close to something else move slightly apart.
@@ -296,13 +294,22 @@ function drawOutline(doc, points, style) {
   doc.lines(steps, points[0][0], points[0][1], [1, 1], style, true);
 }
 
+// The middle (x, y), the width and the height of a shape. In: its points [x, y].
+function middleAndSize(points) {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+  return { x: Math.min(...xs) + width / 2, y: Math.min(...ys) + height / 2, width, height };
+}
+
 // The shape of a landmark in its colour. x and y are its middle, size its longest side.
-function drawLandmark(t, outline, color, x, y, size) {
+function drawLandmark(t, outlines, color, x, y, size) {
   const { doc } = t;
   doc.setLineWidth(0.4);
   doc.setFillColor(...color);
   doc.setDrawColor(...color);
-  drawOutline(doc, shapeAround(outline, x, y, size), "FD");
+  for (const points of shapeAround(outlines, x, y, size)) drawOutline(doc, points, "FD");
 }
 
 // The legend under the map, in 3 columns. missing = how many homes could not be placed.
@@ -314,9 +321,9 @@ function drawGoneLegend(t, box, missing) {
     ["Passed / gone", (x, y) => drawDot(t, x, y, 4, C.gray, false)],
     ["Shortlisted / gone", (x, y) => drawDot(t, x, y, 4, C.accent, false)],
     ["Approximate place", (x, y) => drawDot(t, x, y, 3.6, C.gray, true)],
-    ...LANDMARKS.map(([name, color, outline]) => [
+    ...LANDMARKS.map(([name, color, outlines]) => [
       name,
-      (x, y) => drawLandmark(t, outline, color, x, y, 9),
+      (x, y) => drawLandmark(t, outlines, color, x, y, 9),
     ]),
   ];
   entries.forEach(([name, drawSymbol], i) => {
@@ -454,8 +461,8 @@ async function gonePDF(win) {
 
   doc.addPage();
   t.page(2);
-  drawGoneMap(t, report, 30, 300, 328);
-  drawGoneShortlist(t, report, 346, 30, 328);
-  drawGoneList(t, report, 368);
+  drawGoneMap(t, report, 30, 300, 342);
+  drawGoneShortlist(t, report, 346, 30, 342);
+  drawGoneList(t, report, 382);
   showPDF(doc, "Gone homes " + todayText() + ".pdf", win);
 }

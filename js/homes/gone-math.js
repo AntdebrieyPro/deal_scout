@@ -176,7 +176,7 @@ const LNG_RATIO = 0.632;
 // long one degree is on the map (perLat, perLng).
 function mapFrame(points, width, height) {
   // The usual part, from south to north. West and east follow from the shape of the map.
-  const south = 50.811;
+  const south = 50.807;
   const north = 50.859;
   const middleLng = 4.373;
   const halfLng = (((north - south) / height) * width) / LNG_RATIO / 2;
@@ -194,11 +194,11 @@ function mapFrame(points, width, height) {
 }
 
 // The shape of a landmark at a chosen size, for example in the legend.
-// In: its outline ([longitude, latitude] points), where its middle goes (x, y), and the size of
-// its longest side. Out: the points [x, y] to draw.
-function shapeAround(outline, x, y, size) {
-  const xs = outline.map(([lng]) => lng * LNG_RATIO);
-  const ys = outline.map(([, lat]) => lat);
+// In: its outlines (lists of [longitude, latitude] points), where its middle goes (x, y), and the
+// size of its longest side. Out: the same outlines, as points [x, y] to draw.
+function shapeAround(outlines, x, y, size) {
+  const xs = outlines.flat().map(([lng]) => lng * LNG_RATIO);
+  const ys = outlines.flat().map(([, lat]) => lat);
   const width = Math.max(...xs) - Math.min(...xs);
   const height = Math.max(...ys) - Math.min(...ys);
   const scale = size / Math.max(width, height);
@@ -206,7 +206,11 @@ function shapeAround(outline, x, y, size) {
   const middleY = Math.min(...ys) + height / 2;
 
   // On paper y goes down, but latitude goes up: this is why the second part is reversed
-  return outline.map((_, i) => [x + (xs[i] - middleX) * scale, y - (ys[i] - middleY) * scale]);
+  const place = ([lng, lat]) => [
+    x + (lng * LNG_RATIO - middleX) * scale,
+    y - (lat - middleY) * scale,
+  ];
+  return outlines.map((outline) => outline.map(place));
 }
 
 // Move the dots that cover each other slightly apart, so that every number can be read.

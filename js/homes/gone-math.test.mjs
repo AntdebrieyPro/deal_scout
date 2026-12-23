@@ -242,7 +242,7 @@ test("The shape of a landmark: right size, right place, not stretched", () => {
     [4.01, 50.01264],
     [4, 50.01264],
   ];
-  const points = run("shapeAround(outline, 100, 200, 12)", []);
+  const [points] = run("shapeAround([outline], 100, 200, 12)", []);
   const round = points.map((p) => p.map((v) => Math.round(v * 100) / 100));
 
   // 12 high, 6 wide, with its middle at 100, 200. North is at the top: a smaller y.
@@ -252,6 +252,23 @@ test("The shape of a landmark: right size, right place, not stretched", () => {
     [103, 194],
     [97, 194],
   ]);
+
+  // Two outlines, such as the two ponds, keep their place next to each other
+  ctx.ponds = [
+    [
+      [4, 50],
+      [4.01, 50],
+    ],
+    [
+      [4.02, 50],
+      [4.03, 50],
+    ],
+  ];
+  const [left, right] = run("shapeAround(ponds, 100, 200, 30)", []);
+  assert.deepEqual(
+    [...left, ...right].map(([x]) => Math.round(x)),
+    [85, 95, 105, 115],
+  );
 });
 
 test("The landmarks Antoine asked for are there, each with its own colour", () => {
@@ -260,13 +277,24 @@ test("The landmarks Antoine asked for are there, each with its own colour", () =
     "Cinquantenaire",
     "Grand-Place",
     "Palais de Justice",
-    "Place Flagey",
+    "Place Brugmann",
+    "Place Saint-Boniface",
     "Place Saint-Pierre",
     "Place Stéphanie",
     "Place du Châtelain",
     "Square Ambiorix",
     "Square Plasky",
+    "ULB",
+    "Étangs d'Ixelles",
   ]);
+
+  // The usual frame of the map shows all of them completely
+  const frame = run("mapFrame([], 280, 232)", []);
+  for (const [name, , outlines] of landmarks)
+    for (const [lng, lat] of outlines.flat()) {
+      assert.ok(Math.abs(lng - frame.lng) * frame.perLng < 140, name);
+      assert.ok(Math.abs(lat - frame.lat) * frame.perLat < 116, name);
+    }
   const colors = new Set(landmarks.map(([, color]) => color.join()));
   assert.equal(colors.size, landmarks.length);
 });
