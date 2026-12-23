@@ -26,7 +26,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/simulator-page.js` | The Simulator tab |
   | `js/homes/pdf.js` | The one-page PDF |
   | `js/homes/pdf-pages.js` | Shows the pages of a PDF inside the home-screen app |
-  | `js/homes/brussels-map.js` | Commune borders for the map in the gone homes report |
+  | `js/homes/brussels-map.js` | Commune borders and landmarks for the map in the gone homes report |
   | `js/homes/gone-math.js` | The figures of the gone homes report |
   | `js/homes/gone-pdf.js` | The gone homes report (PDF) |
   | **`js/companies/`** | **Only for companies** |
@@ -146,6 +146,8 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 - **Assumption, written on every page:** the last asking price is the sale price. For an auction: the last bid seen.
 - **Gone** = marked gone by the scout (sold, under option, removed), marked "Sold / gone" by Antoine, or a Biddit auction whose bidding period is finished. The Gone tab uses the same rule, so both show the same homes.
 - **Two groups:** Shortlisted / gone (Shortlisted, Visit planned, Offer made) and Passed / gone (all the others, also without a decision).
+- **List of gone homes:** grouped by commune from A to Z, the most expensive first. The numbers on the map follow this order.
+- **Landmarks on the map:** Cinquantenaire, Place Flagey, Place du Châtelain, Palais de Justice (shapes from OpenStreetMap, named on the map).
 - **Fewer than 5 homes** = pale or gray: too few to conclude.
 - **Left out on purpose:** rental yield (too few rents), negotiation margin (always 0% with the assumption).
 - **Data written by the scout for this report:** `gone_on`, `gone_reason`, `lat`, `lng`. A missing value is shown as a dash, never guessed.

@@ -2,6 +2,7 @@
   BRUSSELS MAP: the borders of the communes around your search area, for the map in the PDF.
   Only data, no calculation. The borders are simplified: good for a small map, not for a plot of land.
   Source: Belgian municipalities (georef-belgium-municipality), public.opendatasoft.com.
+  Source of the landmarks: © OpenStreetMap contributors, openstreetmap.org/copyright.
 
   Each commune is one or more outlines. An outline is a list of points: [longitude, latitude].
 */
@@ -32,4 +33,13 @@ const COMMUNE_LABELS = [
   ["ETTERBEEK", 50.8325, 4.3885],
   ["IXELLES", 50.8215, 4.3765],
   ["SAINT-GILLES", 50.8255, 4.3462],
+];
+
+// Well-known places, to find your way on the map. outline = a list of points, as above.
+// prettier-ignore
+const LANDMARKS = [
+  { name: "Cinquantenaire", isPark: true, outline: [[4.3854,50.8402],[4.3857,50.8397],[4.3929,50.8382],[4.3937,50.8384],[4.397,50.8393],[4.3973,50.8399],[4.3954,50.8421],[4.395,50.8424],[4.3878,50.8439],[4.3871,50.8436],[4.3864,50.8422],[4.3868,50.8421],[4.3865,50.8415],[4.3861,50.8416]] },
+  { name: "Place Flagey", isPark: false, outline: [[4.3716,50.8278],[4.372,50.8274],[4.3723,50.8272],[4.373,50.8275],[4.3735,50.8276],[4.3734,50.8277],[4.3728,50.8281],[4.3723,50.8285]] },
+  { name: "Place du Châtelain", isPark: false, outline: [[4.3596,50.8242],[4.3599,50.8241],[4.3607,50.8247],[4.3611,50.8251],[4.3607,50.8252]] },
+  { name: "Palais de Justice", isPark: false, outline: [[4.3501,50.8365],[4.3503,50.8364],[4.3502,50.8363],[4.3512,50.8357],[4.3516,50.8357],[4.3532,50.8368],[4.3529,50.837],[4.3526,50.8368],[4.3517,50.8373],[4.352,50.8375],[4.3517,50.8377],[4.351,50.8372],[4.3509,50.8373]] },
 ];

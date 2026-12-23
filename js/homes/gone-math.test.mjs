@@ -126,3 +126,68 @@ test("Price per m² by commune: the largest group first, homes without m² left 
     { name: "Etterbeek", count: 1, perM2: 2000 },
   ]);
 });
+
+test("The gone homes are listed by commune (A to Z), the most expensive first", () => {
+  const list = [
+    home("small", { gone: true, price: 400000 }),
+    home("noPrice", { gone: true }),
+    home("uccle", { gone: true, price: 900000, commune: "Uccle 1180" }),
+    home("big", { gone: true, price: 800000, commune: "1050 Ixelles" }),
+    home("etterbeek", { gone: true, price: 300000, commune: "Etterbeek 1040" }),
+  ];
+  const ids = run(`goneReport(${today}).gone.map((r) => r.id)`, list);
+
+  // A home without a price goes last in its commune, because we cannot rank it
+  assert.deepEqual(ids, ["etterbeek", "big", "small", "noPrice", "uccle"]);
+});
+
+test("The list is cut into pages, and each commune has its title line", () => {
+  const rows = [
+    { id: "a", commune: "Etterbeek" },
+    { id: "b", commune: "Ixelles" },
+    { id: "c", commune: "Ixelles" },
+    { id: "d", commune: "Ixelles" },
+  ];
+  ctx.rows = rows;
+
+  // Write a page as short texts. Example: "Ixelles 3" = the title line, "2b" = home number 2
+  const pages = (first, others) =>
+    run(`goneListPages(rows, ${first}, ${others})`, []).map((page) =>
+      page.map((l) =>
+        l.row ? l.number + l.row.id : `${l.commune} ${l.count}${l.continued ? " again" : ""}`,
+      ),
+    );
+
+  // Enough room: one page
+  assert.deepEqual(pages(10, 10), [["Etterbeek 1", "1a", "Ixelles 3", "2b", "3c", "4d"]]);
+
+  // Room for 4 lines, then 10: the title is written again on the next page
+  assert.deepEqual(pages(4, 10), [
+    ["Etterbeek 1", "1a", "Ixelles 3", "2b"],
+    ["Ixelles 3 again", "3c", "4d"],
+  ]);
+
+  // Room for 3 lines: a title is never left alone at the bottom of a page
+  assert.deepEqual(pages(3, 10), [
+    ["Etterbeek 1", "1a"],
+    ["Ixelles 3", "2b", "3c", "4d"],
+  ]);
+  assert.deepEqual(run("goneListPages([], 5, 5)", []), []);
+});
+
+test("A name on the map goes where it covers the fewest other things", () => {
+  // Three possible places, from left to right. Two things are in the way of the first one,
+  // one of the second, none of the third.
+  const spots = [0, 100, 200].map((x) => ({ x, y: 0, width: 50, height: 10 }));
+  const inTheWay = [
+    { x: 10, y: 5, width: 10, height: 10 },
+    { x: 40, y: 5, width: 10, height: 10 },
+    { x: 120, y: 5, width: 10, height: 10 },
+  ];
+  ctx.spots = spots;
+  ctx.inTheWay = inTheWay;
+  assert.equal(run("freestSpot(spots, inTheWay).x", []), 200);
+
+  // When all are equal, the first one wins: it is the preferred place
+  assert.equal(run("freestSpot(spots, []).x", []), 0);
+});

@@ -109,14 +109,58 @@ function compareWithGone(r, gone) {
   return { ...r, goneCount: near.length, gonePerM2, gap };
 }
 
+// The order of the list of gone homes: by commune from A to Z, then the most expensive first.
+// A home without a price goes last in its commune. Used by sort(): a and b are two rows.
+function byCommuneThenPrice(a, b) {
+  return a.commune.localeCompare(b.commune) || (b.price ?? 0) - (a.price ?? 0);
+}
+
+// Cut the list of gone homes into pages, with a title line above each commune.
+// In: the sorted rows, and how many lines fit on the first page and on the other pages.
+// Out: a list of pages. Each page is a list of lines, and a line is one of these:
+//   { commune: "Ixelles", count: 12, continued: false }   the title of a commune
+//   { row, number: 5 }                                    a home, with its number on the map
+function goneListPages(rows, firstRoom, otherRoom) {
+  const pages = [];
+  let page = [];
+  const titleOf = (commune, continued) => {
+    const count = rows.filter((r) => r.commune === commune).length;
+    return { commune, count, continued };
+  };
+  rows.forEach((row, i) => {
+    const isNewCommune = i === 0 || rows[i - 1].commune !== row.commune;
+
+    // A new commune needs 2 lines: a title alone at the bottom of a page would be useless
+    const needed = isNewCommune ? 2 : 1;
+    const room = pages.length ? otherRoom : firstRoom;
+    const isFull = page.length > 0 && page.length + needed > room;
+    if (isFull) {
+      pages.push(page);
+      page = [];
+    }
+    if (isNewCommune || isFull) page.push(titleOf(row.commune, !isNewCommune));
+    page.push({ row, number: i + 1 });
+  });
+  if (page.length) pages.push(page);
+  return pages;
+}
+
+// Choose where to write a name on the map: the place that covers the fewest other things.
+// In: the possible places (the preferred one first) and the things in the way.
+// All are rectangles: { x, y, width, height }, where x and y are the top left corner.
+function freestSpot(spots, inTheWay) {
+  const touches = (a, b) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const covered = spots.map((spot) => inTheWay.filter((thing) => touches(spot, thing)).length);
+  return spots[covered.indexOf(Math.min(...covered))];
+}
+
 // Everything the report needs. today is given, so that the checks can choose the date.
 function goneReport(today = todayText()) {
   const rows = props.map((o) => goneRow(o, today));
 
-  // The most recent first. Homes without a date go last.
-  const gone = rows
-    .filter((r) => r.gone)
-    .sort((a, b) => (b.goneOn || "").localeCompare(a.goneOn || ""));
+  // The order of the list. The numbers on the map follow it too.
+  const gone = rows.filter((r) => r.gone).sort(byCommuneThenPrice);
 
   // "Unverified" homes are left out: we do not know if they are really for sale
   const unverified = props.filter((o) => statusOf(o) === "Unverified").map((o) => o.id);

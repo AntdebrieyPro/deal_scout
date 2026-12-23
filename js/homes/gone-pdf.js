@@ -26,6 +26,8 @@ const GONE_COLORS = {
   green: [47, 125, 91],
   red: [181, 71, 58],
   land: [250, 247, 240],
+  park: [213, 229, 208],
+  parkName: [70, 120, 80],
   border: [190, 182, 168],
   white: [255, 255, 255],
 };
@@ -34,8 +36,7 @@ const GONE_COLORS = {
 const GONE_COLUMNS = [
   ["#", 48],
   ["Address", 62],
-  ["Commune", 152],
-  ["Type", 210],
+  ["Type", 198],
   ["PEB", 243],
   ["Price", 306, "right"],
   ["m²", 331, "right"],
@@ -241,22 +242,31 @@ function drawGoneMap(t, report, y, width, height) {
   doc.setDrawColor(...C.border);
   doc.setLineWidth(0.8);
   doc.rect(box.x, box.y, box.width, box.height, "F");
-  for (const outline of Object.values(COMMUNE_BORDERS).flat()) {
+
+  // Draw an outline. style: "S" = only the line, "F" = filled with colour.
+  const drawOutline = (outline, style) => {
     // jsPDF wants a start point, then the step from each point to the next
     const points = outline.map(([lng, lat]) => [toX(lng), toY(lat)]);
     const steps = points.slice(1).map((p, i) => [p[0] - points[i][0], p[1] - points[i][1]]);
-    doc.lines(steps, points[0][0], points[0][1], [1, 1], "S", true);
+    doc.lines(steps, points[0][0], points[0][1], [1, 1], style, true);
+  };
+
+  // The landmarks, from the bottom up: parks and squares, then borders, then homes, then names
+  for (const { isPark, outline } of LANDMARKS) {
+    doc.setFillColor(...(isPark ? C.park : C.navy));
+    drawOutline(outline, "F");
   }
+  for (const outline of Object.values(COMMUNE_BORDERS).flat()) drawOutline(outline, "S");
   for (const [name, lat, lng] of COMMUNE_LABELS)
     text(name, toX(lng), toY(lat), { size: 6.5, color: C.border, bold: true, align: "center" });
 
-  // Drawn from last to first, so that the most recent homes stay on top
   const isShown = (r) =>
     r.lat != null &&
     r.lng != null &&
     r.lat > south &&
     r.lat < north &&
     Math.abs(toX(r.lng) - box.x - box.width / 2) < box.width / 2;
+  // Drawn from last to first, so that the lowest numbers stay on top
   for (let i = report.gone.length - 1; i >= 0; i--) {
     const r = report.gone[i];
     if (!isShown(r)) continue;
@@ -266,6 +276,17 @@ function drawGoneMap(t, report, y, width, height) {
     const options = { size: 6.5, color: C.white, bold: true, align: "center" };
     text(i + 1, toX(r.lng), toY(r.lat) + 2.3, options);
   }
+
+  // After the homes, so that the thin lines to the landmarks stay visible
+  drawLandmarkNames(t, box, toX, toY, report.gone.filter(isShown));
+
+  // The owners of the landmark shapes ask to be named
+  const source = "Landmarks: © OpenStreetMap contributors";
+  text(source, box.x + box.width - 3, box.y + box.height - 3, {
+    size: 4.5,
+    color: C.gray,
+    align: "right",
+  });
   doc.restoreGraphicsState();
 
   // The legend, and how many homes could not be placed
@@ -281,6 +302,75 @@ function drawGoneMap(t, report, y, width, height) {
   const missing = report.gone.filter((r) => !isShown(r)).length;
   const note = missing ? missing + " not on the map" : "Numbers = list below";
   text(note, P.left + width - 14, legendY, { size: 7, color: C.muted, align: "right" });
+}
+
+// Write the names of the landmarks, each on the side where the fewest homes would cover it.
+// In: the map box, toX and toY (from a longitude or latitude to a position), the homes shown.
+function drawLandmarkNames(t, box, toX, toY, homes) {
+  const { doc, C, text } = t;
+  const size = 6.5;
+
+  // Space between a landmark and its name: close if there is room, otherwise further away
+  const gaps = [3, 14, 26, 38, 50];
+
+  // What the names should not cover: the homes, and the names of the communes
+  const inTheWay = homes.map((r) => {
+    return { x: toX(r.lng) - 6.5, y: toY(r.lat) - 6.5, width: 13, height: 13 };
+  });
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(size);
+  for (const [name, lat, lng] of COMMUNE_LABELS) {
+    const width = doc.getTextWidth(name);
+    inTheWay.push({ x: toX(lng) - width / 2, y: toY(lat) - size, width, height: size });
+  }
+
+  for (const { name, isPark, outline } of LANDMARKS) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(size);
+    const width = doc.getTextWidth(name);
+    const xs = outline.map(([lng]) => toX(lng));
+    const ys = outline.map(([, lat]) => toY(lat));
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    const top = Math.min(...ys);
+    const bottom = Math.max(...ys);
+    const centreX = (left + right) / 2 - width / 2;
+    const centreY = (top + bottom) / 2 - size / 2;
+
+    // The possible places, the preferred one first. Inside is only possible for the park.
+    const spots = isPark ? [{ x: centreX, y: centreY }] : [];
+    for (const gap of gaps) {
+      const toRight = right + gap;
+      const toLeft = left - gap - width;
+      const above = top - gap - size;
+      const below = bottom + gap;
+      spots.push({ x: toRight, y: centreY }, { x: toLeft, y: centreY });
+      spots.push({ x: centreX, y: above }, { x: centreX, y: below });
+      spots.push({ x: toRight, y: above }, { x: toRight, y: below });
+      spots.push({ x: toLeft, y: above }, { x: toLeft, y: below });
+    }
+    const inside = spots
+      .map((spot) => ({ ...spot, width, height: size }))
+      .filter((spot) => spot.x > box.x && spot.x + width < box.x + box.width)
+      .filter((spot) => spot.y > box.y && spot.y + size < box.y + box.height);
+    const spot = freestSpot(inside, inTheWay);
+    const color = isPark ? C.parkName : C.navy;
+    text(name, spot.x, spot.y + size - 1, { size, color, bold: true });
+
+    // A thin line from the landmark to the nearest point of its name. The park needs none.
+    if (!isPark) {
+      const placeX = (left + right) / 2;
+      const placeY = (top + bottom) / 2;
+      const nameX = Math.min(Math.max(placeX, spot.x - 1), spot.x + width + 1);
+      const nameY = Math.min(Math.max(placeY, spot.y - 1), spot.y + size + 1);
+      doc.setDrawColor(...C.navy);
+      doc.setLineWidth(0.6);
+      doc.line(placeX, placeY, nameX, nameY);
+    }
+
+    // The next names must not cover this one
+    inTheWay.push(spot);
+  }
 }
 
 // Block 4: the homes on your shortlist, compared with gone homes of the same commune
@@ -317,56 +407,73 @@ function drawGoneShortlist(t, report, x, y, height) {
   if (shown.length) text(hint, x + 14, y + height - 9, { size: 7, color: C.muted });
 }
 
-// Block 5: the list of all gone homes. It adds pages when needed.
+// Block 5: the list of all gone homes, by commune. It adds pages when needed.
 function drawGoneList(t, report, startY) {
-  const { doc, C, P, text, fit, card, line, title, page } = t;
+  const { doc, C, P, text, card, title, page } = t;
   const rowHeight = 16.5;
-  let y = startY;
-  let pageNumber = 2;
-  let next = 0;
-  while (next < report.gone.length) {
-    // How many rows fit on this page: 50 = the title and the names of the columns
-    const room = Math.floor((P.bottom - y - 50) / rowHeight);
-    const rows = report.gone.slice(next, next + room);
-    card(P.left, y, P.right - P.left, 46 + rows.length * rowHeight);
-    title(5, next ? "All gone homes (continued)" : "All gone homes", P.left + 14, y + 20);
-    const hint = `Orange score = ${HIGH_SCORE} or more  ·  most recent first`;
+  const nextY = 30; // where the list starts on the other pages
+
+  // How many lines fit under y: 50 = the title and the names of the columns
+  const room = (y) => Math.floor((P.bottom - y - 50) / rowHeight);
+  const pages = goneListPages(report.gone, room(startY), room(nextY));
+  pages.forEach((lines, pageIndex) => {
+    const y = pageIndex ? nextY : startY;
+    if (pageIndex) {
+      doc.addPage();
+
+      // The list starts on page 2
+      page(pageIndex + 2);
+    }
+    card(P.left, y, P.right - P.left, 46 + lines.length * rowHeight);
+    title(5, pageIndex ? "All gone homes (continued)" : "All gone homes", P.left + 14, y + 20);
+    const hint = `Orange score = ${HIGH_SCORE} or more  ·  most expensive first`;
     text(hint, P.right - 14, y + 20, { size: 8, color: C.muted, align: "right" });
     for (const [name, x, align] of GONE_COLUMNS)
       text(name, x, y + 38, { size: 7.5, color: C.muted, bold: true, align });
-
-    rows.forEach((r, i) => {
+    lines.forEach((entry, i) => {
       const lineY = y + 54 + i * rowHeight;
-      line(P.left + 14, P.right - 14, lineY - 11.5);
-      const values = [
-        next + i + 1,
-        fit(r.name, 86, 8),
-        fit(r.commune, 55, 8),
-        r.type.split(/[ -]/)[0],
-        r.peb === "Unknown" ? "–" : r.peb,
-        goneEuro(r.price),
-        goneWhole(r.m2),
-        goneEuro(r.perM2),
-        goneWhole(r.days),
-        goneScore(r.score),
-        r.status,
-        fit(r.reason || "–", 56, 8),
-      ];
-      values.forEach((value, column) => {
-        const [name, x, align] = GONE_COLUMNS[column];
-        const isHigh = name === "Score" && r.score >= HIGH_SCORE;
-        const color = isHigh ? C.accent : C.ink;
-        text(value, x, lineY, { size: 8, bold: isHigh || name === "€/m²", color, align });
-      });
+      if (entry.row) drawGoneHome(t, entry.row, entry.number, lineY);
+      else drawGoneCommune(t, entry, lineY);
     });
-    next += rows.length;
-    if (next < report.gone.length) {
-      pageNumber++;
-      doc.addPage();
-      page(pageNumber);
-      y = 30;
-    }
-  }
+  });
+}
+
+// The title line of a commune in the list. Example: "Ixelles · 12 homes"
+function drawGoneCommune(t, { commune, count, continued }, lineY) {
+  const { doc, C, P, text } = t;
+  doc.setFillColor(...C.beige);
+  doc.rect(P.left + 8, lineY - 11, P.right - P.left - 16, 15.5, "F");
+  text(commune, P.left + 14, lineY, { size: 9, bold: true });
+
+  // The width is measured right after writing the name, with the same letters
+  const x = P.left + 14 + doc.getTextWidth(commune) + 6;
+  const homes = count + (count === 1 ? " home" : " homes") + (continued ? " (continued)" : "");
+  text("·  " + homes, x, lineY, { size: 8, color: C.muted });
+}
+
+// One home of the list. number = its number, the same as on the map.
+function drawGoneHome(t, r, number, lineY) {
+  const { C, P, text, fit, line } = t;
+  line(P.left + 14, P.right - 14, lineY - 11.5);
+  const values = [
+    number,
+    fit(r.name, 130, 8),
+    r.type.split(/[ -]/)[0],
+    r.peb === "Unknown" ? "–" : r.peb,
+    goneEuro(r.price),
+    goneWhole(r.m2),
+    goneEuro(r.perM2),
+    goneWhole(r.days),
+    goneScore(r.score),
+    r.status,
+    fit(r.reason || "–", 56, 8),
+  ];
+  values.forEach((value, column) => {
+    const [name, x, align] = GONE_COLUMNS[column];
+    const isHigh = name === "Score" && r.score >= HIGH_SCORE;
+    const color = isHigh ? C.accent : C.ink;
+    text(value, x, lineY, { size: 8, bold: isHigh || name === "€/m²", color, align });
+  });
 }
 
 // Build the report and show it. win = the empty tab opened in advance (or null).
