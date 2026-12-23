@@ -26,7 +26,6 @@ const GONE_COLORS = {
   green: [47, 125, 91],
   red: [181, 71, 58],
   land: [250, 247, 240],
-  park: [168, 208, 158],
   border: [190, 182, 168],
   white: [255, 255, 255],
 };
@@ -238,24 +237,32 @@ function drawGoneMap(t, report, y, width, height) {
   doc.setLineWidth(0.8);
   doc.rect(box.x, box.y, box.width, box.height, "F");
 
-  // Draw an outline. style: "S" = only the line, "F" = filled with colour.
-  const drawOutline = (outline, style) => {
-    // jsPDF wants a start point, then the step from each point to the next
-    const points = outline.map(([lng, lat]) => [toX(lng), toY(lat)]);
-    const steps = points.slice(1).map((p, i) => [p[0] - points[i][0], p[1] - points[i][1]]);
-    doc.lines(steps, points[0][0], points[0][1], [1, 1], style, true);
-  };
-  doc.setFillColor(...C.park);
-  drawOutline(PARK_OUTLINE, "F");
-  for (const outline of Object.values(COMMUNE_BORDERS).flat()) drawOutline(outline, "S");
+  const toPoints = (outline) => outline.map(([lng, lat]) => [toX(lng), toY(lat)]);
+  for (const outline of Object.values(COMMUNE_BORDERS).flat())
+    drawOutline(doc, toPoints(outline), "S");
   for (const [name, lat, lng] of COMMUNE_LABELS)
     text(name, toX(lng), toY(lat), { size: 6.5, color: C.border, bold: true, align: "center" });
 
-  // The landmarks, then the homes. Homes too close to something else move slightly apart.
-  const squares = LANDMARKS.map(([, lat, lng, color]) => ({ x: toX(lng), y: toY(lat), color }));
-  for (const { x, y, color } of squares) drawSquare(t, x, y, color);
+  // The landmarks. A square such as Place Flagey would be only 4 points wide: too small to see.
+  // So each one is drawn at least 13 points long. The Cinquantenaire is larger: real size.
+  const middles = [];
+  for (const [, color, outline] of LANDMARKS) {
+    const points = toPoints(outline);
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    const width = Math.max(...xs) - Math.min(...xs);
+    const height = Math.max(...ys) - Math.min(...ys);
+    const middle = { x: Math.min(...xs) + width / 2, y: Math.min(...ys) + height / 2 };
+    const size = Math.max(13, width, height);
+    drawLandmark(t, outline, color, middle.x, middle.y, size);
+
+    // Homes may stand on the large park, but not on the small landmarks: they would hide them
+    if (size === 13) middles.push(middle);
+  }
+
+  // The homes. Those too close to something else move slightly apart.
   const dots = homes.map((r) => ({ x: toX(r.lng), y: toY(r.lat) }));
-  spreadDots(dots, squares, 12).forEach(({ x, y }, i) => {
+  spreadDots(dots, middles, 12).forEach(({ x, y }, i) => {
     const r = homes[i];
     drawDot(t, x, y, 5.6, r.shortlisted ? C.accent : C.gray, r.approximate, r.number);
   });
@@ -282,13 +289,20 @@ function drawDot(t, x, y, radius, color, isHollow, number = "") {
   if (number) text(number, x, y + 2.3, options);
 }
 
-// The coloured square of a landmark. x and y are its middle.
-function drawSquare(t, x, y, color) {
-  const { doc, C } = t;
-  doc.setLineWidth(0.8);
+// Draw an outline. style: "S" = only the line, "FD" = filled with colour, with a line around.
+function drawOutline(doc, points, style) {
+  // jsPDF wants a start point, then the step from each point to the next
+  const steps = points.slice(1).map((p, i) => [p[0] - points[i][0], p[1] - points[i][1]]);
+  doc.lines(steps, points[0][0], points[0][1], [1, 1], style, true);
+}
+
+// The shape of a landmark in its colour. x and y are its middle, size its longest side.
+function drawLandmark(t, outline, color, x, y, size) {
+  const { doc } = t;
+  doc.setLineWidth(0.4);
   doc.setFillColor(...color);
-  doc.setDrawColor(...C.white);
-  doc.rect(x - 4, y - 4, 8, 8, "FD");
+  doc.setDrawColor(...color);
+  drawOutline(doc, shapeAround(outline, x, y, size), "FD");
 }
 
 // The legend under the map, in 3 columns. missing = how many homes could not be placed.
@@ -300,8 +314,10 @@ function drawGoneLegend(t, box, missing) {
     ["Passed / gone", (x, y) => drawDot(t, x, y, 4, C.gray, false)],
     ["Shortlisted / gone", (x, y) => drawDot(t, x, y, 4, C.accent, false)],
     ["Approximate place", (x, y) => drawDot(t, x, y, 3.6, C.gray, true)],
-    ["Cinquantenaire", (x, y) => drawSquare(t, x, y, C.park)],
-    ...LANDMARKS.map(([name, , , color]) => [name, (x, y) => drawSquare(t, x, y, color)]),
+    ...LANDMARKS.map(([name, color, outline]) => [
+      name,
+      (x, y) => drawLandmark(t, outline, color, x, y, 9),
+    ]),
   ];
   entries.forEach(([name, drawSymbol], i) => {
     const x = box.x + 6 + (i % 3) * 95;

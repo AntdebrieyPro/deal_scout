@@ -167,19 +167,19 @@ function placeOf(o) {
   return { lat, lng, approximate: true };
 }
 
+// In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
+// Without this, the map would look stretched.
+const LNG_RATIO = 0.632;
+
 // The part of Brussels shown on the map. It grows if a home is outside the usual part.
 // In: the homes, and the size of the map. Out: the point in the middle (lat, lng), and how
 // long one degree is on the map (perLat, perLng).
 function mapFrame(points, width, height) {
-  // In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
-  // Without this, the map would look stretched.
-  const ratio = 0.632;
-
   // The usual part, from south to north. West and east follow from the shape of the map.
   const south = 50.811;
   const north = 50.859;
   const middleLng = 4.373;
-  const halfLng = (((north - south) / height) * width) / ratio / 2;
+  const halfLng = (((north - south) / height) * width) / LNG_RATIO / 2;
 
   // 0.002 = about 200 metres of free space around a home, so that its dot is not cut off
   const margin = 0.002;
@@ -187,16 +187,32 @@ function mapFrame(points, width, height) {
   const lngs = points.map((p) => p.lng);
   const bottom = Math.min(south, ...lats.map((v) => v - margin));
   const top = Math.max(north, ...lats.map((v) => v + margin));
-  const left = Math.min(middleLng - halfLng, ...lngs.map((v) => v - margin / ratio));
-  const right = Math.max(middleLng + halfLng, ...lngs.map((v) => v + margin / ratio));
-  const perLat = Math.min(height / (top - bottom), width / ((right - left) * ratio));
-  return { lat: (bottom + top) / 2, lng: (left + right) / 2, perLat, perLng: perLat * ratio };
+  const left = Math.min(middleLng - halfLng, ...lngs.map((v) => v - margin / LNG_RATIO));
+  const right = Math.max(middleLng + halfLng, ...lngs.map((v) => v + margin / LNG_RATIO));
+  const perLat = Math.min(height / (top - bottom), width / ((right - left) * LNG_RATIO));
+  return { lat: (bottom + top) / 2, lng: (left + right) / 2, perLat, perLng: perLat * LNG_RATIO };
+}
+
+// The shape of a landmark at a chosen size, for example in the legend.
+// In: its outline ([longitude, latitude] points), where its middle goes (x, y), and the size of
+// its longest side. Out: the points [x, y] to draw.
+function shapeAround(outline, x, y, size) {
+  const xs = outline.map(([lng]) => lng * LNG_RATIO);
+  const ys = outline.map(([, lat]) => lat);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+  const scale = size / Math.max(width, height);
+  const middleX = Math.min(...xs) + width / 2;
+  const middleY = Math.min(...ys) + height / 2;
+
+  // On paper y goes down, but latitude goes up: this is why the second part is reversed
+  return outline.map((_, i) => [x + (xs[i] - middleX) * scale, y - (ys[i] - middleY) * scale]);
 }
 
 // Move the dots that cover each other slightly apart, so that every number can be read.
-// In: dots = the homes { x, y }, squares = the landmarks (they do not move), and the smallest
+// In: dots = the homes { x, y }, landmarks = their middles { x, y } (they do not move), and the smallest
 // distance allowed. Out: the new positions, in the same order.
-function spreadDots(dots, squares, distance) {
+function spreadDots(dots, landmarks, distance) {
   const moved = dots.map(({ x, y }) => ({ x, y }));
 
   // Moving two dots apart can push one onto a third, so we start again until all is well.
@@ -204,7 +220,7 @@ function spreadDots(dots, squares, distance) {
   for (let round = 0; round < 300; round++) {
     let isDone = true;
     moved.forEach((dot, i) => {
-      for (const other of [...squares, ...moved.slice(0, i)]) {
+      for (const other of [...landmarks, ...moved.slice(0, i)]) {
         let dx = dot.x - other.x;
         let dy = dot.y - other.y;
 
@@ -219,11 +235,11 @@ function spreadDots(dots, squares, distance) {
         isDone = false;
 
         // Two homes share the move. A landmark stays, so the home does all of it.
-        const isSquare = squares.includes(other);
-        const step = (distance - current) / (isSquare ? 1 : 2);
+        const isLandmark = landmarks.includes(other);
+        const step = (distance - current) / (isLandmark ? 1 : 2);
         dot.x += (dx / length) * step;
         dot.y += (dy / length) * step;
-        if (isSquare) continue;
+        if (isLandmark) continue;
         other.x -= (dx / length) * step;
         other.y -= (dy / length) * step;
       }

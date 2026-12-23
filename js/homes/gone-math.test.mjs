@@ -224,11 +224,32 @@ test("Dots that cover each other move apart, the others stay in place", () => {
     { x: 53, y: 50 },
     { x: 200, y: 50 },
   ];
-  ctx.squares = [{ x: 50, y: 58 }];
-  const moved = run("spreadDots(dots, squares, 11)", []);
+  ctx.landmarks = [{ x: 50, y: 58 }];
+  const moved = run("spreadDots(dots, landmarks, 11)", []);
   assert.deepEqual(moved[3], { x: 200, y: 50 });
-  const all = [...moved, ctx.squares[0]];
+  const all = [...moved, ctx.landmarks[0]];
   for (let i = 0; i < all.length; i++)
     for (let j = 0; j < i; j++)
       assert.ok(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) > 10.5, `${i} and ${j}`);
+});
+
+test("The shape of a landmark: right size, right place, not stretched", () => {
+  // A rectangle that is twice as long (north to south) as it is wide, in real metres.
+  // 0.00632 degrees of latitude = 0.01 degrees of longitude, so 0.01264 is twice that.
+  ctx.outline = [
+    [4, 50],
+    [4.01, 50],
+    [4.01, 50.01264],
+    [4, 50.01264],
+  ];
+  const points = run("shapeAround(outline, 100, 200, 12)", []);
+  const round = points.map((p) => p.map((v) => Math.round(v * 100) / 100));
+
+  // 12 high, 6 wide, with its middle at 100, 200. North is at the top: a smaller y.
+  assert.deepEqual(round, [
+    [97, 206],
+    [103, 206],
+    [103, 194],
+    [97, 194],
+  ]);
 });
