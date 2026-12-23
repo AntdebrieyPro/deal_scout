@@ -25,6 +25,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
   | `js/homes/simulator-page.js` | The Simulator tab |
   | `js/homes/pdf.js` | The one-page PDF |
+  | `js/homes/pdf-pages.js` | Shows the pages of a PDF inside the home-screen app |
   | `js/homes/brussels-map.js` | Commune borders for the map in the gone homes report |
   | `js/homes/gone-math.js` | The figures of the gone homes report |
   | `js/homes/gone-pdf.js` | The gone homes report (PDF) |
@@ -135,7 +136,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 - **"Where the money goes"** bar, then the assumptions box, then a line.
 - **Numbered sections with their total next to the title:** 1. Acquisition costs, 2. Works, 3. Financing, 4. Rent & returns, 5. Monthly payments.
 - **Text rules:** use the € sign. Avoid characters the PDF font can't print, such as arrows (→).
-- **Opening:** opens in a new tab in a browser, or full screen inside the app with a Share button. Never use the share sheet directly.
+- **Opening:** opens in a new tab in a browser, or full screen inside the app with a Share button. Inside the app, every page is drawn by `pdf-pages.js` (never an `<iframe>`: an iPhone shows only its first page). Never use the share sheet directly.
 
 **ⓘ info buttons:** small, in the top-right corner of each box. The card closes only with its ✕.
 

@@ -345,12 +345,22 @@ function showPDF(doc, name, win) {
   pdfViewer(url, file, name);
 }
 
-// Show the PDF full screen inside the app, with Close and Share buttons
+// Show the PDF full screen inside the app, with Close and Share buttons.
+// The pages are drawn by pdf-pages.js.
 function pdfViewer(url, file, name) {
   const v = document.createElement("div");
   v.className = "pdfv";
-  v.innerHTML = `<div class="pdfbar"><button id="pdfX">✕ Close</button><span>${esc(name)}</span><button id="pdfS">Share</button></div><iframe src="${url}" title="${esc(name)}"></iframe>`;
+  v.innerHTML = `<div class="pdfbar"><button id="pdfX">✕ Close</button><span>${esc(name)}</span><button id="pdfS">Share</button></div><div class="pdfscroll"><p>Loading…</p><div class="pdfpages"></div></div>`;
   document.body.appendChild(v);
+  const message = v.querySelector("p");
+  const scroller = v.querySelector(".pdfscroll");
+  const box = v.querySelector(".pdfpages");
+  box.onclick = (e) => zoomPdf(scroller, box, e);
+  drawPdfPages(file, box)
+    .then(() => (message.textContent = "Tap a page to zoom"))
+    .catch(
+      () => (message.textContent = "The pages could not be shown. Tap Share to open the PDF."),
+    );
   v.querySelector("#pdfX").onclick = () => {
     v.remove();
     URL.revokeObjectURL(url);

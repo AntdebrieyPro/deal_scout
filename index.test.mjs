@@ -47,6 +47,9 @@ for (const old of [
 ])
   test(`Old label "${old}" is gone`, () => assert.ok(!allCode.includes(old)));
 
+// Why: inside an <iframe>, an iPhone shows only the first page of a PDF, and at the wrong size
+test("No PDF is shown inside an <iframe>", () => assert.ok(!allCode.includes("<iframe")));
+
 // Why: a wrong path gives no error on screen, only a blank icon on the iPhone home screen
 test("The manifest and all the icons exist", () => {
   const manifest = JSON.parse(read("manifest.json"));
