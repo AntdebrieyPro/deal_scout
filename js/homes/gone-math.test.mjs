@@ -11,7 +11,13 @@ import vm from "node:vm";
 
 // Run the app's files in a small separate space, in the same order as index.html
 const ctx = vm.createContext({ console });
-const files = ["../core/helpers.js", "homes.js", "../companies/companies.js", "gone-math.js"];
+const files = [
+  "../core/helpers.js",
+  "homes.js",
+  "../companies/companies.js",
+  "brussels-map.js",
+  "gone-math.js",
+];
 for (const file of files)
   vm.runInContext(readFileSync(new URL("./" + file, import.meta.url), "utf8"), ctx);
 
@@ -175,19 +181,54 @@ test("The list is cut into pages, and each commune has its title line", () => {
   assert.deepEqual(run("goneListPages([], 5, 5)", []), []);
 });
 
-test("A name on the map goes where it covers the fewest other things", () => {
-  // Three possible places, from left to right. Two things are in the way of the first one,
-  // one of the second, none of the third.
-  const spots = [0, 100, 200].map((x) => ({ x, y: 0, width: 50, height: 10 }));
-  const inTheWay = [
-    { x: 10, y: 5, width: 10, height: 10 },
-    { x: 40, y: 5, width: 10, height: 10 },
-    { x: 120, y: 5, width: 10, height: 10 },
-  ];
-  ctx.spots = spots;
-  ctx.inTheWay = inTheWay;
-  assert.equal(run("freestSpot(spots, inTheWay).x", []), 200);
+test("Where a home goes on the map: its exact place, its neighbourhood, or its commune", () => {
+  const place = (more) => run("placeOf(props[0])", [home("x", more)]);
+  assert.deepEqual(place({ lat: 50.82, lng: 4.36 }), { lat: 50.82, lng: 4.36, approximate: false });
 
-  // When all are equal, the first one wins: it is the preferred place
-  assert.equal(run("freestSpot(spots, []).x", []), 0);
+  // The address is hidden, but the scout wrote the neighbourhood
+  const flagey = { lat: 50.8278, lng: 4.3724, approximate: true };
+  assert.deepEqual(place({ area: "Near Place Flagey" }), flagey);
+
+  // Only the commune is known: somewhere inside Ixelles
+  const ixelles = place({ area: "Somewhere" });
+  assert.equal(ixelles.approximate, true);
+  assert.ok(ixelles.lat > 50.79 && ixelles.lat < 50.84);
+
+  // Nothing is known: no place, never a guess
+  const nowhere = { lat: null, lng: null, approximate: false };
+  assert.deepEqual(place({ commune: "Namur 5000" }), nowhere);
+});
+
+test("The map always shows every home, even one far away", () => {
+  // Is this point inside the frame of 280 x 210?
+  const isInside = (points, [lat, lng]) => {
+    ctx.points = points.map(([lat, lng]) => ({ lat, lng }));
+    const f = run("mapFrame(points, 280, 210)", []);
+    const x = (lng - f.lng) * f.perLng;
+    const y = (lat - f.lat) * f.perLat;
+    return Math.abs(x) < 140 && Math.abs(y) < 105;
+  };
+  const uccle = [50.79, 4.33];
+  assert.equal(isInside([], uccle), false);
+  assert.equal(isInside([uccle], uccle), true);
+
+  // The Grand-Place stays visible in both cases
+  assert.equal(isInside([], [50.8467, 4.3525]), true);
+  assert.equal(isInside([uccle], [50.8467, 4.3525]), true);
+});
+
+test("Dots that cover each other move apart, the others stay in place", () => {
+  ctx.dots = [
+    { x: 50, y: 50 },
+    { x: 50, y: 50 },
+    { x: 53, y: 50 },
+    { x: 200, y: 50 },
+  ];
+  ctx.squares = [{ x: 50, y: 58 }];
+  const moved = run("spreadDots(dots, squares, 11)", []);
+  assert.deepEqual(moved[3], { x: 200, y: 50 });
+  const all = [...moved, ctx.squares[0]];
+  for (let i = 0; i < all.length; i++)
+    for (let j = 0; j < i; j++)
+      assert.ok(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) > 10.5, `${i} and ${j}`);
 });

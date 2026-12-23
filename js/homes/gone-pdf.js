@@ -1,6 +1,6 @@
 /*
   GONE PDF: draws the report on homes that are gone. It opens from the Gone tab.
-  The figures come from gone-math.js, the map borders from brussels-map.js.
+  The figures come from gone-math.js, the borders and places of the map from brussels-map.js.
   jsPDF, the viewer and the idea of drawing with x and y are explained in pdf.js.
 
   Page 1: key figures, your decisions, price per m². Page 2: map, your shortlist, list of homes.
@@ -26,8 +26,7 @@ const GONE_COLORS = {
   green: [47, 125, 91],
   red: [181, 71, 58],
   land: [250, 247, 240],
-  park: [213, 229, 208],
-  parkName: [70, 120, 80],
+  park: [168, 208, 158],
   border: [190, 182, 168],
   white: [255, 255, 255],
 };
@@ -220,18 +219,14 @@ function drawGoneMap(t, report, y, width, height) {
   card(P.left, y, width, height);
   title(3, "Where they were", P.left + 14, y + 20);
 
-  // The part of Brussels shown: from south to north, centred on one longitude
-  const south = 50.811;
-  const north = 50.859;
-  const centre = 4.373;
-  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 58 };
-  const perLat = box.height / (north - south);
-
-  // In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
-  // Without this, the map would look stretched.
-  const perLng = perLat * 0.632;
-  const toX = (lng) => box.x + box.width / 2 + (lng - centre) * perLng;
-  const toY = (lat) => box.y + (north - lat) * perLat;
+  // 82 = the room for the title above the map and the legend under it
+  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 82 };
+  const homes = report.gone
+    .map((r, i) => ({ ...r, number: i + 1 }))
+    .filter((r) => r.lat != null && r.lng != null);
+  const frame = mapFrame(homes, box.width, box.height);
+  const toX = (lng) => box.x + box.width / 2 + (lng - frame.lng) * frame.perLng;
+  const toY = (lat) => box.y + box.height / 2 - (lat - frame.lat) * frame.perLat;
 
   // Everything until restoreGraphicsState is cut off at the edges of the box
   doc.saveGraphicsState();
@@ -250,127 +245,74 @@ function drawGoneMap(t, report, y, width, height) {
     const steps = points.slice(1).map((p, i) => [p[0] - points[i][0], p[1] - points[i][1]]);
     doc.lines(steps, points[0][0], points[0][1], [1, 1], style, true);
   };
-
-  // The landmarks, from the bottom up: parks and squares, then borders, then homes, then names
-  for (const { isPark, outline } of LANDMARKS) {
-    doc.setFillColor(...(isPark ? C.park : C.navy));
-    drawOutline(outline, "F");
-  }
+  doc.setFillColor(...C.park);
+  drawOutline(PARK_OUTLINE, "F");
   for (const outline of Object.values(COMMUNE_BORDERS).flat()) drawOutline(outline, "S");
   for (const [name, lat, lng] of COMMUNE_LABELS)
     text(name, toX(lng), toY(lat), { size: 6.5, color: C.border, bold: true, align: "center" });
 
-  const isShown = (r) =>
-    r.lat != null &&
-    r.lng != null &&
-    r.lat > south &&
-    r.lat < north &&
-    Math.abs(toX(r.lng) - box.x - box.width / 2) < box.width / 2;
-  // Drawn from last to first, so that the lowest numbers stay on top
-  for (let i = report.gone.length - 1; i >= 0; i--) {
-    const r = report.gone[i];
-    if (!isShown(r)) continue;
-    doc.setFillColor(...(r.shortlisted ? C.accent : C.gray));
-    doc.setDrawColor(...C.white);
-    doc.circle(toX(r.lng), toY(r.lat), 6.5, "FD");
-    const options = { size: 6.5, color: C.white, bold: true, align: "center" };
-    text(i + 1, toX(r.lng), toY(r.lat) + 2.3, options);
-  }
+  // The landmarks, then the homes. Homes too close to something else move slightly apart.
+  const squares = LANDMARKS.map(([, lat, lng, color]) => ({ x: toX(lng), y: toY(lat), color }));
+  for (const { x, y, color } of squares) drawSquare(t, x, y, color);
+  const dots = homes.map((r) => ({ x: toX(r.lng), y: toY(r.lat) }));
+  spreadDots(dots, squares, 12).forEach(({ x, y }, i) => {
+    const r = homes[i];
+    drawDot(t, x, y, 5.6, r.shortlisted ? C.accent : C.gray, r.approximate, r.number);
+  });
 
-  // After the homes, so that the thin lines to the landmarks stay visible
-  drawLandmarkNames(t, box, toX, toY, report.gone.filter(isShown));
-
-  // The owners of the landmark shapes ask to be named
-  const source = "Landmarks: © OpenStreetMap contributors";
+  // The owners of the map data ask to be named
+  const source = "Places: © OpenStreetMap contributors";
   text(source, box.x + box.width - 3, box.y + box.height - 3, {
     size: 4.5,
     color: C.gray,
     align: "right",
   });
   doc.restoreGraphicsState();
-
-  // The legend, and how many homes could not be placed
-  const legendY = y + height - 11;
-  [
-    ["Passed / gone", C.gray, P.left + 16],
-    ["Shortlisted / gone", C.accent, P.left + 88],
-  ].forEach(([name, color, x]) => {
-    doc.setFillColor(...color);
-    doc.circle(x, legendY - 3, 4, "F");
-    text(name, x + 8, legendY, { size: 8, color: C.muted });
-  });
-  const missing = report.gone.filter((r) => !isShown(r)).length;
-  const note = missing ? missing + " not on the map" : "Numbers = list below";
-  text(note, P.left + width - 14, legendY, { size: 7, color: C.muted, align: "right" });
+  drawGoneLegend(t, box, report.gone.length - homes.length);
 }
 
-// Write the names of the landmarks, each on the side where the fewest homes would cover it.
-// In: the map box, toX and toY (from a longitude or latitude to a position), the homes shown.
-function drawLandmarkNames(t, box, toX, toY, homes) {
+// The dot of a home. A hollow dot = approximate place. number can be left out (in the legend).
+function drawDot(t, x, y, radius, color, isHollow, number = "") {
   const { doc, C, text } = t;
-  const size = 6.5;
+  doc.setLineWidth(isHollow ? 1.1 : 0.8);
+  doc.setFillColor(...(isHollow ? C.white : color));
+  doc.setDrawColor(...(isHollow ? color : C.white));
+  doc.circle(x, y, radius, "FD");
+  const options = { size: 6.5, color: isHollow ? color : C.white, bold: true, align: "center" };
+  if (number) text(number, x, y + 2.3, options);
+}
 
-  // Space between a landmark and its name: close if there is room, otherwise further away
-  const gaps = [3, 14, 26, 38, 50];
+// The coloured square of a landmark. x and y are its middle.
+function drawSquare(t, x, y, color) {
+  const { doc, C } = t;
+  doc.setLineWidth(0.8);
+  doc.setFillColor(...color);
+  doc.setDrawColor(...C.white);
+  doc.rect(x - 4, y - 4, 8, 8, "FD");
+}
 
-  // What the names should not cover: the homes, and the names of the communes
-  const inTheWay = homes.map((r) => {
-    return { x: toX(r.lng) - 6.5, y: toY(r.lat) - 6.5, width: 13, height: 13 };
+// The legend under the map, in 3 columns. missing = how many homes could not be placed.
+function drawGoneLegend(t, box, missing) {
+  const { C, text } = t;
+
+  // Each entry: [text, how to draw its symbol at x and y]
+  const entries = [
+    ["Passed / gone", (x, y) => drawDot(t, x, y, 4, C.gray, false)],
+    ["Shortlisted / gone", (x, y) => drawDot(t, x, y, 4, C.accent, false)],
+    ["Approximate place", (x, y) => drawDot(t, x, y, 3.6, C.gray, true)],
+    ["Cinquantenaire", (x, y) => drawSquare(t, x, y, C.park)],
+    ...LANDMARKS.map(([name, , , color]) => [name, (x, y) => drawSquare(t, x, y, color)]),
+  ];
+  entries.forEach(([name, drawSymbol], i) => {
+    const x = box.x + 6 + (i % 3) * 95;
+    const y = box.y + box.height + 15 + Math.floor(i / 3) * 14;
+    drawSymbol(x, y - 2.8);
+    text(name, x + 8, y, { size: 8, color: C.muted });
   });
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(size);
-  for (const [name, lat, lng] of COMMUNE_LABELS) {
-    const width = doc.getTextWidth(name);
-    inTheWay.push({ x: toX(lng) - width / 2, y: toY(lat) - size, width, height: size });
-  }
 
-  for (const { name, isPark, outline } of LANDMARKS) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(size);
-    const width = doc.getTextWidth(name);
-    const xs = outline.map(([lng]) => toX(lng));
-    const ys = outline.map(([, lat]) => toY(lat));
-    const left = Math.min(...xs);
-    const right = Math.max(...xs);
-    const top = Math.min(...ys);
-    const bottom = Math.max(...ys);
-    const centreX = (left + right) / 2 - width / 2;
-    const centreY = (top + bottom) / 2 - size / 2;
-
-    // The possible places, the preferred one first. Inside is only possible for the park.
-    const spots = isPark ? [{ x: centreX, y: centreY }] : [];
-    for (const gap of gaps) {
-      const toRight = right + gap;
-      const toLeft = left - gap - width;
-      const above = top - gap - size;
-      const below = bottom + gap;
-      spots.push({ x: toRight, y: centreY }, { x: toLeft, y: centreY });
-      spots.push({ x: centreX, y: above }, { x: centreX, y: below });
-      spots.push({ x: toRight, y: above }, { x: toRight, y: below });
-      spots.push({ x: toLeft, y: above }, { x: toLeft, y: below });
-    }
-    const inside = spots
-      .map((spot) => ({ ...spot, width, height: size }))
-      .filter((spot) => spot.x > box.x && spot.x + width < box.x + box.width)
-      .filter((spot) => spot.y > box.y && spot.y + size < box.y + box.height);
-    const spot = freestSpot(inside, inTheWay);
-    const color = isPark ? C.parkName : C.navy;
-    text(name, spot.x, spot.y + size - 1, { size, color, bold: true });
-
-    // A thin line from the landmark to the nearest point of its name. The park needs none.
-    if (!isPark) {
-      const placeX = (left + right) / 2;
-      const placeY = (top + bottom) / 2;
-      const nameX = Math.min(Math.max(placeX, spot.x - 1), spot.x + width + 1);
-      const nameY = Math.min(Math.max(placeY, spot.y - 1), spot.y + size + 1);
-      doc.setDrawColor(...C.navy);
-      doc.setLineWidth(0.6);
-      doc.line(placeX, placeY, nameX, nameY);
-    }
-
-    // The next names must not cover this one
-    inTheWay.push(spot);
-  }
+  // The last place of the legend is free: use it if a home has no known place at all
+  const y = box.y + box.height + 43;
+  if (missing) text(missing + " without a place", box.x + 196, y, { size: 8, color: C.muted });
 }
 
 // Block 4: the homes on your shortlist, compared with gone homes of the same commune
@@ -496,8 +438,8 @@ async function gonePDF(win) {
 
   doc.addPage();
   t.page(2);
-  drawGoneMap(t, report, 30, 300, 290);
-  drawGoneShortlist(t, report, 346, 30, 290);
-  drawGoneList(t, report, 330);
+  drawGoneMap(t, report, 30, 300, 314);
+  drawGoneShortlist(t, report, 346, 30, 314);
+  drawGoneList(t, report, 354);
   showPDF(doc, "Gone homes " + todayText() + ".pdf", win);
 }

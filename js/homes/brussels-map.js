@@ -2,7 +2,7 @@
   BRUSSELS MAP: the borders of the communes around your search area, for the map in the PDF.
   Only data, no calculation. The borders are simplified: good for a small map, not for a plot of land.
   Source: Belgian municipalities (georef-belgium-municipality), public.opendatasoft.com.
-  Source of the landmarks: © OpenStreetMap contributors, openstreetmap.org/copyright.
+  Source of the places: © OpenStreetMap contributors, openstreetmap.org/copyright.
 
   Each commune is one or more outlines. An outline is a list of points: [longitude, latitude].
 */
@@ -26,20 +26,52 @@ const COMMUNE_BORDERS = {
   "Molenbeek-Saint-Jean": [[[4.2846,50.8453],[4.293,50.8453],[4.2904,50.8491],[4.2924,50.849],[4.2924,50.8495],[4.2935,50.8494],[4.2943,50.8473],[4.2998,50.8474],[4.2997,50.8492],[4.3029,50.8481],[4.3103,50.8503],[4.3272,50.845],[4.3281,50.844],[4.3293,50.8445],[4.3307,50.844],[4.3335,50.8478],[4.3356,50.8481],[4.3355,50.8489],[4.3374,50.8485],[4.3466,50.859],[4.3457,50.8596],[4.3484,50.8628],[4.3417,50.865],[4.3436,50.8675],[4.3436,50.869],[4.3405,50.8714],[4.3325,50.8643],[4.335,50.8619],[4.335,50.8611],[4.3377,50.8594],[4.3328,50.8571],[4.3269,50.8568],[4.3255,50.8569],[4.3274,50.8606],[4.3268,50.8611],[4.3222,50.8625],[4.3161,50.8612],[4.3112,50.8645],[4.3059,50.8642],[4.3065,50.8621],[4.3035,50.8613],[4.3053,50.8603],[4.3022,50.8602],[4.3034,50.8599],[4.3041,50.858],[4.2994,50.8571],[4.2957,50.8554],[4.2936,50.8554],[4.2934,50.8559],[4.2902,50.8553],[4.2898,50.8559],[4.2832,50.8538],[4.2863,50.8515],[4.2882,50.8483],[4.2863,50.8478],[4.2849,50.8484],[4.284,50.8481],[4.2832,50.847],[4.2846,50.8465],[4.2846,50.8453]]],
 };
 
-// The commune names written on the map, and where: [text, latitude, longitude]
+// The commune names written on the map: [text, latitude, longitude, name in the data]
 const COMMUNE_LABELS = [
-  ["BRUSSELS", 50.8515, 4.3555],
-  ["SCHAERBEEK", 50.8555, 4.3835],
-  ["ETTERBEEK", 50.8325, 4.3885],
-  ["IXELLES", 50.8215, 4.3765],
-  ["SAINT-GILLES", 50.8255, 4.3462],
+  ["BRUSSELS", 50.8515, 4.3555, "Bruxelles"],
+  ["SCHAERBEEK", 50.8555, 4.3835, "Schaerbeek"],
+  ["ETTERBEEK", 50.8325, 4.3885, "Etterbeek"],
+  ["IXELLES", 50.8215, 4.3765, "Ixelles"],
+  ["SAINT-GILLES", 50.8255, 4.3462, "Saint-Gilles"],
 ];
 
-// Well-known places, to find your way on the map. outline = a list of points, as above.
+// The park of the Cinquantenaire, drawn with its real shape
 // prettier-ignore
+const PARK_OUTLINE = [[4.3854,50.8402],[4.3857,50.8397],[4.3929,50.8382],[4.3937,50.8384],[4.397,50.8393],[4.3973,50.8399],[4.3954,50.8421],[4.395,50.8424],[4.3878,50.8439],[4.3871,50.8436],[4.3864,50.8422],[4.3868,50.8421],[4.3865,50.8415],[4.3861,50.8416]];
+
+// Well-known places, shown as coloured squares: [name in the legend, latitude, longitude, colour]
+// The colours are far from gray and orange, which are used for the homes.
 const LANDMARKS = [
-  { name: "Cinquantenaire", isPark: true, outline: [[4.3854,50.8402],[4.3857,50.8397],[4.3929,50.8382],[4.3937,50.8384],[4.397,50.8393],[4.3973,50.8399],[4.3954,50.8421],[4.395,50.8424],[4.3878,50.8439],[4.3871,50.8436],[4.3864,50.8422],[4.3868,50.8421],[4.3865,50.8415],[4.3861,50.8416]] },
-  { name: "Place Flagey", isPark: false, outline: [[4.3716,50.8278],[4.372,50.8274],[4.3723,50.8272],[4.373,50.8275],[4.3735,50.8276],[4.3734,50.8277],[4.3728,50.8281],[4.3723,50.8285]] },
-  { name: "Place du Châtelain", isPark: false, outline: [[4.3596,50.8242],[4.3599,50.8241],[4.3607,50.8247],[4.3611,50.8251],[4.3607,50.8252]] },
-  { name: "Palais de Justice", isPark: false, outline: [[4.3501,50.8365],[4.3503,50.8364],[4.3502,50.8363],[4.3512,50.8357],[4.3516,50.8357],[4.3532,50.8368],[4.3529,50.837],[4.3526,50.8368],[4.3517,50.8373],[4.352,50.8375],[4.3517,50.8377],[4.351,50.8372],[4.3509,50.8373]] },
+  ["Grand-Place", 50.8467, 4.3525, [214, 62, 136]],
+  ["Palais de Justice", 50.8367, 4.3516, [15, 27, 45]],
+  ["Place du Châtelain", 50.8246, 4.3603, [122, 74, 178]],
+  ["Place Flagey", 50.8278, 4.3724, [38, 110, 200]],
+];
+
+// Where the neighbourhoods are: [name, latitude, longitude]
+// Used when a listing hides its address. The first name found in the listing wins, so the
+// order matters: "European quarter (Jourdan)" must find Jourdan, which is more precise.
+const NEIGHBOURHOODS = [
+  ["Germoir", 50.8297, 4.3793],
+  ["Saint-Antoine", 50.8293, 4.3866],
+  ["Jourdan", 50.8371, 4.3813],
+  ["Schuman", 50.8427, 4.3837],
+  ["Ambiorix", 50.847, 4.3836],
+  ["Squares", 50.847, 4.3836],
+  ["Luxembourg", 50.8392, 4.3728],
+  ["Saint-Boniface", 50.8354, 4.3657],
+  ["Cocq", 50.8332, 4.3667],
+  ["Étangs", 50.8254, 4.372],
+  ["Flagey", 50.8278, 4.3724],
+  ["Ma Campagne", 50.8228, 4.3537],
+  ["Châtelain", 50.8246, 4.3603],
+  ["Stéphanie", 50.8334, 4.3575],
+  ["Louise", 50.8334, 4.3575],
+  ["Vergote", 50.8466, 4.4046],
+  ["Plasky", 50.8492, 4.3958],
+  ["Diamant", 50.8492, 4.4023],
+  ["Meiser", 50.855, 4.3984],
+  ["Merode", 50.8395, 4.3979],
+  ["Cinquantenaire", 50.841, 4.3935],
+  ["European quarter", 50.841, 4.378],
 ];

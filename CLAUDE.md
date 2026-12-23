@@ -149,10 +149,11 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 - **Gone** = marked gone by the scout (sold, under option, removed), marked "Sold / gone" by Antoine, or a Biddit auction whose bidding period is finished. The Gone tab uses the same rule, so both show the same homes.
 - **Two groups:** Shortlisted / gone (Shortlisted, Visit planned, Offer made) and Passed / gone (all the others, also without a decision).
 - **List of gone homes:** grouped by commune from A to Z, the most expensive first. The numbers on the map follow this order.
-- **Landmarks on the map:** Cinquantenaire, Place Flagey, Place du Châtelain, Palais de Justice (shapes from OpenStreetMap, named on the map).
+- **Landmarks on the map:** coloured squares explained in a legend under the map, never names on the map: Grand-Place, Palais de Justice, Place du Châtelain, Place Flagey, and the green park of the Cinquantenaire.
+- **Every gone home is on the map.** Without `lat` and `lng`, it goes to the neighbourhood named in `area` or the title (list in `brussels-map.js`), otherwise to its commune, with a hollow dot ("Approximate place"). Dots that cover each other move slightly apart, and the map grows if a home is further out.
 - **Fewer than 5 homes** = pale or gray: too few to conclude.
 - **Left out on purpose:** rental yield (too few rents), negotiation margin (always 0% with the assumption).
-- **Data written by the scout for this report:** `gone_on`, `gone_reason`, `lat`, `lng`. A missing value is shown as a dash, never guessed.
+- **Data written by the scout for this report:** `gone_on`, `gone_reason`, `lat`, `lng`. In the tables, a missing value is shown as a dash, never guessed.
 
 ## Before every change
 
