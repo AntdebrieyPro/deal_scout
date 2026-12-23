@@ -18,7 +18,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/core/panel.js` | The sliding panel: open, close, swipe |
   | `js/core/corners.js` | The round corners of the white panel, straight at the top of the screen |
   | `js/core/lock.js` | PIN screen, first-time setup and the Settings panel |
-  | `js/core/listings.js` | Tabs, counters and the list of cards |
+  | `js/core/listings.js` | Tabs and the list of cards |
   | **`js/homes/`** | **Only for homes** |
   | `js/homes/homes.js` | Home statuses, sub-scores, figures on the card, price per m², yield, sale dates |
   | `js/homes/home-detail.js` | Home detail panel |
@@ -37,6 +37,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
   | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
   | `js/core/corners.test.mjs` | Checks on the roundness of the white panel |
+  | `js/core/storage.test.mjs` | Checks on the warnings about loading and saving |
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
@@ -95,10 +96,11 @@ For every visible change, passing tests are not enough: look at the result.
 2. **Simulator**: the loan and return simulator (see below). It can be linked to one home listing or used with manual figures.
 3. **Companies**: acquisition targets. Statuses: New, Shortlisted, Contacted, …
 
-Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is in exactly one tab, so the four numbers add up to "tracked".
+Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is in exactly one tab, so the four numbers add up to all the listings.
 - **Passed**: Passed, Unverified, and listings switched to "Reviewed" while still New.
 - **Gone**: every gone listing, whatever Antoine's status (`isGone`: marked gone by the scout or by him, or a finished Biddit auction). Two groups: "Shortlisted, then gone" and "Passed, then gone" (also without a decision).
 - Tapping "Sold / gone" keeps the earlier status in `before_gone` (reviews.json), so the listing stays in the right group.
+- **Blue header:** title, settings and the three sections only. The counters (tracked, to review, score) and "Synced with…" were removed on purpose. A line appears only if loading or saving fails.
 - **NEW** badge: shown until the listing has been opened once (`seen` in reviews).
 - **Dot** on unreviewed listings, coloured by days since `added_on`: green < 3, orange 3–10, red > 10.
 - **Shortlist** has a status filter (centered). It resets when the tab or section changes.

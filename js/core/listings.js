@@ -11,8 +11,8 @@
 
 // Find the one tab where a listing belongs.
 // In: listing o. Out: "todo", "short", "closed" (the Passed tab) or "gone".
-// Why only one: the numbers on the four tabs then add up to the "tracked" counter.
-// Example: 10 to review + 3 shortlisted + 5 passed + 2 gone = 20 tracked
+// Why only one: the numbers on the four tabs then add up to the number of listings.
+// Example: 10 to review + 3 shortlisted + 5 passed + 2 gone = 20 listings
 function tabOf(o) {
   // Gone comes first: a home you passed or shortlisted moves to Gone when it is sold
   if (isGone(o)) return "gone";
@@ -55,9 +55,8 @@ function chooseStatus(id, status) {
 
 // Redraw the whole screen for the current section
 function render() {
-  // The Simulator has its own page: hide the counters and tabs, then stop here
+  // The Simulator has its own page: hide the tabs, then stop here
   const sim = mode === "sim";
-  $("stats").style.display = sim ? "none" : "";
   $("controls").style.display = sim ? "none" : "";
   if (sim) {
     $("mode")
@@ -79,17 +78,13 @@ function render() {
 
   // ---- Homes or Companies
   simBuilt = null;
-  const open = (o) => !CLOSED.includes(statusOf(o)) && !isGone(o);
   const all = items();
   const upd = mode === "home" ? propsUpdated : updated;
   $("mode")
     .querySelectorAll("button")
     .forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
 
-  // The three counters at the top
-  $("sTotal").textContent = all.length;
-  $("sTodo").textContent = all.filter((o) => inTab(o, "todo")).length;
-  $("sHot").textContent = all.filter((o) => score(o) >= 3.5 && open(o)).length;
+  // The line under the title
   $("sub").textContent = M().label + (upd ? " · updated " + fmtDate(upd) : "");
 
   // The tabs, each with its number of listings

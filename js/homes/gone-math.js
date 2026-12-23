@@ -11,7 +11,7 @@
 // Below this number of homes, a median says little: the report shows it in a pale colour
 const GONE_MIN = 5;
 
-// From this score, a home is a "high score" (same limit as the counter at the top of the app)
+// From this score, a home is a "high score"
 const HIGH_SCORE = 3.5;
 
 // The middle value of a list, or null if it is empty. Empty values are ignored.

@@ -22,7 +22,7 @@
     <!-- PIN screen (js/core/lock.js) -->
     <div class="lock" id="lock" hidden></div>
     <div class="app">
-      <!-- Blue background: title, settings, the three sections and the counters -->
+      <!-- Blue background: title, settings and the three sections -->
       <header>
         <div class="top">
           <div>
@@ -84,11 +84,7 @@
             >Companies
           </button>
         </div>
-        <div class="stats" id="stats">
-          <div class="stat"><b id="sTotal">–</b><span>tracked</span></div>
-          <div class="stat"><b id="sTodo">–</b><span>to review</span></div>
-          <div class="stat hot"><b id="sHot">–</b><span>score ≥ 3.5</span></div>
-        </div>
+        <!-- Empty when all is well. It shows a warning if loading or saving fails. -->
         <div class="sync" id="sync"></div>
       </header>
 

@@ -32,7 +32,7 @@ test("The four tabs are To review, Shortlist, Passed and Gone", () => {
   assert.deepEqual([...labels], ["To review", "Shortlist", "Passed", "Gone"]);
 });
 
-// Why: each listing must be in one tab only, so that the four numbers add up to "tracked".
+// Why: each listing must be in one tab only, so that the four numbers add up to all the listings.
 // Each line: [what it is, the listing, your review, the only tab that must show it]
 const examples = [
   ["a new listing", {}, {}, "To review"],

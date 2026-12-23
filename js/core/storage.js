@@ -112,15 +112,14 @@ function merge(remote) {
   }
 }
 
-// Show the save status under the title. Without a text: "Synced..."
+// Show a warning in the blue header. Without a text: remove it, because all is well.
 function setSync(t) {
-  $("sync").textContent = t ?? "Synced with your private GitHub repo";
+  $("sync").textContent = t ?? "";
 }
 
 // Save 1.2 seconds after the last change, so typing a note does not save at every letter
 function scheduleSave(quiet) {
   clearTimeout(saveTimer);
-  setSync("Saving…");
   saveTimer = setTimeout(() => pushReviews(quiet), 1200);
 }
 
@@ -162,7 +161,7 @@ async function pushReviews(quiet, retry) {
 // If the homes file cannot be read, the rest of the app still works.
 async function loadData() {
   if (!token) return;
-  setSync("Loading…");
+  $("sub").textContent = M().label + " · loading…";
   try {
     const [o, r, p] = await Promise.all([
       getFile("data/opportunities.json"),
@@ -178,6 +177,7 @@ async function loadData() {
     setSync();
     render();
   } catch (e) {
+    $("sub").textContent = M().label;
     setSync("Could not load: " + e.message);
     if (/token/.test(e.message)) toast("Token refused: open ⚙ → Change token");
   }
