@@ -61,7 +61,7 @@ function detailHome(id) {
     .forEach(
       (b) =>
         (b.onclick = () => {
-          setReview(id, { status: b.dataset.st, reviewed: true });
+          chooseStatus(id, b.dataset.st);
           detailHome(id);
         }),
     );

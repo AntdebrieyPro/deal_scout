@@ -42,7 +42,7 @@ const communeName = (text) => (text || "Unknown").replace(/\d{4}/, "").trim();
 // Turn a home into a row of the report, with everything the tables need
 function goneRow(o, today) {
   const gone = isGone(o, today);
-  const status = statusOf(o);
+  const status = decisionOf(o);
   const goneOn = o.gone_on || (auctionEnded(o, today) ? o.auction_end : null);
   return {
     id: o.id,
@@ -60,7 +60,7 @@ function goneRow(o, today) {
     goneOn,
     reason: o.sale_type === "Online auction" ? "auction ended" : o.gone_reason || null,
     shortlisted: MODES.home.short.includes(status),
-    status: ["New", "Sold / gone"].includes(status) ? "No decision" : status,
+    status: status === "New" ? "No decision" : status,
 
     // A home still for sale is counted until today
     days: daysBetween(o.listing_date, gone ? goneOn : today),

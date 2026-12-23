@@ -48,7 +48,7 @@ function detailCompany(id) {
     .forEach(
       (b) =>
         (b.onclick = () => {
-          setReview(id, { status: b.dataset.st, reviewed: true });
+          chooseStatus(id, b.dataset.st);
           detailCompany(id);
         }),
     );

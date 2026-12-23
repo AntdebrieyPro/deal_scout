@@ -92,13 +92,14 @@ For every visible change, passing tests are not enough: look at the result.
 2. **Simulator**: the loan and return simulator (see below). It can be linked to one home listing or used with manual figures.
 3. **Companies**: acquisition targets. Statuses: New, Shortlisted, Contacted, …
 
-Listing tabs are **To review · Shortlist · Archive · Gone**. Each listing is in exactly one tab, so the four numbers add up to "tracked".
-- **Archive**: Passed, Unverified, and listings switched to "Reviewed" while still New.
-- **Gone**: Sold / gone.
+Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is in exactly one tab, so the four numbers add up to "tracked".
+- **Passed**: Passed, Unverified, and listings switched to "Reviewed" while still New.
+- **Gone**: every gone listing, whatever Antoine's status (`isGone`: marked gone by the scout or by him, or a finished Biddit auction). Two groups: "Shortlisted, then gone" and "Passed, then gone" (also without a decision).
+- Tapping "Sold / gone" keeps the earlier status in `before_gone` (reviews.json), so the listing stays in the right group.
 - **NEW** badge: shown until the listing has been opened once (`seen` in reviews).
 - **Dot** on unreviewed listings, coloured by days since `added_on`: green < 3, orange 3–10, red > 10.
 - **Shortlist** has a status filter (centered). It resets when the tab or section changes.
-- Cards are faded only in **Archive**.
+- Cards are faded only in **Passed**.
 
 ## The simulator: rules we agreed on
 
@@ -140,7 +141,7 @@ Listing tabs are **To review · Shortlist · Archive · Gone**. Each listing is 
 
 "Open PDF" in the Gone tab of Homes. Two pages, more if the list is long.
 - **Assumption, written on every page:** the last asking price is the sale price. For an auction: the last bid seen.
-- **Gone** = marked gone by the scout (sold, under option, removed), marked "Sold / gone" by Antoine, or a Biddit auction whose bidding period is finished. His status does not hide it, so the report can count more homes than the Gone tab.
+- **Gone** = marked gone by the scout (sold, under option, removed), marked "Sold / gone" by Antoine, or a Biddit auction whose bidding period is finished. The Gone tab uses the same rule, so both show the same homes.
 - **Two groups:** Shortlisted / gone (Shortlisted, Visit planned, Offer made) and Passed / gone (all the others, also without a decision).
 - **Fewer than 5 homes** = pale or gray: too few to conclude.
 - **Left out on purpose:** rental yield (too few rents), negotiation margin (always 0% with the assumption).

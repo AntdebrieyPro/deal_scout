@@ -10,23 +10,47 @@
 */
 
 // Find the one tab where a listing belongs.
-// In: listing o. Out: "todo", "short", "closed" (Archive) or "gone".
+// In: listing o. Out: "todo", "short", "closed" (the Passed tab) or "gone".
 // Why only one: the numbers on the four tabs then add up to the "tracked" counter.
-// Example: 10 to review + 3 shortlisted + 5 archived + 2 gone = 20 tracked
+// Example: 10 to review + 3 shortlisted + 5 passed + 2 gone = 20 tracked
 function tabOf(o) {
+  // Gone comes first: a home you passed or shortlisted moves to Gone when it is sold
+  if (isGone(o)) return "gone";
   const s = statusOf(o);
-  if (s === "Sold / gone") return "gone";
   if (M().short.includes(s)) return "short";
   if (CLOSED.includes(s)) return "closed";
 
   // Still "New": once you switched on "Reviewed", it leaves To review.
-  // It goes to Archive, because otherwise no tab would show it.
+  // It goes to Passed, because otherwise no tab would show it.
   return rv(o.id).reviewed ? "closed" : "todo";
 }
 
 // Does listing o belong in tab t? (t = the open tab if not given)
 function inTab(o, t = tab) {
   return tabOf(o) === t;
+}
+
+// Was this gone listing on your shortlist? Without a decision, it counts as passed.
+function wasShortlisted(o) {
+  return M().short.includes(decisionOf(o));
+}
+
+// The title above the first card of each group in the Gone tab, or nothing for the other cards.
+// In: the sorted list, and the position i of the card. Example out: "Passed, then gone · 12"
+function goneTitle(list, i) {
+  const group = wasShortlisted(list[i]);
+  if (i > 0 && wasShortlisted(list[i - 1]) === group) return "";
+  const count = list.filter((o) => wasShortlisted(o) === group).length;
+  return `<div class="sec">${group ? "Shortlisted" : "Passed"}, then gone · ${count}</div>`;
+}
+
+// Save the status you tapped. Choosing a status also marks the listing as reviewed.
+// "Sold / gone" replaces your earlier status, so we keep that one in before_gone.
+function chooseStatus(id, status) {
+  const before = rv(id).status;
+  const patch = { status, reviewed: true };
+  if (status === "Sold / gone" && before !== status) patch.before_gone = before || "New";
+  setReview(id, patch);
 }
 
 // Redraw the whole screen for the current section
@@ -55,7 +79,7 @@ function render() {
 
   // ---- Homes or Companies
   simBuilt = null;
-  const open = (o) => !CLOSED.includes(statusOf(o));
+  const open = (o) => !CLOSED.includes(statusOf(o)) && !isGone(o);
   const all = items();
   const upd = mode === "home" ? propsUpdated : updated;
   $("mode")
@@ -86,11 +110,8 @@ function render() {
       .join("");
   } else stFilter = null;
 
-  // The PDF button: only for homes, in the Gone tab, when there is something to analyse.
-  // Its number can be higher than the tab's: a home you passed stays in Archive when it is sold.
-  const goneCount = mode === "home" && tab === "gone" ? goneReport().gone.length : 0;
-  $("gonePdf").hidden = !goneCount;
-  $("gonePdf").textContent = `Open PDF: analysis of all ${goneCount} gone homes`;
+  // The PDF button: only for homes, in the Gone tab, when there is something to analyse
+  $("gonePdf").hidden = !(mode === "home" && tab === "gone" && all.some((o) => isGone(o)));
 
   // The listings to show, in the chosen order: best score first, or newest first
   let list = all.filter((o) => inTab(o) && (!showF || !stFilter || statusOf(o) === stFilter));
@@ -101,16 +122,20 @@ function render() {
           (b.added_on || "").localeCompare(a.added_on || "") ||
           (b.listing_date || "").localeCompare(a.listing_date || ""),
   );
+
+  // Gone tab: the shortlisted group first. Inside each group, the chosen order stays.
+  if (tab === "gone") list.sort((a, b) => wasShortlisted(b) - wasShortlisted(a));
   $("count").textContent = list.length + " " + M().noun[list.length === 1 ? 0 : 1];
 
   // One card per listing, or a message if there are none
   $("list").innerHTML = list.length
     ? list
-        .map((o) => {
-          // s = score, r = your review, st = status, h = true for a home
+        .map((o, i) => {
+          // s = score, r = your review, st = your decision or the status, h = true for a home
           const s = score(o);
           const r = rv(o.id);
-          const st = statusOf(o);
+          const gone = isGone(o);
+          const st = gone ? decisionOf(o) : statusOf(o);
           const h = mode === "home";
 
           // The small figures on the card (see homes.js and companies.js).
@@ -119,11 +144,17 @@ function render() {
             .filter((c) => c[1])
             .map((c) => `<span class="chip">${c[0] ? c[0] + " " : ""}<b>${c[1]}</b></span>`)
             .join("");
-          return `<button class="card ${r.reviewed && tab === "closed" ? "done" : ""}" data-id="${esc(o.id)}">
+
+          // The coloured labels. A gone listing also keeps your own status: "Sold / gone" "Passed"
+          const labels = [gone ? "Sold / gone" : null, st !== "New" ? st : null]
+            .filter(Boolean)
+            .map((name) => `<span class="pill" style="background:${stColor(name)}">${name}</span>`)
+            .join("");
+          return `${tab === "gone" ? goneTitle(list, i) : ""}<button class="card ${r.reviewed && tab === "closed" ? "done" : ""}" data-id="${esc(o.id)}">
       <div class="ring" style="background:conic-gradient(${col(s)} ${((s || 0) / 5) * 360}deg,#ece6da 0)"><b>${s ?? "–"}</b></div>
       <div class="body"><div class="src-tag">${!r.seen && !r.reviewed ? '<span class="new">New</span>' : ""}${esc(site(o))}</div><div class="t">${esc(o.title)}</div><div class="meta">${h ? homeSubtitle(o) : companySubtitle(o)}</div>
-      <div class="chips">${st !== "New" ? `<span class="pill" style="background:${stColor(st)}">${st}</span>` : ""}${chips || '<span class="chip">No figures published</span>'}</div></div>
-      ${!r.reviewed && st === "New" ? `<span class="dot" style="background:${ageColor(ageDays(o))}" title="${ageDays(o) == null ? "" : "added " + ageDays(o) + " days ago"}"></span>` : ""}</button>`;
+      <div class="chips">${labels}${chips || '<span class="chip">No figures published</span>'}</div></div>
+      ${!r.reviewed && !gone && st === "New" ? `<span class="dot" style="background:${ageColor(ageDays(o))}" title="${ageDays(o) == null ? "" : "added " + ageDays(o) + " days ago"}"></span>` : ""}</button>`;
         })
         .join("")
     : `<div class="empty">${token ? (tab === "todo" ? (all.length ? "All caught up ✨<br>" : "") + "New finds land here every morning." : "Nothing here yet.") : ""}</div>`;

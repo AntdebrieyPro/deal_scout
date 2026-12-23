@@ -260,7 +260,7 @@ main {
   position: relative;
 }
 
-/* Faded card (Archive only) */
+/* Faded card (Passed tab only) */
 .card.done {
   opacity: 0.62;
 }

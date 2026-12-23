@@ -73,7 +73,8 @@ function simView() {
   const f = (k, l) =>
     `<div><label>${l}</label>${box(k, `inputmode="${MONEY.includes(k) ? "numeric" : "decimal"}" value="${fmtIn(k, s[k])}"`)}</div>`;
 
-  // Homes you can link, best score first. Passed, gone and unverified ones are left out, except the linked one.
+  // Homes you can link, best score first. Left out by status: Passed, Sold / gone and Unverified,
+  // except the linked one. A gone home that you shortlisted stays, for example after an auction.
   const opts = props
     .filter((x) => !CLOSED.includes(statusOf(x)) || x.id === L)
     .sort((a, b) => (score(b) ?? 0) - (score(a) ?? 0));
