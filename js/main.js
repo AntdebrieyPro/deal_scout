@@ -72,6 +72,10 @@ $("mode").onclick = (e) => {
   scrollTo({ top: 0 });
 };
 
+// While the page scrolls: flatten the corners of the white panel near the top.
+// "passive" tells the phone we never block the scroll, so it stays smooth.
+document.addEventListener("scroll", updateCorners, { passive: true });
+
 // When you come back to the app: load the latest data
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && token) loadData();

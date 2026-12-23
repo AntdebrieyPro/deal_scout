@@ -16,6 +16,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/core/helpers.js` | The app's memory, tabs, scores, dates and small tools; the empty `MODES` that each section fills |
   | `js/core/storage.js` | PIN encryption, reading and saving on GitHub |
   | `js/core/panel.js` | The sliding panel: open, close, swipe |
+  | `js/core/corners.js` | The round corners of the white panel, straight at the top of the screen |
   | `js/core/lock.js` | PIN screen, first-time setup and the Settings panel |
   | `js/core/listings.js` | Tabs, counters and the list of cards |
   | **`js/homes/`** | **Only for homes** |
@@ -34,6 +35,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | **Tests** (not loaded by the app) | |
   | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
   | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
+  | `js/core/corners.test.mjs` | Checks on the roundness of the white panel |
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 

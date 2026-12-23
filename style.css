@@ -24,7 +24,7 @@
   --purple: #7a5ea8;
   --gray: #8a8f98;
   --r: 18px;
-  --page-r: 26px;
+  --page-r: 26px; /* js/core/corners.js lowers it to 0 near the top of the screen */
   --safe-b: env(safe-area-inset-bottom);
 }
 
