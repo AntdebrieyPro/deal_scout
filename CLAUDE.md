@@ -30,6 +30,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | **`js/main.js`** | Button clicks and app start (always loaded last) |
   | **Tests** (not loaded by the app) | |
   | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
+  | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
@@ -87,7 +88,9 @@ For every visible change, passing tests are not enough: look at the result.
 2. **Simulator**: the loan and return simulator (see below). It can be linked to one home listing or used with manual figures.
 3. **Companies**: acquisition targets. Statuses: New, Shortlisted, Contacted, …
 
-Listing tabs are **To review · Shortlist · Archive · All**.
+Listing tabs are **To review · Shortlist · Archive · Gone**. Each listing is in exactly one tab, so the four numbers add up to "tracked".
+- **Archive**: Passed, Unverified, and listings switched to "Reviewed" while still New.
+- **Gone**: Sold / gone.
 - **NEW** badge: shown until the listing has been opened once (`seen` in reviews).
 - **Dot** on unreviewed listings, coloured by days since `added_on`: green < 3, orange 3–10, red > 10.
 - **Shortlist** has a status filter (centered). It resets when the tab or section changes.

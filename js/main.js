@@ -7,7 +7,7 @@
   Buttons carry a hidden note: data-t="short" in the HTML is read here as b.dataset.t.
 */
 
-// Tap on a tab: To review, Shortlist, Archive or All
+// Tap on a tab: To review, Shortlist, Archive or Gone
 $("tabs").onclick = (e) => {
   const b = e.target.closest("[data-t]");
   if (b) {

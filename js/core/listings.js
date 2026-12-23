@@ -9,14 +9,24 @@
   A common pattern: list.map(...).join("") makes one piece of HTML per item, then joins them.
 */
 
+// Find the one tab where a listing belongs.
+// In: listing o. Out: "todo", "short", "closed" (Archive) or "gone".
+// Why only one: the numbers on the four tabs then add up to the "tracked" counter.
+// Example: 10 to review + 3 shortlisted + 5 archived + 2 gone = 20 tracked
+function tabOf(o) {
+  const s = statusOf(o);
+  if (s === "Sold / gone") return "gone";
+  if (M().short.includes(s)) return "short";
+  if (CLOSED.includes(s)) return "closed";
+
+  // Still "New": once you switched on "Reviewed", it leaves To review.
+  // It goes to Archive, because otherwise no tab would show it.
+  return rv(o.id).reviewed ? "closed" : "todo";
+}
+
 // Does listing o belong in tab t? (t = the open tab if not given)
 function inTab(o, t = tab) {
-  const s = statusOf(o);
-  const r = rv(o.id).reviewed;
-  if (t === "todo") return !r && !CLOSED.includes(s);
-  if (t === "short") return M().short.includes(s);
-  if (t === "closed") return CLOSED.includes(s);
-  return true;
+  return tabOf(o) === t;
 }
 
 // Redraw the whole screen for the current section

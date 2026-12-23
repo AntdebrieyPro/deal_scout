@@ -22,10 +22,10 @@ const TABS = [
   ["todo", "To review"],
   ["short", "Shortlist"],
   ["closed", "Archive"],
-  ["all", "All"],
+  ["gone", "Gone"],
 ];
 
-// Listings with one of these statuses go to the Archive tab
+// Statuses of listings you are done with. "Sold / gone" goes to the Gone tab, the others to Archive.
 const CLOSED = ["Passed", "Sold / gone", "Unverified"];
 
 // Values already filled in on the setup screen: where your private data is stored
