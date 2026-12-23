@@ -218,8 +218,8 @@ function drawGoneMap(t, report, y, width, height) {
   card(P.left, y, width, height);
   title(3, "Where they were", P.left + 14, y + 20);
 
-  // 82 = the room for the title above the map and the legend under it
-  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 82 };
+  // 96 = the room for the title above the map and the legend under it
+  const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 96 };
   const homes = report.gone
     .map((r, i) => ({ ...r, number: i + 1 }))
     .filter((r) => r.lat != null && r.lng != null);
@@ -326,9 +326,9 @@ function drawGoneLegend(t, box, missing) {
     text(name, x + 8, y, { size: 8, color: C.muted });
   });
 
-  // The last place of the legend is free: use it if a home has no known place at all
-  const y = box.y + box.height + 43;
-  if (missing) text(missing + " without a place", box.x + 196, y, { size: 8, color: C.muted });
+  // Next to the title of the block, only if a home has no known place at all
+  const options = { size: 8, color: C.muted, align: "right" };
+  if (missing) text(missing + " without a place", box.x + box.width - 4, box.y - 10, options);
 }
 
 // Block 4: the homes on your shortlist, compared with gone homes of the same commune
@@ -454,8 +454,8 @@ async function gonePDF(win) {
 
   doc.addPage();
   t.page(2);
-  drawGoneMap(t, report, 30, 300, 314);
-  drawGoneShortlist(t, report, 346, 30, 314);
-  drawGoneList(t, report, 354);
+  drawGoneMap(t, report, 30, 300, 328);
+  drawGoneShortlist(t, report, 346, 30, 328);
+  drawGoneList(t, report, 368);
   showPDF(doc, "Gone homes " + todayText() + ".pdf", win);
 }

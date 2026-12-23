@@ -253,3 +253,20 @@ test("The shape of a landmark: right size, right place, not stretched", () => {
     [97, 194],
   ]);
 });
+
+test("The landmarks Antoine asked for are there, each with its own colour", () => {
+  const landmarks = run("LANDMARKS", []);
+  assert.deepEqual(landmarks.map(([name]) => name).sort(), [
+    "Cinquantenaire",
+    "Grand-Place",
+    "Palais de Justice",
+    "Place Flagey",
+    "Place Saint-Pierre",
+    "Place Stéphanie",
+    "Place du Châtelain",
+    "Square Ambiorix",
+    "Square Plasky",
+  ]);
+  const colors = new Set(landmarks.map(([, color]) => color.join()));
+  assert.equal(colors.size, landmarks.length);
+});
