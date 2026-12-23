@@ -160,6 +160,17 @@ const site = (o) => {
 const statusOf = (o) =>
   rv(o.id).status || (o.gone ? "Sold / gone" : o.unverified ? "Unverified" : "New");
 
+// Today's date, written like the dates in the data. Example: "2026-03-05"
+const todayText = () => new Date().toLocaleDateString("sv-SE");
+
+// Is the bidding period of this home finished? The last day itself still counts as open.
+const auctionEnded = (o, today) =>
+  o.sale_type === "Online auction" && !!o.auction_end && o.auction_end < today;
+
+// Is this home gone? Yes if the scout says so, if you say so, or if its auction is finished.
+// Why not only the status: a home you passed keeps the status "Passed" when it is sold.
+const isGone = (o, today) => !!o.gone || statusOf(o) === "Sold / gone" || auctionEnded(o, today);
+
 // Colour of a status, found in the lists of companies and homes
 const stColor = (s) =>
   s === "Unverified"

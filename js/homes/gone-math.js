@@ -14,9 +14,6 @@ const GONE_MIN = 5;
 // From this score, a home is a "high score" (same limit as the counter at the top of the app)
 const HIGH_SCORE = 3.5;
 
-// Today's date, written like the dates in the data. Example: "2026-03-05"
-const todayText = () => new Date().toLocaleDateString("sv-SE");
-
 // The middle value of a list, or null if it is empty. Empty values are ignored.
 // Why not the average: one very expensive home would pull the average up.
 // Example: 500, 700, 900 -> 700
@@ -38,14 +35,6 @@ function daysBetween(from, to) {
   const end = new Date(to.slice(0, 10) + "T12:00");
   return Math.max(0, Math.round((end - start) / 864e5));
 }
-
-// Is the bidding period of this home finished? The last day itself still counts as open.
-const auctionEnded = (o, today) =>
-  o.sale_type === "Online auction" && !!o.auction_end && o.auction_end < today;
-
-// Is this home gone? Yes if the scout says so, if you say so, or if its auction is finished.
-// Why not only the status: a home you passed keeps the status "Passed" when it is sold.
-const isGone = (o, today) => !!o.gone || statusOf(o) === "Sold / gone" || auctionEnded(o, today);
 
 // The commune without its postcode. Example: "Ixelles 1050" or "1050 Ixelles" -> "Ixelles"
 const communeName = (text) => (text || "Unknown").replace(/\d{4}/, "").trim();
