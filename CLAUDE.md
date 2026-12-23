@@ -167,7 +167,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 
 - **Language:** the app's interface is in **English**. Antoine writes in French or English: answer in the language he uses.
 - **Be straight:** if an idea isn't good or a label would be misleading (e.g. "monthly" on a yearly figure), say so, explain why, and propose a better option.
-- **Big visual changes:** for the PDF or a new layout, **show a draft first** and implement only after his OK.
+- **Publishing:** when a change is finished and checked, publish it directly, also for the PDF or a new layout. Do not ask first, unless Antoine said beforehand not to publish.
 - **Ambiguous requests:** when a request could mean two things (e.g. "delete the line"), ask which one before changing it.
 - **Explaining:** use plain words and real examples with his figures. He is learning to code, so explain what changed and why.
 - **Don't make up rules or numbers:** Belgian figures (taxes, allowances, bank rules) can change. Say when something should be checked with the notary, bank or architect.
