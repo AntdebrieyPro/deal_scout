@@ -1,5 +1,6 @@
 /*
   PDF: builds the one-page A4 report of a simulation, on the phone, with a tool called jsPDF.
+  gone-pdf.js also uses loadJsPDF, isStandalone and showPDF from this file.
 
   A PDF is drawn like on paper: you give the position of each text and each box.
     x goes from left to right, y from TOP to BOTTOM, in points (an A4 page is 595 x 842)
@@ -328,6 +329,11 @@ async function simPDF(s, o, win) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80) + ".pdf";
+  showPDF(doc, name, win);
+}
+
+// Show a finished PDF. In: the jsPDF document, the file name, the empty tab opened earlier (or null).
+function showPDF(doc, name, win) {
   const file = new File([doc.output("blob")], name, { type: "application/pdf" });
   const url = URL.createObjectURL(file);
 
