@@ -1,0 +1,147 @@
+/*
+  GONE MATH: the figures of the report on homes that are gone (sold, under option, removed...).
+  gone-pdf.js draws them. Nothing is drawn here.
+
+  Assumption agreed for the whole report: the last asking price is the sale price.
+  For an auction, it is the last bid the scout saw.
+
+  Uses core/helpers.js and homes.js. Short names: o = one home, r = one row of the report.
+*/
+
+// Below this number of homes, a median says little: the report shows it in a pale colour
+const GONE_MIN = 5;
+
+// From this score, a home is a "high score" (same limit as the counter at the top of the app)
+const HIGH_SCORE = 3.5;
+
+// Today's date, written like the dates in the data. Example: "2026-03-05"
+const todayText = () => new Date().toLocaleDateString("sv-SE");
+
+// The middle value of a list, or null if it is empty. Empty values are ignored.
+// Why not the average: one very expensive home would pull the average up.
+// Example: 500, 700, 900 -> 700
+function median(values) {
+  const sorted = values.filter((v) => v != null).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2) return sorted[middle];
+  return (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+// Number of days between two dates, or null if one is unknown.
+// Example: "2026-03-01" to "2026-03-15" -> 14
+function daysBetween(from, to) {
+  if (!from || !to) return null;
+
+  // 864e5 = the number of milliseconds in a day. Noon avoids time zone mistakes.
+  const start = new Date(from.slice(0, 10) + "T12:00");
+  const end = new Date(to.slice(0, 10) + "T12:00");
+  return Math.max(0, Math.round((end - start) / 864e5));
+}
+
+// Is the bidding period of this home finished? The last day itself still counts as open.
+const auctionEnded = (o, today) =>
+  o.sale_type === "Online auction" && !!o.auction_end && o.auction_end < today;
+
+// Is this home gone? Yes if the scout says so, if you say so, or if its auction is finished.
+// Why not only the status: a home you passed keeps the status "Passed" when it is sold.
+const isGone = (o, today) => !!o.gone || statusOf(o) === "Sold / gone" || auctionEnded(o, today);
+
+// The commune without its postcode. Example: "Ixelles 1050" or "1050 Ixelles" -> "Ixelles"
+const communeName = (text) => (text || "Unknown").replace(/\d{4}/, "").trim();
+
+// Turn a home into a row of the report, with everything the tables need
+function goneRow(o, today) {
+  const gone = isGone(o, today);
+  const status = statusOf(o);
+  const goneOn = o.gone_on || (auctionEnded(o, today) ? o.auction_end : null);
+  return {
+    id: o.id,
+    name: (o.address || o.title || "").split(",")[0],
+    commune: communeName(o.commune),
+    type: o.type || "Unknown",
+    peb: o.peb || "Unknown",
+    price: o.price || null,
+    m2: o.living_m2 || null,
+    perM2: o.price && o.living_m2 ? o.price / o.living_m2 : null,
+    score: score(o),
+    lat: o.lat ?? null,
+    lng: o.lng ?? null,
+    gone,
+    goneOn,
+    reason: o.sale_type === "Online auction" ? "auction ended" : o.gone_reason || null,
+    shortlisted: MODES.home.short.includes(status),
+    status: ["New", "Sold / gone"].includes(status) ? "No decision" : status,
+
+    // A home still for sale is counted until today
+    days: daysBetween(o.listing_date, gone ? goneOn : today),
+  };
+}
+
+// The figures of a group of rows: how many, prices, days online and scores
+function groupFigures(rows) {
+  const prices = rows.map((r) => r.price).filter((v) => v != null);
+  const days = rows.map((r) => r.days).filter((v) => v != null);
+  const scores = rows.map((r) => r.score).filter((v) => v != null);
+  return {
+    count: rows.length,
+    price: median(prices),
+    low: prices.length ? Math.min(...prices) : null,
+    high: prices.length ? Math.max(...prices) : null,
+    perM2: median(rows.map((r) => r.perM2)),
+    days: median(days),
+    daysKnown: days.length,
+    fast: days.filter((d) => d <= 14).length,
+    score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
+    highScores: scores.filter((s) => s >= HIGH_SCORE).length,
+  };
+}
+
+// Median price per m² for each value of a field, the largest group first.
+// In: rows, and the field: "commune", "type" or "peb".
+// Example out: [{ name: "Ixelles", count: 4, perM2: 3400 }]
+function perM2By(rows, field) {
+  const known = rows.filter((r) => r.perM2 != null);
+  const names = [...new Set(known.map((r) => r[field]))];
+  return names
+    .map((name) => {
+      const group = known.filter((r) => r[field] === name);
+      return { name, count: group.length, perM2: median(group.map((r) => r.perM2)) };
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+// Compare a home you may buy with gone homes of the same commune.
+// gap = difference in %. Example: 3850 per m² against 3250 -> +18.5
+function compareWithGone(r, gone) {
+  const near = gone.filter((g) => g.commune === r.commune && g.perM2 != null);
+  const gonePerM2 = median(near.map((g) => g.perM2));
+  const gap = r.perM2 && gonePerM2 ? (r.perM2 / gonePerM2 - 1) * 100 : null;
+  return { ...r, goneCount: near.length, gonePerM2, gap };
+}
+
+// Everything the report needs. today is given, so that the checks can choose the date.
+function goneReport(today = todayText()) {
+  const rows = props.map((o) => goneRow(o, today));
+
+  // The most recent first. Homes without a date go last.
+  const gone = rows
+    .filter((r) => r.gone)
+    .sort((a, b) => (b.goneOn || "").localeCompare(a.goneOn || ""));
+
+  // "Unverified" homes are left out: we do not know if they are really for sale
+  const unverified = props.filter((o) => statusOf(o) === "Unverified").map((o) => o.id);
+  const forSale = rows.filter((r) => !r.gone && !unverified.includes(r.id));
+  return {
+    gone,
+    shortlisted: gone.filter((r) => r.shortlisted),
+
+    // A home you never decided on counts as passed
+    passed: gone.filter((r) => !r.shortlisted),
+    forSale,
+    shortlistNow: forSale
+      .filter((r) => r.shortlisted)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .map((r) => compareWithGone(r, gone)),
+  };
+}

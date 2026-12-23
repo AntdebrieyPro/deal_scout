@@ -27,6 +27,13 @@ $("stf").onclick = (e) => {
   }
 };
 
+// Tap on "Open PDF" in the Gone tab.
+// Open the empty tab right at the tap: the browser would block it if we waited for the PDF.
+$("gonePdf").onclick = () => {
+  const win = isStandalone() ? null : window.open("", "_blank");
+  gonePDF(win);
+};
+
 // Tap on "Best score" or "Newest"
 $("sort").onclick = (e) => {
   const b = e.target.closest("[data-s]");

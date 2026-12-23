@@ -24,6 +24,9 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
   | `js/homes/simulator-page.js` | The Simulator tab |
   | `js/homes/pdf.js` | The one-page PDF |
+  | `js/homes/brussels-map.js` | Commune borders for the map in the gone homes report |
+  | `js/homes/gone-math.js` | The figures of the gone homes report |
+  | `js/homes/gone-pdf.js` | The gone homes report (PDF) |
   | **`js/companies/`** | **Only for companies** |
   | `js/companies/companies.js` | Company statuses, sub-scores and figures on the card |
   | `js/companies/company-detail.js` | Company detail panel |
@@ -31,6 +34,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | **Tests** (not loaded by the app) | |
   | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
   | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
+  | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
@@ -131,6 +135,16 @@ Listing tabs are **To review · Shortlist · Archive · Gone**. Each listing is 
 - **Opening:** opens in a new tab in a browser, or full screen inside the app with a Share button. Never use the share sheet directly.
 
 **ⓘ info buttons:** small, in the top-right corner of each box. The card closes only with its ✕.
+
+## The gone homes report: rules we agreed on
+
+"Open PDF" in the Gone tab of Homes. Two pages, more if the list is long.
+- **Assumption, written on every page:** the last asking price is the sale price. For an auction: the last bid seen.
+- **Gone** = marked gone by the scout (sold, under option, removed), marked "Sold / gone" by Antoine, or a Biddit auction whose bidding period is finished. His status does not hide it, so the report can count more homes than the Gone tab.
+- **Two groups:** Shortlisted / gone (Shortlisted, Visit planned, Offer made) and Passed / gone (all the others, also without a decision).
+- **Fewer than 5 homes** = pale or gray: too few to conclude.
+- **Left out on purpose:** rental yield (too few rents), negotiation margin (always 0% with the assumption).
+- **Data written by the scout for this report:** `gone_on`, `gone_reason`, `lat`, `lng`. A missing value is shown as a dash, never guessed.
 
 ## Before every change
 

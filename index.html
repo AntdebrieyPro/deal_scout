@@ -16,7 +16,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Deal Scout</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release, so phones load the new files. -->
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -103,6 +103,7 @@
           >
         </div>
         <div class="sort stf" id="stf" hidden></div>
+        <button class="btn ghost" id="gonePdf" hidden></button>
       </div>
       <!-- The list of cards, or the simulator page -->
       <main id="list"></main>
@@ -115,21 +116,24 @@
 
     <!-- The code. The order matters: core first, main last. -->
     <!-- Shared by homes and companies -->
-    <script src="js/core/helpers.js?v=6"></script>
-    <script src="js/core/storage.js?v=6"></script>
-    <script src="js/core/panel.js?v=6"></script>
-    <script src="js/core/lock.js?v=6"></script>
-    <script src="js/core/listings.js?v=6"></script>
+    <script src="js/core/helpers.js?v=7"></script>
+    <script src="js/core/storage.js?v=7"></script>
+    <script src="js/core/panel.js?v=7"></script>
+    <script src="js/core/lock.js?v=7"></script>
+    <script src="js/core/listings.js?v=7"></script>
     <!-- Only for homes -->
-    <script src="js/homes/homes.js?v=6"></script>
-    <script src="js/homes/home-detail.js?v=6"></script>
-    <script src="js/homes/simulator-math.js?v=6"></script>
-    <script src="js/homes/simulator-page.js?v=6"></script>
-    <script src="js/homes/pdf.js?v=6"></script>
+    <script src="js/homes/homes.js?v=7"></script>
+    <script src="js/homes/home-detail.js?v=7"></script>
+    <script src="js/homes/simulator-math.js?v=7"></script>
+    <script src="js/homes/simulator-page.js?v=7"></script>
+    <script src="js/homes/pdf.js?v=7"></script>
+    <script src="js/homes/brussels-map.js?v=7"></script>
+    <script src="js/homes/gone-math.js?v=7"></script>
+    <script src="js/homes/gone-pdf.js?v=7"></script>
     <!-- Only for companies -->
-    <script src="js/companies/companies.js?v=6"></script>
-    <script src="js/companies/company-detail.js?v=6"></script>
+    <script src="js/companies/companies.js?v=7"></script>
+    <script src="js/companies/company-detail.js?v=7"></script>
     <!-- Taps and app start -->
-    <script src="js/main.js?v=6"></script>
+    <script src="js/main.js?v=7"></script>
   </body>
 </html>

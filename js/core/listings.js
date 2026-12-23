@@ -86,6 +86,12 @@ function render() {
       .join("");
   } else stFilter = null;
 
+  // The PDF button: only for homes, in the Gone tab, when there is something to analyse.
+  // Its number can be higher than the tab's: a home you passed stays in Archive when it is sold.
+  const goneCount = mode === "home" && tab === "gone" ? goneReport().gone.length : 0;
+  $("gonePdf").hidden = !goneCount;
+  $("gonePdf").textContent = `Open PDF: analysis of all ${goneCount} gone homes`;
+
   // The listings to show, in the chosen order: best score first, or newest first
   let list = all.filter((o) => inTab(o) && (!showF || !stFilter || statusOf(o) === stFilter));
   list.sort(
