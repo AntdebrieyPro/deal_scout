@@ -24,6 +24,7 @@
   --purple: #7a5ea8;
   --gray: #8a8f98;
   --r: 18px;
+  --page-r: 26px;
   --safe-b: env(safe-area-inset-bottom);
 }
 
@@ -79,12 +80,28 @@ button {
   cursor: pointer;
 }
 
-/* ---------- Blue header: title, settings, sections, counters ---------- */
+/* ---------- Blue background: title, settings, sections, counters ---------- */
+/* "sticky" keeps it still while the white panel (.page) slides over it */
 header {
+  position: sticky;
+  top: 0;
+  z-index: 0;
   background: var(--navy);
   color: #f4f1ea;
   padding: calc(env(safe-area-inset-top) + 18px) 20px 22px;
-  border-radius: 0 0 26px 26px;
+}
+
+/* ---------- White panel: holds the tabs and the list, or the simulator ---------- */
+/* Its z-index is higher than the one of the header, so it passes in front of it.
+   min-height: even with a short list, it is tall enough to slide up to the top. */
+.page {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+  border-radius: var(--page-r) var(--page-r) 0 0;
+  min-height: calc(100vh - env(safe-area-inset-top));
+  min-height: calc(100dvh - env(safe-area-inset-top));
+  padding-bottom: 1px;
 }
 .top {
   display: flex;
@@ -173,8 +190,19 @@ h1 {
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 5;
-  background: var(--bg);
+  background: var(--navy);
   padding: 14px 16px 8px;
+}
+
+/* The white part of the bar, with round corners. The blue behind it fills the two corners,
+   so the cards do not show there when they scroll under the bar. */
+.controls::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  border-radius: var(--page-r) var(--page-r) 0 0;
 }
 .tabs {
   display: flex;
@@ -712,10 +740,9 @@ body {
   min-height: 100dvh;
 }
 .app {
-  background: var(--bg);
+  background: var(--navy);
   min-height: 100vh;
   min-height: 100dvh;
-  padding-bottom: 1px;
 }
 .lock {
   position: fixed;

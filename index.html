@@ -16,13 +16,13 @@
     <link rel="manifest" href="manifest.json" />
     <title>Deal Scout</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release, so phones load the new files. -->
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=9" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
     <div class="lock" id="lock" hidden></div>
     <div class="app">
-      <!-- Blue header: title, settings, the three sections and the counters -->
+      <!-- Blue background: title, settings, the three sections and the counters. It stays still. -->
       <header>
         <div class="top">
           <div>
@@ -92,21 +92,24 @@
         <div class="sync" id="sync"></div>
       </header>
 
-      <!-- Tabs, sorting and status filter (js/core/listings.js) -->
-      <div class="controls" id="controls">
-        <div class="tabs" id="tabs"></div>
-        <div class="row2">
-          <span id="count"></span
-          ><span class="sort" id="sort"
-            ><button data-s="score" class="on">Best score</button
-            ><button data-s="new">Newest</button></span
-          >
+      <!-- White panel: it slides up over the blue background when you scroll -->
+      <div class="page">
+        <!-- Tabs, sorting and status filter (js/core/listings.js) -->
+        <div class="controls" id="controls">
+          <div class="tabs" id="tabs"></div>
+          <div class="row2">
+            <span id="count"></span
+            ><span class="sort" id="sort"
+              ><button data-s="score" class="on">Best score</button
+              ><button data-s="new">Newest</button></span
+            >
+          </div>
+          <div class="sort stf" id="stf" hidden></div>
+          <button class="btn ghost" id="gonePdf" hidden>Open PDF analysis</button>
         </div>
-        <div class="sort stf" id="stf" hidden></div>
-        <button class="btn ghost" id="gonePdf" hidden>Open PDF analysis</button>
+        <!-- The list of cards, or the simulator page -->
+        <main id="list"></main>
       </div>
-      <!-- The list of cards, or the simulator page -->
-      <main id="list"></main>
     </div>
 
     <!-- Dark background, sliding panel and short messages, hidden until needed -->
@@ -116,24 +119,24 @@
 
     <!-- The code. The order matters: core first, main last. -->
     <!-- Shared by homes and companies -->
-    <script src="js/core/helpers.js?v=8"></script>
-    <script src="js/core/storage.js?v=8"></script>
-    <script src="js/core/panel.js?v=8"></script>
-    <script src="js/core/lock.js?v=8"></script>
-    <script src="js/core/listings.js?v=8"></script>
+    <script src="js/core/helpers.js?v=9"></script>
+    <script src="js/core/storage.js?v=9"></script>
+    <script src="js/core/panel.js?v=9"></script>
+    <script src="js/core/lock.js?v=9"></script>
+    <script src="js/core/listings.js?v=9"></script>
     <!-- Only for homes -->
-    <script src="js/homes/homes.js?v=8"></script>
-    <script src="js/homes/home-detail.js?v=8"></script>
-    <script src="js/homes/simulator-math.js?v=8"></script>
-    <script src="js/homes/simulator-page.js?v=8"></script>
-    <script src="js/homes/pdf.js?v=8"></script>
-    <script src="js/homes/brussels-map.js?v=8"></script>
-    <script src="js/homes/gone-math.js?v=8"></script>
-    <script src="js/homes/gone-pdf.js?v=8"></script>
+    <script src="js/homes/homes.js?v=9"></script>
+    <script src="js/homes/home-detail.js?v=9"></script>
+    <script src="js/homes/simulator-math.js?v=9"></script>
+    <script src="js/homes/simulator-page.js?v=9"></script>
+    <script src="js/homes/pdf.js?v=9"></script>
+    <script src="js/homes/brussels-map.js?v=9"></script>
+    <script src="js/homes/gone-math.js?v=9"></script>
+    <script src="js/homes/gone-pdf.js?v=9"></script>
     <!-- Only for companies -->
-    <script src="js/companies/companies.js?v=8"></script>
-    <script src="js/companies/company-detail.js?v=8"></script>
+    <script src="js/companies/companies.js?v=9"></script>
+    <script src="js/companies/company-detail.js?v=9"></script>
     <!-- Taps and app start -->
-    <script src="js/main.js?v=8"></script>
+    <script src="js/main.js?v=9"></script>
   </body>
 </html>
