@@ -81,22 +81,16 @@ button {
 }
 
 /* ---------- Blue background: title, settings, sections, counters ---------- */
-/* "sticky" keeps it still while the white panel (.page) slides over it */
+/* It scrolls up together with the white panel (.page) */
 header {
-  position: sticky;
-  top: 0;
-  z-index: 0;
   background: var(--navy);
   color: #f4f1ea;
   padding: calc(env(safe-area-inset-top) + 18px) 20px 22px;
 }
 
 /* ---------- White panel: holds the tabs and the list, or the simulator ---------- */
-/* Its z-index is higher than the one of the header, so it passes in front of it.
-   min-height: even with a short list, it is tall enough to slide up to the top. */
+/* min-height: even with a short list, it is tall enough to slide up to the top. */
 .page {
-  position: relative;
-  z-index: 1;
   background: var(--bg);
   border-radius: var(--page-r) var(--page-r) 0 0;
   min-height: calc(100vh - env(safe-area-inset-top));
