@@ -738,6 +738,15 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+/* While the PIN screen is open, the app behind it is invisible and exactly as tall as the
+   screen. Why: otherwise you could scroll it, and it would show behind the PIN screen. */
+html.locked .app {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  visibility: hidden;
+}
 .lock {
   position: fixed;
   top: 0;
