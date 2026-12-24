@@ -76,9 +76,13 @@ function photoOrTile(o, height) {
     style="height:${height}px" data-place="${esc(place)}" onerror="photoFailed(this)" />`;
 }
 
-// A photo did not load: put the plain tile in its place
+// A photo did not load: put the plain tile in its place, with the same height.
+// Then forget the two pages with photos, so that the photo gets another chance at the next redraw.
+// Example: you opened the app in a tunnel, and the internet is back.
 function photoFailed(img) {
-  img.outerHTML = photoTile(img.dataset.place, img.offsetHeight || PHOTO_HEIGHTS[0]);
+  img.outerHTML = photoTile(img.dataset.place, parseInt(img.style.height));
+  forgetHtml("list");
+  forgetHtml("overview");
 }
 
 // The small label on the photo: "Sold / gone", your status, "New", or nothing
@@ -157,10 +161,11 @@ function listHtml(list) {
 // redrawn, otherwise the keyboard would close at each letter.
 function drawFind() {
   // The tabs, each with its number of homes
-  $("tabs").innerHTML = TABS.map(([id, name]) => {
+  const tabs = TABS.map(([id, name]) => {
     const count = props.filter((o) => inTab(o, id)).length;
     return `<button data-t="${id}" aria-pressed="${tab === id}">${name} <i>${count}</i></button>`;
-  }).join("");
+  });
+  setHtml("tabs", tabs.join(""));
 
   // The button of My search is black once you have chosen a need
   $("needsButton").classList.toggle("active", hasNeeds());
@@ -188,5 +193,5 @@ function drawFind() {
   }
 
   $("count").textContent = countText(list.length, 0);
-  $("list").innerHTML = listHtml(list);
+  setHtml("list", listHtml(list));
 }

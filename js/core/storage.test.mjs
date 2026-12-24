@@ -43,3 +43,39 @@ test("Nothing is written in the header when all is well", async () => {
 test("A save that fails is still shown", async () => {
   assert.match(await lineAfterSaving(false), /Not saved yet.*no internet/);
 });
+
+// Load the data with a simulated GitHub. Out: the names of the files that were downloaded.
+// hasCompanies = is it an app with a section Companies? (companies.js adds MODES.biz)
+async function downloadedFiles(hasCompanies) {
+  const asked = [];
+  const element = { textContent: "", classList: { add() {}, remove() {} } };
+  const ctx = vm.createContext({
+    document: { getElementById: () => element },
+    localStorage: { getItem: () => null },
+    TextEncoder,
+    TextDecoder,
+    btoa,
+    atob,
+    render() {},
+    fetch: async (address) => {
+      asked.push(address.match(/(\w+)\.json/)[1]);
+      return { ok: true, status: 200, json: async () => ({ sha: "1", content: btoa("{}") }) };
+    },
+  });
+  for (const file of ["helpers.js", "storage.js"])
+    vm.runInContext(readFileSync(new URL("./" + file, import.meta.url), "utf8"), ctx);
+  const section = `{ statuses: [], label: "" }`;
+  vm.runInContext(`vault = { owner: "o", repo: "r" }; token = "t"; MODES.home = ${section}`, ctx);
+  if (hasCompanies) vm.runInContext(`MODES.biz = ${section}`, ctx);
+  await vm.runInContext("loadData()", ctx);
+  return asked.sort();
+}
+
+test("An app with companies downloads the three files", async () => {
+  assert.deepEqual(await downloadedFiles(true), ["opportunities", "properties", "reviews"]);
+});
+
+// Why: Dream shows no companies, so downloading them each time only costs time and data
+test("An app without companies does not download them", async () => {
+  assert.deepEqual(await downloadedFiles(false), ["properties", "reviews"]);
+});

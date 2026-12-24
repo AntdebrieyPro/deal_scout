@@ -19,7 +19,7 @@ for (const file of [
   "homes/places.js",
 ])
   vm.runInContext(readFileSync(new URL("../../js/" + file, import.meta.url), "utf8"), ctx);
-for (const file of ["./find.js", "./needs.js"])
+for (const file of ["./tools.js", "./find.js", "./needs.js"])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
 // Run a line of code with example values, and give back the answer as plain data
@@ -211,4 +211,15 @@ test("The source is only shown in To review, and never as an empty label", () =>
   }
   setUp([]);
   assert.ok(!run("homeCard(example.o, 0)", { o: { id: "x", title: "House" } }).includes("source"));
+});
+
+// Why the height of the style: on a page that is hidden, the measured height is 0
+test("A photo that fails is replaced by a tile of the same height", () => {
+  const img = { dataset: { place: "Ixelles 1050" }, style: { height: "160px" }, offsetHeight: 0 };
+  ctx.img = img;
+  vm.runInContext(`shownHtml.list = "the photos"; photoFailed(img)`, ctx);
+  assert.match(img.outerHTML, /height:160px.*Ixelles 1050/s);
+
+  // The page is forgotten: the photo is asked for again at the next redraw
+  assert.equal(run("shownHtml.list ?? null"), null);
 });

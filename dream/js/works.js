@@ -217,9 +217,9 @@ function addToWorks(id) {
 
 // Draw the Works tab. Called by render().
 function drawWorks() {
-  if (!isLoaded()) return ($("works").innerHTML = `<p class="empty">Loading your works…</p>`);
+  if (!isLoaded()) return setHtml("works", `<p class="empty">Loading your works…</p>`);
   const { o } = simLinked();
-  $("works").innerHTML = worksHtml(o);
+  setHtml("works", worksHtml(o));
   $("works").querySelector(".homeChoice").onchange = linkHome;
   $("addWork").onclick = () => addToWorks(o.id);
   $("works").onclick = (e) => {

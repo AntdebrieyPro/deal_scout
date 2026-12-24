@@ -72,11 +72,12 @@ function render() {
 
   // The bar. aria-current tells a screen reader which page is open.
   // It is drawn before the page: if the page fails, you can still go to another one.
-  $("bar").innerHTML = PAGES.map(
+  const buttons = PAGES.map(
     ([id, name, icon]) => `<button data-page="${id}" ${id === page ? 'aria-current="page"' : ""}>
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}" /></svg>
       ${name}</button>`,
-  ).join("");
+  );
+  setHtml("bar", buttons.join(""));
 
   // Show only the open page. Before the PIN, no page at all, so no home can be seen.
   for (const [id, , , draw] of PAGES) {

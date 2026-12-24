@@ -161,7 +161,7 @@ async function loadData() {
   $("sub").textContent = M().label + " · loading…";
   try {
     const [o, r, p] = await Promise.all([
-      getFile("data/opportunities.json"),
+      MODES.biz ? getFile("data/opportunities.json") : null, // only for an app that shows companies
       getFile("data/reviews.json"),
       getFile("data/properties.json").catch(() => null),
     ]);

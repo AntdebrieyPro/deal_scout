@@ -3,6 +3,24 @@
   The tools that both apps share are in js/core/helpers.js.
 */
 
+// ---------- Drawing a page ----------
+//
+// What each box shows now: its id, and the HTML we put in it
+const shownHtml = {};
+
+// Put HTML in a box, but only when it changed. Out: true if it was replaced.
+// Why: when you come back to the app, your data loads again and the page is redrawn. If nothing
+// changed, replacing it would make all the photos again, and could lose the tap of your finger.
+function setHtml(id, html) {
+  if (shownHtml[id] === html) return false;
+  shownHtml[id] = html;
+  $(id).innerHTML = html;
+  return true;
+}
+
+// Forget what a box shows, so that it is redrawn next time even if its HTML is the same
+const forgetHtml = (id) => delete shownHtml[id];
+
 // ---------- Buttons ----------
 //
 // Connect the buttons inside a box. action gets the button that was tapped.

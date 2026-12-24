@@ -254,23 +254,16 @@ function financeHtml({ o, s }) {
     <p class="help">Estimates only. Fee scale: Biddit Brussels sale conditions; check the allowance, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</p>`;
 }
 
-// The text of the page as it is now on the screen
-let shownFinance = "";
-
 // Draw the Finance tab. Called by render().
 // The text of the page is ready before it replaces the old one: a mistake in a figure can never
 // leave a page that looks good, but whose buttons are dead.
 function drawFinance() {
-  if (!isLoaded()) return ($("finance").innerHTML = `<p class="empty">Loading your figures…</p>`);
+  if (!isLoaded()) return setHtml("finance", `<p class="empty">Loading your figures…</p>`);
   const { o, s } = simLinked();
   const box = $("finance");
-  const html = financeHtml({ o, s });
 
-  // Nothing changed: leave the page alone. When you come back to the app, it loads your data again
-  // and calls render(). Replacing the buttons at that moment could lose the tap of your finger.
-  if (html === shownFinance && box.querySelector(".homeChoice")) return;
-  shownFinance = html;
-  box.innerHTML = html;
+  // Nothing changed: the page and its buttons are still there
+  if (!setHtml("finance", financeHtml({ o, s }))) return;
 
   box.querySelector(".homeChoice").onchange = linkHome;
   onTap(box, "[data-part]", (b) => {

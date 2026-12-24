@@ -116,5 +116,5 @@ const overviewHtml = () => endingSoonHtml() + shortlistHtml() + newHomesHtml();
 
 // Draw the Home tab
 function drawOverview() {
-  $("overview").innerHTML = overviewHtml();
+  setHtml("overview", overviewHtml());
 }
