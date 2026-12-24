@@ -19,6 +19,19 @@ const homeFigures = (o) => [
   ["Energy (PEB)", o.peb],
 ];
 
+// Who sells it, and since when the app knows it. Example: "Agence Exemple · added 5 Dec 2026"
+function sourceText(o) {
+  const added = o.added_on ? "added " + fmtDate(o.added_on) : "";
+  return [o.agency || o.source, added].filter(Boolean).join(" · ");
+}
+
+// The address of the home on Google Maps, or an empty text if only the commune is known: the map
+// would show the middle of the commune, as if the home were there. Only the address is sent.
+function googleMapsLink(o) {
+  if (!o.address) return "";
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(shareAddress(o));
+}
+
 // ---------- Next step ----------
 //
 // What to do next, for each status of a shortlisted home
@@ -98,10 +111,12 @@ function openHome(id) {
     .map(([name]) => `<button data-st="${esc(name)}">${esc(name)}</button>`)
     .join("");
 
-  openSheet(`${photoOrTile(o, 260)}
+  const mapsLink = googleMapsLink(o);
+  openSheet(`<div class="frame">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
     <h2>${esc(o.title)}</h2>
     <p class="muted">${esc(o.address || "Address on request")} · ${esc(o.area || o.commune)}</p>
     ${sale(o) ? `<p class="muted">${esc(sale(o))}</p>` : ""}
+    <p class="muted">${esc(sourceText(o))}</p>
     <div class="step" id="nextStep"><span>Next step</span><b id="nextStepText"></b></div>
     <dl class="figures">${figures}</dl>
     <h3>Coup de coeur</h3>
@@ -115,7 +130,8 @@ function openHome(id) {
     ${notesField(id)}
     <div class="pair"><button class="btn ghost" id="toFinance">Finance</button>
       <button class="btn ghost" id="toWorks">Works</button></div>
-    ${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
+    <div class="pair">${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
+      ${mapsLink ? `<a class="btn ghost" id="googleMaps" href="${esc(mapsLink)}" target="_blank" rel="noopener">Google Maps</a>` : ""}</div>
     <div class="pair"><button class="btn ghost" id="toCompare">Compare</button>
       <button class="btn ghost" id="toShare">Share</button></div>
     <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
@@ -133,6 +149,10 @@ function openHome(id) {
     chooseHearts(id, Number(b.dataset.heart));
     refreshHome(o);
   };
+
+  // Tap on the score: open its bubble
+  const badge = $("sheet").querySelector("[data-score]");
+  if (badge) badge.onclick = () => openScore(id);
 
   $("toFinance").onclick = () => openPageFor(id, "finance");
   $("toWorks").onclick = () => openPageFor(id, "works");

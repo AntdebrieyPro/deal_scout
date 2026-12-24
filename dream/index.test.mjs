@@ -79,3 +79,22 @@ test("Finance, Works and My search wait until your data is loaded", () => {
   assert.match(read("js/works.js"), /function drawWorks\(\) \{[^}]*isLoaded\(\)/);
   assert.match(read("js/my-search.js"), /function openMySearch\(\) \{[^}]*isLoaded\(\)/);
 });
+
+// Why: all the files share their names. With twice the same name, the last file wins without a
+// word, and the other one calculates with the wrong function. render() is replaced on purpose.
+test("No two files of Dream use the same name, except render", () => {
+  const names = files
+    .filter((f) => f.endsWith(".js"))
+    .flatMap((f) => [
+      ...new Set(
+        [...read(f).matchAll(/^(?:async function|function|const|let) (\w+)/gm)].map((m) => m[1]),
+      ),
+    ]);
+  const twice = names.filter((name, i) => names.indexOf(name) !== i);
+  assert.deepEqual(twice, ["render"]);
+});
+
+test("Dream loads the gone homes report, the same as the current app", () => {
+  for (const file of ["../js/homes/gone-math.js", "../js/homes/gone-pdf.js"])
+    assert.ok(files.includes(file), file);
+});

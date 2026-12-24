@@ -90,6 +90,13 @@ function cardLabel(o) {
   return r.seen || r.reviewed ? "" : "New";
 }
 
+// The score on the photo. A tap on it opens the bubble of score.js. Without a score: only a dash.
+// text = what is written in front of it, for example "Score ".
+function scoreBadge(o, text = "") {
+  if (score(o) == null) return `<span class="score">–</span>`;
+  return `<span class="score" data-score="${esc(o.id)}">${text}${score(o)}</span>`;
+}
+
 // One card. i = its position in the list, used to choose the height of the photo.
 function homeCard(o, i) {
   const label = cardLabel(o);
@@ -97,7 +104,7 @@ function homeCard(o, i) {
   return `<button class="home" data-id="${esc(o.id)}">
     <span class="frame">${photoOrTile(o, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length])}
       ${label ? `<span class="label">${esc(label)}</span>` : ""}
-      <span class="score">${score(o) ?? "–"}</span>
+      ${scoreBadge(o)}
     </span>
     <span class="title">${esc(o.title)}</span>
     <span class="facts">${esc(cardFacts(o))}</span>
@@ -117,6 +124,26 @@ function emptyText() {
   if (searchText.trim()) return "No home matches your search in this tab.";
   if (tab === "todo") return "All caught up. New homes arrive every morning.";
   return "Nothing here yet.";
+}
+
+// Two columns of photos. Each home keeps its position i in the list, to choose its photo height.
+function galleryHtml(list) {
+  const cards = list.map((o, i) => homeCard(o, i));
+  const columns = intoColumns(cards).map((column) => `<div>${column.join("")}</div>`);
+  return `<div class="gallery">${columns.join("")}</div>`;
+}
+
+// All the photos of the open tab. In Gone, there are two groups with a title: the homes you were
+// interested in, then the ones you passed or never decided on.
+function listHtml(list) {
+  if (!list.length) return `<p class="empty">${emptyText()}</p>`;
+  if (tab !== "gone") return galleryHtml(list);
+  const liked = list.filter((o) => wasShortlisted(o));
+  const passed = list.filter((o) => !wasShortlisted(o));
+  return [liked, passed]
+    .filter((group) => group.length)
+    .map((group) => goneTitle(group, 0) + galleryHtml(group))
+    .join("");
 }
 
 // Draw the Find page from the app's memory. The search field is in index.html and is not
@@ -143,6 +170,9 @@ function drawFind() {
   // Compare: only on the Shortlist, from two homes. Not on the map, which needs all the height.
   $("compareButton").hidden = onMap || tab !== "short" || shortlist().length < 2;
 
+  // The report: only on Gone, when there is a gone home. It always covers all of them.
+  $("goneReport").hidden = onMap || tab !== "gone" || !props.some((o) => isGone(o));
+
   // The two sorting buttons
   $("sort")
     .querySelectorAll("button")
@@ -156,11 +186,6 @@ function drawFind() {
     return drawMap(pins);
   }
 
-  // The photos. Each home keeps its position i in the whole list, to choose its photo height.
   $("count").textContent = countText(list.length, 0);
-  const cards = list.map((o, i) => homeCard(o, i));
-  const columns = intoColumns(cards).map((column) => `<div>${column.join("")}</div>`);
-  $("list").innerHTML = list.length
-    ? `<div class="gallery">${columns.join("")}</div>`
-    : `<p class="empty">${emptyText()}</p>`;
+  $("list").innerHTML = listHtml(list);
 }

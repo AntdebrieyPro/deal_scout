@@ -38,6 +38,13 @@ $("sort").onclick = (e) => {
 // Tap on "Compare my shortlist" in Find
 $("compareButton").onclick = openCompare;
 
+// Tap on "Open gone homes report".
+// Open the empty tab right at the tap: the browser would block it if we waited for the PDF.
+$("goneReport").onclick = () => {
+  const win = isStandalone() ? null : window.open("", "_blank");
+  gonePDF(win);
+};
+
 // Typing in the search field
 $("search").oninput = (e) => {
   searchText = e.target.value;
@@ -46,6 +53,9 @@ $("search").oninput = (e) => {
 
 // Tap on a home, on any page: remember it was seen (the New label goes away), then open it
 document.querySelector("main").onclick = (e) => {
+  // The score is on the card: check it first, otherwise the home would open too
+  const badge = e.target.closest("[data-score]");
+  if (badge) return openScore(badge.dataset.score);
   const card = e.target.closest("[data-id]");
   if (!card) return;
   const id = card.dataset.id;

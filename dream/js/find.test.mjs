@@ -137,3 +137,51 @@ test("The New label disappears once the home was opened", () => {
   setUp([home], { h1: { seen: true } });
   assert.ok(!run("homeCard(example.home, 0)", { home }).includes("New</span>"));
 });
+
+// ---------- The Gone tab ----------
+const goneHomes = [
+  { id: "a", title: "Liked", gone: true, scores: { location: 2 } },
+  { id: "b", title: "Not liked", gone: true, scores: { location: 5 } },
+  { id: "c", title: "Never decided", gone: true, scores: { location: 4 } },
+  { id: "d", title: "Sold after my offer", scores: { location: 3 } },
+];
+const goneReviews = {
+  a: { status: "Shortlisted" },
+  b: { status: "Passed" },
+  d: { status: "Sold / gone", before_gone: "Offer made" },
+};
+
+test("Gone: first the homes you were interested in, then the ones you passed", () => {
+  setUp(goneHomes, goneReviews, "gone");
+  const html = run('listHtml(homesToShow(""))');
+  const order = [
+    "Shortlisted, then gone · 2",
+    "Sold after my offer",
+    "Liked",
+    "Passed, then gone · 2",
+    ">Not liked",
+    "Never decided",
+  ].map((text) => html.indexOf(text));
+  assert.ok(!order.includes(-1), String(order));
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
+});
+
+test("Gone: a group without any home has no title", () => {
+  setUp(goneHomes.slice(1, 3), goneReviews, "gone");
+  const html = run('listHtml(homesToShow(""))');
+  assert.ok(html.includes("Passed, then gone · 2") && !html.includes("Shortlisted, then gone"));
+});
+
+test("The other tabs have no group titles", () => {
+  setUp([{ id: "x", title: "House" }]);
+  assert.ok(!run('listHtml(homesToShow(""))').includes("then gone"));
+});
+
+test("The score of a card can be tapped, but not when there is none", () => {
+  setUp([]);
+  assert.match(run("homeCard(example.o, 0)", { o: goneHomes[0] }), /data-score="a"/);
+  assert.ok(!run("homeCard(example.o, 0)", { o: { id: "n", title: "x" } }).includes("data-score"));
+});

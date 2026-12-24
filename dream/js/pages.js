@@ -55,6 +55,7 @@ function openPageFor(id, pageId) {
 
 // Redraw the bar and the open page, from the app's memory
 function render() {
+  closeScore(); // the bubble belongs to what was on the screen before
   $("sub").textContent = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
   $("pageTitle").textContent = PAGES.find(([id]) => id === page)[1];
 

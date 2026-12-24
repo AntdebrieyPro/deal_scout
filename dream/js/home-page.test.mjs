@@ -16,8 +16,10 @@ for (const file of [
   "../../js/core/storage.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
+  "../../js/homes/places.js",
   "./find.js",
   "./home-page.js",
+  "./share.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
@@ -88,4 +90,25 @@ test("Notes with < are shown as text, never run as code", () => {
   const html = run(`notesField("h1")`, { h1: { notes: "</textarea><script>bad</script>" } });
   assert.ok(!html.includes("<script>"));
   assert.equal(html.split("</textarea>").length, 2);
+});
+
+test("Agency and date added, in one line. What is missing is left out.", () => {
+  const text = (home) => run("sourceText(example.home)", {}, home);
+  assert.equal(
+    text({ agency: "Agence Exemple", source: "Immoweb", added_on: "2026-12-05" }),
+    "Agence Exemple · added 5 Dec 2026",
+  );
+  assert.equal(text({ source: "Immoweb", added_on: "2026-12-05" }), "Immoweb · added 5 Dec 2026");
+  assert.equal(text({ agency: "Agence Exemple" }), "Agence Exemple");
+  assert.equal(text({}), "");
+});
+
+// With only a commune, Google Maps would show the middle of the commune, as if it were the home
+test("Google Maps: only when the address is known, and only the address is sent", () => {
+  const link = (home) => run("googleMapsLink(example.home)", {}, home);
+  assert.equal(
+    link({ address: "Rue Exemple 12 & 14", commune: "Ixelles 1050", price: 485000 }),
+    "https://www.google.com/maps/search/?api=1&query=Rue%20Exemple%2012%20%26%2014%2C%20Ixelles%201050",
+  );
+  assert.equal(link({ commune: "Ixelles 1050" }), "");
 });

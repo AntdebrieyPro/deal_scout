@@ -434,6 +434,55 @@ section p {
   margin: 0;
 }
 
+/* The score can be tapped: a larger area around it reacts to the finger */
+[data-score]::after {
+  content: "";
+  position: absolute;
+  inset: -10px -8px -14px -14px;
+}
+.sheet .score {
+  font-size: 14px;
+  line-height: 22px;
+  padding: 4px 12px;
+  border-radius: 16px;
+}
+/* The four scores in the bubble: name, bar and figure */
+.scoreLines {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.scoreLines li {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+.scoreLines i {
+  height: 6px;
+  border-radius: 3px;
+  background: #3a3a3a;
+}
+.scoreLines u {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #ffffff;
+}
+.tipbox .scoreLines b {
+  padding: 0;
+  font-size: 15px;
+  text-align: right;
+}
+
+/* The title of a group in Gone */
+.sec {
+  margin: 8px 0 12px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
 /* Cards side by side. Without align-items, a card with less text would sit lower. */
 .gallery.even {
   align-items: start;
@@ -837,7 +886,8 @@ select {
   background: var(--ink);
   color: #ffffff;
 }
-#compareButton {
+#compareButton,
+#goneReport {
   margin: 4px 0 12px;
 }
 .columns {
