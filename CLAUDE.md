@@ -49,9 +49,9 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `next/style.css` | Its colours, sizes and layout |
   | `next/manifest.json` | Its name and icons on the iPhone home screen |
   | `next/js/find.js` | The Find page: search, tabs, sorting, photos |
-  | `next/js/home-page.js` | The panel of one home |
+  | `next/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `next/js/main.js` | Button clicks and start (always loaded last) |
-  | `next/index.test.mjs`, `next/js/find.test.mjs` | Its checks |
+  | `next/index.test.mjs`, `next/js/find.test.mjs`, `next/js/home-page.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -109,7 +109,7 @@ A new version is built next to the current app, step by step. Design and order o
 - **Shared files:** `next/index.html` also loads files from `js/`. A change in one of them changes both versions: check both, and increase `?v=` in **both** `index.html` files.
 - **`render()` exists twice:** `next/js/find.js` replaces the one of `js/core/listings.js` because it loads later.
 - **Never use `ds_mode`** in the new version: it belongs to the current app and can say "Companies".
-- **New data** goes in `reviews.json` under keys that start with `next:`, so the current app cannot overwrite it.
+- **New data** goes in `reviews.json` under keys that start with `next:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `next:<home id>`. Status and notes stay in the home's own record, shared by both versions.
 - The rules below about screens and colours are for the current app. The calculation rules are for both.
 
 ## The three tabs

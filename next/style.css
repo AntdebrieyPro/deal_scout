@@ -10,6 +10,7 @@
   --soft: #f3f3f2;
   --line: #e8e8e6;
   --warn: #b04a12;
+  --heart: #c8324a;
   --safe-t: env(safe-area-inset-top);
   --safe-b: env(safe-area-inset-bottom);
 }
@@ -360,6 +361,76 @@ header .muted {
 }
 .statuses button[aria-pressed="true"] {
   background: var(--ink);
+  color: #ffffff;
+}
+
+/* Next step of a shortlisted home */
+.step {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: #ffffff;
+}
+.step[hidden] {
+  display: none;
+}
+.step span {
+  font-size: 13px;
+  color: #bdbdba;
+}
+
+/* Coup de coeur: empty hearts are outlines, chosen hearts are filled */
+.hearts {
+  display: flex;
+  gap: 4px;
+  margin-left: -8px;
+}
+.hearts button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #8a8a87;
+}
+.hearts button.full {
+  color: var(--heart);
+}
+.hearts button.full svg {
+  fill: currentColor;
+}
+
+/* Notes. 16px text: with less, an iPhone zooms in when you tap the field. */
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+textarea::placeholder {
+  color: var(--muted);
+}
+
+/* A home is open and saving fails: show the warning above the panel, which would hide it */
+body:has(.sheet.on) .sync:not(:empty) {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--safe-b) + 16px);
+  z-index: 25;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--warn);
   color: #ffffff;
 }
 
