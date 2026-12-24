@@ -141,10 +141,6 @@ function goneListPages(rows, firstRoom, otherRoom) {
   return pages;
 }
 
-// In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
-// Without this, the map would look stretched.
-const LNG_RATIO = 0.632;
-
 // The part of Brussels shown on the map. It grows if a home is outside the usual part.
 // In: the homes, and the size of the map. Out: the point in the middle (lat, lng), and how
 // long one degree is on the map (perLat, perLng).

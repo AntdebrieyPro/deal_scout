@@ -8,13 +8,25 @@
 // The commune without its postcode. Example: "Ixelles 1050" or "1050 Ixelles" -> "Ixelles"
 const communeName = (text) => (text || "Unknown").replace(/\d{4}/, "").trim();
 
+// In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
+// Without this, the map would look stretched.
+const LNG_RATIO = 0.632;
+
+// Is this neighbourhood named in the listing? Example: "Flagey" in "Near Place Flagey" -> true
+function isNamedIn(o, name) {
+  const words = `${o.area || ""} ${o.title || ""}`.toLowerCase();
+  return words.includes(name.toLowerCase());
+}
+
+// The neighbourhood named in the listing: [name, latitude, longitude], or undefined if none is
+const neighbourhoodOf = (o) => NEIGHBOURHOODS.find(([name]) => isNamedIn(o, name));
+
 // Where a home goes on the map. approximate = true if only its neighbourhood or commune is known.
 // Why: some listings hide their address, and every home must still appear on the map.
 // Example: "European quarter (Schuman)" -> the Schuman roundabout, approximate
 function placeOf(o) {
   if (o.lat != null && o.lng != null) return { lat: o.lat, lng: o.lng, approximate: false };
-  const words = `${o.area || ""} ${o.title || ""}`.toLowerCase();
-  const near = NEIGHBOURHOODS.find(([name]) => words.includes(name.toLowerCase()));
+  const near = neighbourhoodOf(o);
   if (near) return { lat: near[1], lng: near[2], approximate: true };
 
   // No known neighbourhood: use the place where the name of the commune is written
