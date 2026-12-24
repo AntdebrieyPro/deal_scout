@@ -41,6 +41,18 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
+  The new version has its own files (see "The new version" below):
+
+  | File | What it holds |
+  |---|---|
+  | `next/index.html` | The page skeleton of the new version, and the links to its files and the shared ones |
+  | `next/style.css` | Its colours, sizes and layout |
+  | `next/manifest.json` | Its name and icons on the iPhone home screen |
+  | `next/js/find.js` | The Find page: search, tabs, sorting, photos |
+  | `next/js/home-page.js` | The panel of one home |
+  | `next/js/main.js` | Button clicks and start (always loaded last) |
+  | `next/index.test.mjs`, `next/js/find.test.mjs` | Its checks |
+
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
 - **Data is private and separate:** the private repo `AntdebrieyPro/deal_scout_data` holds `properties.json` (homes), `opportunities.json` (companies) and `reviews.json` (Antoine's statuses, notes, "seen" flags and simulator inputs). The app reads and writes them through the GitHub API with a token that is encrypted on the phone with his PIN.
@@ -89,6 +101,16 @@ For every visible change, passing tests are not enough: look at the result.
 - **Take screenshots before and after** in Chrome at iPhone size (390 x 844), open them and compare them with that list. Check the screens that changed, and the PDF if it changed.
 - **Use invented listings and a simulated GitHub.** Never ask for Antoine's PIN or token, and never show his real data in a screenshot. Claude in Chrome runs in his own browser: use it only if he asks.
 - **Say what was not seen.** Chrome is not Safari on an iPhone: Antoine checks swipes, the home-screen app and sharing on his phone.
+
+## The new version (folder `next/`)
+
+A new version is built next to the current app, step by step. Design and order of work: `docs/superpowers/specs/2026-12-24-next-version-design.md`. Address: `/deal_scout/next/`.
+- **The current app must keep working** until Antoine says the new version replaces it.
+- **Shared files:** `next/index.html` also loads files from `js/`. A change in one of them changes both versions: check both, and increase `?v=` in **both** `index.html` files.
+- **`render()` exists twice:** `next/js/find.js` replaces the one of `js/core/listings.js` because it loads later.
+- **Never use `ds_mode`** in the new version: it belongs to the current app and can say "Companies".
+- **New data** goes in `reviews.json` under keys that start with `next:`, so the current app cannot overwrite it.
+- The rules below about screens and colours are for the current app. The calculation rules are for both.
 
 ## The three tabs
 

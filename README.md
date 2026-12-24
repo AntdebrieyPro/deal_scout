@@ -18,6 +18,8 @@ It is plain HTML, CSS and JavaScript, with no build step: the files here are exa
 | `js/core/` | What homes and companies share: memory, PIN, saving, tabs, list of cards, sliding panel |
 | `js/homes/` | Only for homes: statuses, detail panel, simulator, PDF |
 | `js/companies/` | Only for companies: statuses, detail panel |
+| `next/` | The new version, built next to the current app. It also uses files from `js/`. |
+| `docs/` | The design and the plans of the new version |
 | `js/main.js` | What happens when you tap, and how the app starts |
 | `*.test.mjs` | Automatic checks, next to the code they check |
 | `CLAUDE.md` | The rules to follow when changing the app |

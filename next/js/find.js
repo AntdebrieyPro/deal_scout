@@ -1,0 +1,145 @@
+/*
+  FIND: the page with all your homes: search, tabs, sorting, and two columns of photos.
+
+  Uses the shared files of the current app (folder js/ at the top of the project):
+    core/helpers.js   the app's memory, scores, statuses and small tools
+    core/listings.js  the rules that put each home in one tab (tabOf, inTab, wasShortlisted)
+    homes/homes.js    how to write a price
+
+  render() at the bottom has the same name as the one in core/listings.js. This file loads
+  later, so this one is used. Why the same name: storage, panel and PIN call render() too.
+
+  Short names: o = one home, r = your review of it, s = its score.
+*/
+
+// What is typed in the search field
+let searchText = "";
+
+// Photo heights in pixels, used in turn. Why different: the page looks like a gallery, not a table.
+const PHOTO_HEIGHTS = [210, 160, 160, 210];
+
+// Make a text easy to compare: small letters, no accents.
+// Example: "Châtelain" -> "chatelain". "NFD" splits â into a and ^, then the ^ is removed.
+const simpleText = (text) =>
+  String(text ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+// Does home o match the search? Every word must be found somewhere, in any order.
+// Example: "ixelles exemple" finds "Rue Exemple 12, Ixelles 1050"
+function matchesSearch(o, text) {
+  const where = simpleText([o.title, o.address, o.area, o.commune].join(" "));
+  const words = simpleText(text).split(/\s+/);
+  return words.every((word) => where.includes(word));
+}
+
+// The homes to show: those of the open tab that match the search, in the chosen order.
+// In: the search text. Out: a sorted list of homes.
+function homesToShow(text) {
+  const list = props.filter((o) => inTab(o) && matchesSearch(o, text));
+  const byScore = (a, b) => (score(b) ?? 0) - (score(a) ?? 0);
+  const byDate = (a, b) => (b.added_on || "").localeCompare(a.added_on || "");
+  list.sort(sort === "score" ? byScore : byDate);
+
+  // Gone tab: the homes you had shortlisted first. Inside each group, the order stays.
+  if (tab === "gone") list.sort((a, b) => wasShortlisted(b) - wasShortlisted(a));
+  return list;
+}
+
+// Deal the homes over two columns, like cards: left, right, left, right.
+// Why: the best home is then top left, and the second best is next to it.
+function intoColumns(list) {
+  const left = list.filter((o, i) => i % 2 === 0);
+  const right = list.filter((o, i) => i % 2 === 1);
+  return [left, right];
+}
+
+// The text under the title. Example: "€485k · 165 m²". A missing figure is left out.
+function cardFacts(o) {
+  const price = o.price_label || eur(o.price);
+  const area = o.living_m2 ? o.living_m2 + " m²" : null;
+  return [price, area].filter(Boolean).join(" · ") || "No figures published";
+}
+
+// A plain tile with the commune, for a home without a photo
+function photoTile(place, height) {
+  return `<div class="photo tile" style="height:${height}px">${esc(place)}</div>`;
+}
+
+// The photo of a home, or the plain tile. height = in pixels.
+// data-place keeps the commune, in case the photo does not load (see photoFailed).
+function photoOrTile(o, height) {
+  const place = o.commune || "No photo";
+  if (!o.photo) return photoTile(place, height);
+  return `<img class="photo" src="${esc(o.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+    style="height:${height}px" data-place="${esc(place)}" onerror="photoFailed(this)" />`;
+}
+
+// A photo did not load: put the plain tile in its place
+function photoFailed(img) {
+  img.outerHTML = photoTile(img.dataset.place, img.offsetHeight || PHOTO_HEIGHTS[0]);
+}
+
+// The small label on the photo: "Sold / gone", your status, "New", or nothing
+function cardLabel(o) {
+  const r = rv(o.id);
+  if (isGone(o)) return "Sold / gone";
+  if (statusOf(o) !== "New") return statusOf(o);
+  return r.seen || r.reviewed ? "" : "New";
+}
+
+// One card. i = its position in the list, used to choose the height of the photo.
+function homeCard(o, i) {
+  const label = cardLabel(o);
+  return `<button class="home" data-id="${esc(o.id)}">
+    <span class="frame">${photoOrTile(o, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length])}
+      ${label ? `<span class="label">${esc(label)}</span>` : ""}
+      <span class="score">${score(o) ?? "–"}</span>
+    </span>
+    <span class="title">${esc(o.title)}</span>
+    <span class="facts">${esc(cardFacts(o))}</span>
+  </button>`;
+}
+
+// The text when there is nothing to show
+function emptyText() {
+  if (searchText.trim()) return "No home matches your search in this tab.";
+  if (tab === "todo") return "All caught up. New homes arrive every morning.";
+  return "Nothing here yet.";
+}
+
+// Redraw the page from the app's memory. The search field is in index.html and is not
+// redrawn, otherwise the keyboard would close at each letter.
+function render() {
+  const updatedText = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
+  $("sub").textContent = updatedText;
+
+  // Before the PIN: draw nothing
+  if (!token) {
+    $("tabs").innerHTML = "";
+    $("count").textContent = "";
+    $("list").innerHTML = "";
+    return;
+  }
+
+  // The tabs, each with its number of homes
+  $("tabs").innerHTML = TABS.map(([id, name]) => {
+    const count = props.filter((o) => inTab(o, id)).length;
+    return `<button data-t="${id}" aria-pressed="${tab === id}">${name} <i>${count}</i></button>`;
+  }).join("");
+
+  // The two sorting buttons
+  $("sort")
+    .querySelectorAll("button")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === sort));
+
+  // The homes. Each one keeps its position i in the whole list, to choose its photo height.
+  const list = homesToShow(searchText);
+  $("count").textContent = list.length + (list.length === 1 ? " home" : " homes");
+  const cards = list.map((o, i) => homeCard(o, i));
+  const columns = intoColumns(cards).map((column) => `<div>${column.join("")}</div>`);
+  $("list").innerHTML = list.length
+    ? `<div class="gallery">${columns.join("")}</div>`
+    : `<p class="empty">${emptyText()}</p>`;
+}

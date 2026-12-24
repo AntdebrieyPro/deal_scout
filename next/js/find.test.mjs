@@ -1,0 +1,132 @@
+/*
+  FIND TESTS: check which homes the Find page shows, in which order, and what is on a card.
+  Run all the tests of the app with:  node --test
+
+  They load the real files of the app, with invented homes.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+// Run the files in a small separate space, in the same order as next/index.html
+const ctx = vm.createContext({ console });
+for (const file of ["core/helpers.js", "core/listings.js", "homes/homes.js"])
+  vm.runInContext(readFileSync(new URL("../../js/" + file, import.meta.url), "utf8"), ctx);
+vm.runInContext(readFileSync(new URL("./find.js", import.meta.url), "utf8"), ctx);
+
+// Run a line of code with example values, and give back the answer as plain data
+function run(code, example = {}) {
+  ctx.example = example;
+  return JSON.parse(vm.runInContext(`JSON.stringify(${code})`, ctx));
+}
+
+// Put invented homes and reviews in the app's memory
+function setUp(homes, reviews = {}, tab = "todo", sort = "score") {
+  ctx.example = { homes, reviews, tab, sort };
+  vm.runInContext(
+    `mode = "home"; props = example.homes; reviews = example.reviews;
+     tab = example.tab; sort = example.sort;`,
+    ctx,
+  );
+}
+
+const home = {
+  id: "h1",
+  title: "House in Rue Exemple",
+  address: "Rue Exemple 12",
+  area: "Châtelain",
+  commune: "Ixelles 1050",
+};
+
+// Each line: [what you type, is the home found?]
+const searches = [
+  ["", true],
+  ["exemple", true],
+  ["EXEMPLE", true],
+  ["chatelain", true],
+  ["1050", true],
+  ["ixelles exemple", true],
+  ["  ixelles  ", true],
+  ["uccle", false],
+  ["ixelles uccle", false],
+];
+for (const [text, expected] of searches)
+  test(`Searching "${text}" ${expected ? "finds" : "does not find"} the home`, () =>
+    assert.equal(run("matchesSearch(example.home, example.text)", { home, text }), expected));
+
+test("Searching a home without address or area does not crash", () =>
+  assert.equal(run(`matchesSearch({ id: "x", title: "House" }, "uccle")`), false));
+
+const three = [
+  { id: "low", title: "Low", scores: { location: 2 }, added_on: "2026-03-03" },
+  { id: "high", title: "High", scores: { location: 5 }, added_on: "2026-03-01" },
+  { id: "none", title: "No score", added_on: "2026-03-05" },
+];
+
+test("Best score comes first, homes without a score last", () => {
+  setUp(three);
+  assert.deepEqual(run(`homesToShow("").map((o) => o.id)`), ["high", "low", "none"]);
+});
+
+test("Newest first", () => {
+  setUp(three, {}, "todo", "new");
+  assert.deepEqual(run(`homesToShow("").map((o) => o.id)`), ["none", "low", "high"]);
+});
+
+test("Only the homes of the open tab are shown", () => {
+  setUp(three, { low: { status: "Shortlisted" } }, "short");
+  assert.deepEqual(run(`homesToShow("").map((o) => o.id)`), ["low"]);
+});
+
+test("In Gone, the homes you shortlisted come first", () => {
+  const gone = three.map((o) => ({ ...o, gone: true }));
+  setUp(gone, { none: { status: "Shortlisted" } }, "gone");
+  assert.deepEqual(run(`homesToShow("").map((o) => o.id)`), ["none", "high", "low"]);
+});
+
+// Why: the best home must be top left, the second one next to it
+test("Homes go left, right, left, right", () =>
+  assert.deepEqual(run("intoColumns([1, 2, 3, 4, 5])"), [
+    [1, 3, 5],
+    [2, 4],
+  ]));
+
+// Each line: [the home, the text under its title]
+const facts = [
+  [{ price: 485000, living_m2: 165 }, "€485k · 165 m²"],
+  [{ price: 485000 }, "€485k"],
+  [{ living_m2: 165 }, "165 m²"],
+  [{ price: 485000, price_label: "From €485k" }, "From €485k"],
+  [{}, "No figures published"],
+];
+for (const [o, expected] of facts)
+  test(`Facts on a card: ${expected}`, () =>
+    assert.equal(run("cardFacts(example.o)", { o }), expected));
+
+test("A home without a photo shows its commune instead", () => {
+  const html = run("photoOrTile(example.home, 150)", { home });
+  assert.ok(!html.includes("<img"));
+  assert.ok(html.includes("Ixelles 1050"));
+});
+
+test("A home with a photo shows the photo", () => {
+  const html = run("photoOrTile(example.o, 150)", {
+    o: { ...home, photo: "https://x.test/a.jpg" },
+  });
+  assert.ok(html.includes('src="https://x.test/a.jpg"'));
+});
+
+test("A title with < is shown as text, never run as code", () => {
+  setUp([]);
+  const html = run("homeCard(example.o, 0)", { o: { id: "x", title: "<script>bad</script>" } });
+  assert.ok(!html.includes("<script>"));
+  assert.ok(html.includes("&lt;script&gt;"));
+});
+
+test("The New label disappears once the home was opened", () => {
+  setUp([home]);
+  assert.ok(run("homeCard(example.home, 0)", { home }).includes("New</span>"));
+  setUp([home], { h1: { seen: true } });
+  assert.ok(!run("homeCard(example.home, 0)", { home }).includes("New</span>"));
+});

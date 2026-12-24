@@ -1,0 +1,534 @@
+/*
+  STYLE of the new version: white background, black text, large photos.
+  How to read it is explained at the top of the style.css of the current app.
+*/
+
+/* ---------- Colours and shared values ---------- */
+:root {
+  --ink: #111111;
+  --muted: #666666;
+  --soft: #f3f3f2;
+  --line: #e8e8e6;
+  --warn: #b04a12;
+  --safe-t: env(safe-area-inset-top);
+  --safe-b: env(safe-area-inset-bottom);
+}
+
+/* ---------- Whole page ---------- */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 32px);
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Top of the page ---------- */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+  margin: 0;
+}
+header .muted {
+  min-height: 20px;
+}
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+.sync {
+  color: var(--warn);
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.sync:empty {
+  display: none;
+}
+
+/* Search field. 16px text: with less, an iPhone zooms in when you tap the field. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.search:focus-within {
+  outline: 2px solid var(--ink);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- Tabs and sorting ---------- */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 45px;
+  margin: 8px -20px 0;
+  padding: var(--safe-t) 20px 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 650;
+  border-color: var(--ink);
+}
+.tabs i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+.sort button {
+  height: 44px;
+  margin-left: 14px;
+}
+.sort button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* ---------- Homes ---------- */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.home {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 20px;
+}
+.frame {
+  display: block;
+  position: relative;
+  margin-bottom: 8px;
+}
+.photo {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.tile {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.label,
+.score {
+  position: absolute;
+  top: 8px;
+  padding: 3px 9px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 650;
+}
+.label {
+  left: 8px;
+  background: var(--ink);
+  color: #ffffff;
+}
+.score {
+  right: 8px;
+  background: #ffffff;
+}
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 20px;
+}
+.facts {
+  display: block;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 48px 20px;
+}
+
+/* ---------- Panel that slides up ---------- */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.veil.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* visibility: a closed panel must not be reachable with the keyboard */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-width: 560px;
+  margin: 0 auto;
+  max-height: calc(100vh - var(--safe-t) - 40px);
+  max-height: calc(100dvh - var(--safe-t) - 40px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  border-radius: 24px 24px 0 0;
+  padding: 0 20px calc(var(--safe-b) + 24px);
+  transform: translateY(105%);
+  visibility: hidden;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.3s;
+}
+.sheet.on {
+  transform: none;
+  visibility: visible;
+}
+.sheettop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 56px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+}
+.grab {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.x {
+  position: absolute;
+  right: -6px;
+  top: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+.sheet h2 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  margin: 16px 0 2px;
+}
+.sheet h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 650;
+  margin: 22px 0 6px;
+}
+.sheet p {
+  margin: 0;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.figures dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.figures dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.statuses button {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--soft);
+  font-weight: 500;
+}
+.statuses button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* ---------- Buttons, fields and messages ---------- */
+.btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 20px;
+  border-radius: 25px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn.ghost {
+  margin-top: 10px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.help {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 20px);
+  z-index: 30;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 20px);
+  transition: 0.3s;
+}
+.toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- PIN screen and first-time setup ---------- */
+/* While the PIN screen is open, the page behind it is hidden and cannot scroll */
+html.locked .app {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  visibility: hidden;
+}
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: auto;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--safe-t) + 15vh) 24px calc(var(--safe-b) + 24px);
+}
+.lock[hidden] {
+  display: none;
+}
+.lock .sub {
+  color: var(--muted);
+  text-align: center;
+  margin-top: 6px;
+}
+.dots {
+  display: flex;
+  gap: 18px;
+  margin: 32px 0 36px;
+}
+.dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+.dots i.f {
+  background: var(--ink);
+}
+.dots.busy i {
+  animation: pulse 0.7s infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+.dots.shake {
+  animation: shake 0.35s;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-10px);
+  }
+  40%,
+  80% {
+    transform: translateX(10px);
+  }
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 16px 26px;
+}
+.pad button {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--soft);
+  font-size: 28px;
+  font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pad button.down {
+  background: #d4d4d1;
+}
+.pad .ghost {
+  background: none;
+  font-size: 20px;
+}
+.err {
+  min-height: 22px;
+  margin-top: 14px;
+  color: var(--warn);
+}
+.link {
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.setup {
+  width: 100%;
+  max-width: 380px;
+}
+.setup .sub {
+  text-align: left;
+}
+.setup label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+.setup input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* For people who ask their phone for less movement */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
