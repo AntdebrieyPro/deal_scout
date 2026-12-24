@@ -59,7 +59,7 @@ const days = [
 ];
 for (const [from, to, expected] of days)
   test(`From ${from} to ${to}: ${expected} days`, () =>
-    assert.equal(run(`daysBetween("${from}", "${to}")`), expected));
+    assert.equal(run(`daysUntil("${from}", "${to}")`), expected));
 
 // Why: the last day of an auction still counts, and 7 days is the limit we agreed on.
 // The year is 2099 because tabOf moves an auction to Gone once its real date has passed.

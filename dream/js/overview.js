@@ -33,7 +33,7 @@ function shortlist() {
 //
 // Number of days from one date to another. Example: "2026-03-05" to "2026-03-08" -> 3
 // Why noon and Math.round: when the clock changes, a day has 23 or 25 hours instead of 24.
-function daysBetween(from, to) {
+function daysUntil(from, to) {
   const start = new Date(from + "T12:00");
   const end = new Date(to + "T12:00");
   const millisecondsPerDay = 24 * 60 * 60 * 1000;
@@ -45,7 +45,7 @@ function daysBetween(from, to) {
 function endingSoon(today = todayText()) {
   const isSoon = (o) => {
     if (o.sale_type !== "Online auction" || !o.auction_end) return false;
-    const left = daysBetween(today, o.auction_end);
+    const left = daysUntil(today, o.auction_end);
     return left >= 0 && left <= SOON_DAYS;
   };
   return shortlist()
@@ -55,7 +55,7 @@ function endingSoon(today = todayText()) {
 
 // When an auction ends, in words. Example: "Ends in 3 days, 8 Mar"
 function endsText(end, today = todayText()) {
-  const left = daysBetween(today, end);
+  const left = daysUntil(today, end);
   if (left === 0) return "Ends today";
   if (left === 1) return "Ends tomorrow";
   return `Ends in ${left} days, ${dm(end)}`;
