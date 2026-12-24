@@ -1253,7 +1253,8 @@ select {
   margin-top: 20px;
 }
 /* An iPhone draws a date field in its own way: this keeps it as wide and tall as the others */
-.unit input[type="date"] {
+.unit input[type="date"],
+.unit input[type="time"] {
   -webkit-appearance: none;
   appearance: none;
   text-align: left;
@@ -1284,6 +1285,145 @@ select {
 }
 .lineForm textarea {
   min-height: 90px;
+}
+
+/* ---------- Agenda ---------- */
+.week {
+  margin: 12px 0 4px;
+  padding: 4px 8px 10px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.weekTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.weekTop button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.weekTop button:disabled {
+  opacity: 0.25;
+}
+.weekDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekDays button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  border-radius: 14px;
+}
+.weekDays small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.weekDays b {
+  font-weight: 500;
+}
+.weekDays [aria-current] b {
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The dot of a day with something to do. The empty place keeps the days at the same height. */
+.weekDays i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.weekDays .busy {
+  background: var(--warn);
+}
+.weekDays [aria-pressed="true"] {
+  background: var(--ink);
+  color: #ffffff;
+}
+.weekDays [aria-pressed="true"] small {
+  color: #ffffff;
+}
+.agenda h3 {
+  margin: 18px 0 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.agenda h3.late {
+  color: var(--warn);
+}
+.todo {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+/* The circle is 22px, but the whole 44px reacts to the finger */
+.tick {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  margin-left: -11px;
+}
+.tick::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.tick path {
+  stroke: transparent;
+}
+.tick[aria-pressed="true"]::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.tick[aria-pressed="true"] svg {
+  position: relative;
+}
+.tick[aria-pressed="true"] path {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+/* Not an action of your own: a small dot, nothing to tick */
+.tick.none::before {
+  width: 6px;
+  height: 6px;
+  border: 0;
+  background: var(--ink);
+}
+.todoText {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 0;
+  text-align: left;
+}
+.todoText span {
+  display: block;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.todoText small {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo.done span {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 
 /* ---------- Compare ---------- */

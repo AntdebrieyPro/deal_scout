@@ -1,0 +1,176 @@
+/*
+  AGENDA TESTS: check what is to do, on which day, and what happens when you plan or finish it.
+  Run all the tests of the app with:  node --test
+
+  They load the real files of the app, with invented homes and amounts. "Today" is 5 March 2099,
+  a Thursday: far away, because an auction whose real date has passed moves to Gone.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const ctx = vm.createContext({ console });
+for (const file of [
+  "../../js/core/helpers.js",
+  "../../js/core/panel.js",
+  "../../js/core/listings.js",
+  "../../js/homes/homes.js",
+  "../../js/homes/simulator-math.js",
+  "../../js/homes/simulator-inputs.js",
+  "./tools.js",
+  "./find.js",
+  "./home-page.js",
+  "./agenda.js",
+  "./overview.js",
+  "./simulations.js",
+  "./sim-panels.js",
+  "./finance.js",
+  "./quotes.js",
+  "./works.js",
+])
+  vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
+vm.runInContext(
+  `function setReview(id, patch) { reviews[id] = { ...rv(id), ...patch }; }
+   globalThis.toast = () => {};`,
+  ctx,
+);
+
+const today = "2099-03-05";
+const homes = [
+  { id: "h1", title: "House <b>one</b>", scores: { a: 5 } },
+  { id: "h2", title: "House two", scores: { a: 3 } },
+];
+function run(code, reviews = {}, list = homes) {
+  ctx.example = structuredClone({ homes: list, reviews });
+  vm.runInContext(
+    `mode = "home"; props = example.homes; reviews = example.reviews; agendaDay = null; agendaWeek = 0;`,
+    ctx,
+  );
+  return JSON.parse(vm.runInContext(`JSON.stringify(${code} ?? null)`, ctx));
+}
+const todo = (title, date, more = {}) => ({ title, date, time: "", home: null, ...more });
+const titles = (reviews, list) => run(`agendaItems("${today}")`, reviews, list).map((x) => x.title);
+
+test("Your own actions are in the group of their day, in the order of the clock", () => {
+  const reviews = {
+    "dream:todo-a": todo("Later one", "2099-03-20"),
+    "dream:todo-b": todo("Afternoon", today, { time: "14:00" }),
+    "dream:todo-c": todo("Morning", today, { time: "09:30" }),
+    "dream:todo-d": todo("Late one", "2099-03-01"),
+    "dream:todo-e": todo("Tomorrow one", "2099-03-06"),
+    "dream:todo-f": todo("Last day of the 7", "2099-03-11"),
+    "dream:todo-g": todo("Just after", "2099-03-12"),
+    "dream:todo-h": todo("Some day", ""),
+    "dream:todo-i": todo("Deleted", today, { isDeleted: true }),
+  };
+  const groups = run(
+    `agendaGroups(agendaItems("${today}"), "${today}").map(([name, items]) => [name, items.map((x) => x.title)])`,
+    reviews,
+  );
+  assert.deepEqual(groups, [
+    ["Late", ["Late one"]],
+    ["Today", ["Morning", "Afternoon"]],
+    ["Tomorrow", ["Tomorrow one"]],
+    ["Next 7 days", ["Last day of the 7"]],
+    ["Later", ["Just after", "Later one"]],
+    ["To plan", ["Some day"]],
+  ]);
+});
+
+test("A finished action stays until the end of the day, so that you can undo it", () => {
+  const done = (doneOn) => ({ "dream:todo-a": todo("Call", today, { doneOn }) });
+  assert.deepEqual(titles(done(today)), ["Call"]);
+  assert.deepEqual(titles(done("2099-03-04")), []);
+  const [first, second] = run(
+    `(tickTodo("todo-a", "${today}"), [rv("dream:todo-a").doneOn, (tickTodo("todo-a", "${today}"), rv("dream:todo-a").doneOn)])`,
+    { "dream:todo-a": todo("Call", today) },
+  );
+  assert.deepEqual([first, second], [today, null]);
+});
+
+test("Each shortlisted home has its next step, until a visit is planned", () => {
+  const short = { h1: { status: "Shortlisted" } };
+  assert.deepEqual(titles(short), ["Plan a visit"]);
+  const visit = (more) => ({
+    "dream:todo-a": todo("Visit", "2099-03-07", { home: "h1", ...more }),
+  });
+  assert.deepEqual(titles({ ...short, ...visit() }), ["Visit"]);
+  assert.deepEqual(titles({ ...short, ...visit({ home: "h2" }) }).sort(), [
+    "Plan a visit",
+    "Visit",
+  ]);
+
+  const planned = { h1: { status: "Visit planned" } };
+  assert.deepEqual(titles(planned), ["Set the date of the visit"]);
+  const visited = { ...planned, ...visit({ doneOn: "2099-03-04" }) };
+  assert.deepEqual(titles(visited), ["Give your coup de coeur"]);
+  assert.deepEqual(titles({ ...visited, "dream:h1": { hearts: 4 } }), [
+    "Decide: make an offer or pass",
+  ]);
+  assert.deepEqual(titles({ h1: { status: "Passed" } }), []);
+});
+
+test("The end of a shortlisted auction is in the agenda", () => {
+  const auction = { ...homes[1], sale_type: "Online auction", auction_end: "2099-03-09" };
+  const items = run(`agendaItems("${today}")`, { h2: { status: "Offer made" } }, [auction]);
+  assert.deepEqual([items[0].title, items[0].date], ["Auction ends", "2099-03-09"]);
+  assert.ok(!titles({}, [auction]).includes("Auction ends")); // not on your shortlist
+});
+
+test("Payments still to make are in the agenda, once, also after a copy of the works", () => {
+  const payments = [
+    { id: "p1", name: "Deposit", amount: 5000, date: "2099-03-10", paid: false },
+    { id: "p2", name: "Paid one", amount: 900, date: "2099-03-01", paid: true },
+    { id: "p3", name: "Balance", amount: null, date: "", paid: false },
+  ];
+  const works = { name: "Works", home: "h2", works: [{ id: "l1", name: "Kitchen", payments }] };
+  const items = run(`agendaItems("${today}")`, { "dream:works-a": works, "dream:works-b": works });
+  assert.deepEqual(
+    items.map((x) => [x.title, x.date]),
+    [
+      ["Pay: Deposit, €5,000", "2099-03-10"],
+      ["Pay: Balance", ""],
+    ],
+  );
+});
+
+test("A visit with a date changes the status from Shortlisted to Visit planned, nothing else does", () => {
+  const status = (values, start = "Shortlisted") =>
+    run(`(saveTodo(${JSON.stringify(values)}), rv("h1").status)`, { h1: { status: start } });
+  assert.equal(status(todo("Visit", today, { home: "h1" })), "Visit planned");
+  assert.equal(status(todo("Visit", "", { home: "h1" })), "Shortlisted");
+  assert.equal(status(todo("Call the agency", today, { home: "h1" })), "Shortlisted");
+  assert.equal(status(todo("Second visit", today, { home: "h1" }), "Offer made"), "Offer made");
+});
+
+test("The strip shows 7 days from today, with a dot on the days with something", () => {
+  const html = run(`weekHtml(agendaItems("${today}"), "${today}")`, {
+    "dream:todo-a": todo("Call", "2099-03-07"),
+  });
+  const days = [...html.matchAll(/data-day="([\d-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([days[0], days[6], days.length], [today, "2099-03-11", 7]);
+  assert.equal(html.match(/class="busy"/g).length, 1);
+  assert.match(html, /5 – 11 Mar/);
+});
+
+test("Adding days: over the end of a month, a year, and a change of the clock", () => {
+  assert.equal(run(`addDays("2026-12-30", 3)`), "2027-01-02");
+  assert.equal(run(`addDays("2026-03-27", 3)`), "2026-03-30");
+});
+
+test("One chosen day: only that day, or a message", () => {
+  const reviews = { "dream:todo-a": todo("Call", "2099-03-07"), h1: { status: "Shortlisted" } };
+  const day = (text) => run(`(agendaDay = "${text}", agendaHtml("${today}"))`, reviews);
+  assert.ok(day("2099-03-07").includes("Call") && !day("2099-03-07").includes("Plan a visit"));
+  assert.match(day("2099-03-08"), /Nothing planned/);
+});
+
+test("Titles with < are shown as text, never run as code", () => {
+  const html = run(`agendaHtml("${today}")`, {
+    h1: { status: "Shortlisted" },
+    "dream:todo-a": todo("<script>bad</script>", today, { home: "h1" }),
+  });
+  assert.ok(!html.includes("<script>") && !html.includes("<b>one"));
+  assert.ok(!/undefined|null|NaN/.test(html));
+});

@@ -261,7 +261,15 @@ const homesToLinkHtml = (text) =>
 
 // back = what to do once a home is chosen
 function openHomeChoice(kind, back) {
-  const { home } = currentSim(kind);
+  chooseHome(currentSim(kind).home, (homeId) => {
+    linkHome(kind, homeId);
+    back();
+  });
+}
+
+// The panel to choose a home, also used by the agenda. home = the one linked now, or null.
+// choose = what to do with the id of the home you tap, or with null for "No home".
+function chooseHome(home, choose) {
   openSheet(`<div id="homeChoice"><h2>Link a home</h2>
     ${textField("Search", `id="homeSearch" placeholder="Street or commune"`, "")}
     ${home ? `<button class="btn ghost" data-none>No home</button>` : ""}
@@ -269,8 +277,6 @@ function openHomeChoice(kind, back) {
   $("homeSearch").oninput = (e) => ($("homesToLink").innerHTML = homesToLinkHtml(e.target.value));
   $("homeChoice").onclick = (e) => {
     const row = e.target.closest("[data-id]");
-    if (!row && !e.target.closest("[data-none]")) return;
-    linkHome(kind, row ? row.dataset.id : null);
-    back();
+    if (row || e.target.closest("[data-none]")) choose(row ? row.dataset.id : null);
   };
 }

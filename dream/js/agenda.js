@@ -1,0 +1,297 @@
+/*
+  AGENDA: what you have to do or plan, at the top of the Home tab.
+  It puts together four kinds of things:
+    own       the actions you add with +, such as "Call the agency" on Friday at 10:00
+    auction   the end of the auctions on your shortlist
+    payment   the payments of the works that are not paid yet
+    step      the next step of each shortlisted home, such as "Plan a visit"
+  Only your own actions are saved here. The others are read again each time, so they are always right.
+
+  Your own actions: one record each, "dream:todo-<id>" =
+    { title, date, time, home, doneOn }   doneOn = the day you finished it, or null
+
+  Short names: o = one home. Dates are texts such as "2026-03-05", and "" when there is none.
+*/
+
+const TODO_START = "todo-";
+
+// Quick choices in the form
+const TODO_IDEAS = [
+  "Visit",
+  "Call the agency",
+  "Ask for a quote",
+  "See the bank",
+  "See the notary",
+];
+
+// What the strip of days shows: how many weeks after this one, and the day you tapped (or null)
+let agendaWeek = 0;
+let agendaDay = null;
+
+// ---------- Dates ----------
+//
+// The day a number of days later. Noon avoids landing on the wrong day when the clock changes.
+function addDays(date, days) {
+  const day = new Date(date + "T12:00");
+  day.setDate(day.getDate() + days);
+  return day.toLocaleDateString("sv-SE");
+}
+
+// One date in words. parts = what to show. Example: { weekday: "short" } -> "Sat"
+const dayText = (date, parts) => new Date(date + "T12:00").toLocaleDateString("en-GB", parts);
+
+// ---------- Your own actions ----------
+//
+// All of them, with their id. Left out: the deleted ones.
+function ownTodos() {
+  return Object.keys(reviews)
+    .filter((key) => key.startsWith("dream:" + TODO_START) && !rv(key).isDeleted)
+    .map((key) => ({ ...rv(key), id: key.slice("dream:".length) }));
+}
+
+// Is this action a visit? Its title says so, in English or in French.
+const isVisit = (todo) => /visit/i.test(todo.title);
+
+// Save an action: a new one, or a change (then it has an id).
+// A visit with a date moves its home from Shortlisted to Visit planned: that is what it means.
+function saveTodo({ id, title, date, time, home, doneOn }) {
+  const values = { title, date, time: date ? time : "", home, doneOn: doneOn || null };
+  setReview("dream:" + (id || TODO_START + newId()), values, true);
+  if (home && date && !doneOn && isVisit(values) && rv(home).status === "Shortlisted") {
+    setReview(home, { status: "Visit planned" }, true);
+    return toast("Saved. Status: Visit planned");
+  }
+  toast("Saved");
+}
+
+// Tap on the circle: done, or not done after all
+function tickTodo(id, today = todayText()) {
+  setReview("dream:" + id, { doneOn: rv("dream:" + id).doneOn ? null : today }, true);
+}
+
+// Why the record stays, empty: without it, another phone would bring the action back
+const deleteTodo = (id) =>
+  setReview("dream:" + id, { title: "", home: null, isDeleted: true }, true);
+
+// ---------- Everything there is to do ----------
+//
+// The next step of a shortlisted home, or null when a visit is already in the agenda.
+// plans = true when a tap opens the form of a visit.
+function homeStep(o, todos) {
+  const visits = todos.filter((todo) => todo.home === o.id && isVisit(todo));
+  if (visits.some((visit) => !visit.doneOn)) return null;
+  if (statusOf(o) === "Offer made") return { title: nextStep(o) };
+  if (visits.length)
+    return { title: heartsOf(o.id) ? "Decide: make an offer or pass" : "Give your coup de coeur" };
+  const hasStatus = statusOf(o) === "Visit planned";
+  return { title: hasStatus ? "Set the date of the visit" : nextStep(o), plans: true };
+}
+
+// The payments that are not paid yet. A copy of works has the same payments: they count once.
+function paymentsToMake() {
+  const found = new Map();
+  for (const works of allSims("works"))
+    for (const line of worksLines(works.id))
+      for (const payment of partsOf(line, "payments"))
+        if (!payment.paid && !found.has(payment.id))
+          found.set(payment.id, { works, line, payment });
+  return [...found.values()];
+}
+
+// The list of all the things to do, sorted by date and time. Without a date: at the end.
+// Each one: { kind, title, about, date, time } and what a tap needs.
+function agendaItems(today = todayText()) {
+  const homeTitle = (id) => props.find((o) => o.id === id)?.title || "";
+  const todos = ownTodos();
+  const own = todos
+    .filter((todo) => !todo.doneOn || todo.doneOn === today)
+    .map((todo) => ({ ...todo, kind: "own", about: homeTitle(todo.home) }));
+
+  const mine = shortlist();
+  const auctions = mine
+    .filter((o) => o.sale_type === "Online auction" && o.auction_end >= today)
+    .map((o) => ({
+      kind: "auction",
+      title: "Auction ends",
+      about: o.title,
+      date: o.auction_end.slice(0, 10),
+      home: o.id,
+    }));
+
+  const payments = paymentsToMake().map(({ works, line, payment }) => ({
+    kind: "payment",
+    title: `Pay: ${nameOf(payment)}${payment.amount ? ", " + eurF(payment.amount) : ""}`,
+    about: [nameOf(line), homeTitle(works.home)].filter(Boolean).join(" · "),
+    date: payment.date || "",
+    place: [works.id, line.id, payment.id],
+  }));
+
+  const steps = mine
+    .map((o) => ({ step: homeStep(o, todos), o }))
+    .filter(({ step }) => step)
+    .map(({ step, o }) => ({ kind: "step", ...step, about: o.title, date: "", home: o.id }));
+
+  const order = (item) => (item.date || "9999") + (item.time || "");
+  return [...own, ...auctions, ...payments, ...steps].sort((a, b) =>
+    order(a).localeCompare(order(b)),
+  );
+}
+
+// The same list in groups: [name, items]. Empty groups are left out.
+function agendaGroups(items, today = todayText()) {
+  const tomorrow = addDays(today, 1);
+  const lastDay = addDays(today, 6);
+  const groupOf = ({ date }) => {
+    if (!date) return "To plan";
+    if (date < today) return "Late";
+    if (date === today) return "Today";
+    if (date === tomorrow) return "Tomorrow";
+    return date <= lastDay ? "Next 7 days" : "Later";
+  };
+  return ["Late", "Today", "Tomorrow", "Next 7 days", "Later", "To plan"]
+    .map((name) => [name, items.filter((item) => groupOf(item) === name)])
+    .filter(([, list]) => list.length);
+}
+
+// ---------- On the screen ----------
+//
+// The strip of 7 days, starting today, with arrows to the next weeks
+function weekHtml(items, today = todayText()) {
+  const first = addDays(today, agendaWeek * 7);
+  const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(first, n));
+  const last = days[6];
+  const isSameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const from = dayText(
+    first,
+    isSameMonth ? { day: "numeric" } : { day: "numeric", month: "short" },
+  );
+  const buttons = days.map((day) => {
+    const isBusy = items.some((item) => item.date === day && !item.doneOn);
+    const name = dayText(day, { weekday: "long", day: "numeric", month: "long" });
+    return `<button data-day="${day}" aria-pressed="${day === agendaDay}" aria-label="${name}${isBusy ? ", something to do" : ""}"
+      ${day === today ? 'aria-current="date"' : ""}><small>${dayText(day, { weekday: "short" })}</small>
+      <b>${dayText(day, { day: "numeric" })}</b><i ${isBusy ? 'class="busy"' : ""}></i></button>`;
+  });
+  const arrow = (step, label, path) =>
+    `<button data-week="${step}" aria-label="${label}" ${agendaWeek + step < 0 ? "disabled" : ""}>
+      <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="${path}" /></svg></button>`;
+  return `<div class="week"><div class="weekTop">${arrow(-1, "Earlier", "M7 1L1 7l6 6")}
+      <span>${from} – ${dayText(last, { day: "numeric", month: "short" })}</span>${arrow(1, "Later", "M1 1l6 6-6 6")}</div>
+    <div class="weekDays">${buttons.join("")}</div></div>`;
+}
+
+// One line. A tap opens what it is about: your action, the payment, the home, or a new visit.
+function todoLine(item, today) {
+  const { kind, date, time } = item;
+  const day =
+    date && date !== today
+      ? dayText(date, { weekday: "short", day: "numeric", month: "short" })
+      : "";
+  const about = [[day, time].filter(Boolean).join(" "), item.about].filter(Boolean).join(" · ");
+  const isDone = Boolean(item.doneOn);
+  const tap = {
+    own: () => `data-todo="${esc(item.id)}"`,
+    payment: () => `data-pay="${esc(item.place.join(" "))}"`,
+    auction: () => `data-id="${esc(item.home)}"`,
+    step: () => (item.plans ? "data-plan" : "data-id") + `="${esc(item.home)}"`,
+  }[kind]();
+  const circle =
+    kind === "own"
+      ? `<button class="tick" data-tick="${esc(item.id)}" aria-pressed="${isDone}" aria-label="Done: ${esc(item.title)}"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" /></svg></button>`
+      : `<span class="tick none"></span>`;
+  return `<div class="todo ${isDone ? "done" : ""}">${circle}<button class="todoText" ${tap}>
+    <span>${esc(item.title)}</span>${about ? `<small>${esc(about)}</small>` : ""}</button></div>`;
+}
+
+// The whole part "To do" of the Home tab
+function agendaHtml(today = todayText()) {
+  const items = agendaItems(today);
+  const group = (name, list) =>
+    `<h3 class="${name === "Late" ? "late" : ""}">${name}</h3>${list.map((item) => todoLine(item, today)).join("")}`;
+  let list;
+  if (agendaDay) {
+    const ofDay = items.filter((item) => item.date === agendaDay);
+    const name = dayText(agendaDay, { weekday: "long", day: "numeric", month: "long" });
+    list = ofDay.length
+      ? group(name, ofDay)
+      : `<h3>${name}</h3><p class="muted">Nothing planned.</p>`;
+  } else {
+    list = agendaGroups(items, today)
+      .map(([name, some]) => group(name, some))
+      .join("");
+    list ||= `<p class="muted">Nothing to do. Tap + Add for a visit, a call or an appointment.</p>`;
+  }
+  return `<section class="agenda"><div class="titleRow"><h2>To do</h2>
+    <button class="btn small" data-add>+ Add</button></div>${weekHtml(items, today)}${list}</section>`;
+}
+
+// ---------- Taps ----------
+//
+// A tap somewhere in the Home tab. Out: true if it was for the agenda.
+function tapAgenda(e) {
+  const b = e.target.closest(".agenda button");
+  if (!b) return false;
+  const { day, week, tick, todo, pay, plan } = b.dataset;
+  if (day) {
+    agendaDay = agendaDay === day ? null : day; // a second tap shows everything again
+    render();
+  } else if (week) {
+    agendaWeek += Number(week);
+    agendaDay = null;
+    render();
+  } else if (tick) {
+    tickTodo(tick);
+    render();
+  } else if (todo) openTodo(ownTodos().find((x) => x.id === todo));
+  else if (pay) {
+    const [worksId, lineId, partId] = pay.split(" ");
+    openPart(worksId, lineId, "payments", partId, closeSheet);
+  } else if (plan) openTodo({ title: "Visit", date: "", time: "", home: plan });
+  else if ("add" in b.dataset) openTodo({ title: "", date: agendaDay || "", time: "", home: null });
+  else return false; // a home: main.js opens it
+  return true;
+}
+
+// ---------- The form ----------
+//
+// The form of one action. todo = its values, with an id if it exists already.
+// Nothing is saved before the button Save: the cross leaves everything as it was.
+function openTodo(todo) {
+  if (!isLoaded()) return toast("Your data is still loading");
+  const values = { ...todo };
+  const o = props.find((x) => x.id === values.home);
+  const ideas = TODO_IDEAS.map((idea) => `<button data-idea="${idea}">${idea}</button>`);
+  openSheet(`<div class="lineForm" id="todoForm"><h2>${todo.id ? "Action" : "New action"}</h2>
+    ${textField("What", `id="todoTitle" placeholder="For example: second visit"`, values.title)}
+    <div class="choices">${ideas.join("")}</div>
+    <div class="fields">${textField("Date", `id="todoDate" type="date"`, values.date)}
+      ${textField("Time", `id="todoTime" type="time"`, values.time || "")}</div>
+    <h3>Home</h3>
+    <button class="partLine" id="todoHome"><span>${esc(o ? o.title : "No home linked")}</span><b>Change</b></button>
+    <button class="btn" id="todoSave">Save</button>
+    ${o ? `<button class="btn ghost" id="todoOpen">Open this home</button>` : ""}
+    ${todo.id ? `<button class="btn ghost" id="todoRemove">Remove this action</button>` : ""}</div>`);
+
+  $("todoTitle").oninput = (e) => (values.title = e.target.value);
+  $("todoDate").onchange = (e) => (values.date = e.target.value);
+  $("todoTime").onchange = (e) => (values.time = e.target.value);
+  onTap($("todoForm"), "[data-idea]", (b) => {
+    values.title = b.dataset.idea;
+    $("todoTitle").value = b.dataset.idea;
+  });
+  $("todoHome").onclick = () => chooseHome(values.home, (home) => openTodo({ ...values, home }));
+  $("todoSave").onclick = () => {
+    values.title = values.title.trim();
+    if (!values.title) return toast("First say what there is to do");
+    if (values.time && !values.date) return toast("Choose a date too");
+    saveTodo(values);
+    closeSheet();
+  };
+  if ($("todoOpen")) $("todoOpen").onclick = () => openHome(values.home);
+  if ($("todoRemove"))
+    $("todoRemove").onclick = () => {
+      if (!confirm("Remove this action? This cannot be undone.")) return;
+      deleteTodo(todo.id);
+      closeSheet();
+    };
+}

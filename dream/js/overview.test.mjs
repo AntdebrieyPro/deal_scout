@@ -15,8 +15,16 @@ for (const file of [
   "../../js/core/helpers.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
+  "../../js/homes/simulator-math.js",
+  "../../js/homes/simulator-inputs.js",
+  "./tools.js",
   "./find.js",
   "./home-page.js",
+  "./agenda.js",
+  "./simulations.js",
+  "./sim-panels.js",
+  "./quotes.js",
+  "./works.js",
   "./overview.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
@@ -105,6 +113,12 @@ test("Auctions ending soon come before the shortlist, and only when there are so
   assert.ok(html.includes("Ending soon"));
   assert.ok(html.indexOf("Ending soon") < html.indexOf("My shortlist"));
   assert.ok(!run("overviewHtml()", [home("a", 3)], reviews).includes("Ending soon"));
+});
+
+// Antoine's choice
+test("What you have to do comes before the shortlist", () => {
+  const html = run("overviewHtml()", [home("a", 3)], { a: { status: "Shortlisted" } });
+  assert.ok(html.indexOf("To do") > -1 && html.indexOf("To do") < html.indexOf("My shortlist"));
 });
 
 test("Without a shortlist, the page says what to do", () => {

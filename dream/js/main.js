@@ -67,6 +67,7 @@ document.querySelector("main").onclick = (e) => {
 
 // Tap on "Compare" on the Home tab, or on "See all in Find": open Find on To review
 $("overview").onclick = (e) => {
+  if (tapAgenda(e)) return;
   if (e.target.closest("[data-compare]")) return openCompare();
   if (!e.target.closest("[data-all]")) return;
   tab = "todo";
