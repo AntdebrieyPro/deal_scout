@@ -20,7 +20,7 @@ It is plain HTML, CSS and JavaScript, with no build step: the files here are exa
 | `js/companies/` | Only for companies: statuses, detail panel |
 | `dream/` | Dream, the new app, built next to the current one. It also uses files from `js/`. |
 | `next/` | The old address of Dream: it only sends you to `dream/` |
-| `docs/` | The design and the plans of Dream |
+| `docs/` | The design and the plans of Dream, and how to retire the current app |
 | `js/main.js` | What happens when you tap, and how the app starts |
 | `*.test.mjs` | Automatic checks, next to the code they check |
 | `CLAUDE.md` | The rules to follow when changing the app |
@@ -31,15 +31,15 @@ It is plain HTML, CSS and JavaScript, with no build step: the files here are exa
 
 **Why some files stay in the main folder:** GitHub, Claude and Prettier look for `index.html`, `README.md`, `CLAUDE.md`, `.github/` and the `.prettier…` files exactly there. Moving them would break the app or the checks. Names that start with a dot are settings files: you rarely need to open them.
 
-**Where to start reading:**
+**Where to start reading:** with Dream, because it will replace the current app.
 
-1. `index.html`: the boxes of the page, and the list of files at the bottom.
-2. `js/companies/companies.js`: short and simple, a good first JavaScript file.
+1. `dream/index.html`: the boxes of the page, and the list of files at the bottom.
+2. `dream/js/score.js`: short and simple, a good first JavaScript file.
 3. `js/core/helpers.js`: the short names used everywhere are explained at the top.
-4. `js/core/listings.js`: `render()` draws the screen. It is the heart of the app.
-5. `js/main.js`: how a tap leads to a new screen.
+4. `dream/js/pages.js`: `render()` draws the open page. It is the heart of the app.
+5. `dream/js/main.js`: how a tap leads to a new screen.
 
-Leave the simulator for last: it is the longest part.
+Then follow one page from start to end, for example Home in `dream/js/overview.js`. Leave the calculations (`js/homes/simulator-math.js`) for last. Read them from top to bottom: the small steps come first.
 
 **Run the checks** (needs [Node.js](https://nodejs.org)): `node --test`
 

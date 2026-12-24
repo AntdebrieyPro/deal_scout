@@ -25,7 +25,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
   | `js/homes/simulator-inputs.js` | The simulator's fields: titles, reading and saving (Deal Scout and Dream) |
   | `js/homes/simulator-page.js` | The Simulator tab |
-  | `js/homes/pdf.js` | The one-page PDF |
+  | `js/homes/pdf.js` | The one-page PDF, and the drawing tools of both PDFs (`pdfTools`) |
   | `js/homes/pdf-pages.js` | Shows the pages of a PDF inside the home-screen app |
   | `js/homes/brussels-map.js` | Commune borders and landmarks for the map in the gone homes report |
   | `js/homes/places.js` | Where a home goes on a map (exact, neighbourhood or commune), and keeping dots apart |
@@ -37,6 +37,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | **`js/main.js`** | Button clicks and app start (always loaded last) |
   | **Tests** (not loaded by the app) | |
   | `index.test.mjs` | Checks on the whole app: files loaded, version numbers, icons, old labels |
+  | `js/core/helpers.test.mjs` | Checks that a tool from the internet is loaded only once |
   | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
   | `js/core/corners.test.mjs` | Checks on the roundness of the white panel |
   | `js/core/storage.test.mjs` | Checks on the warnings about loading and saving |
@@ -53,7 +54,8 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/style.css` | Its colours, sizes and layout |
   | `dream/manifest.json` | Its name and icons on the iPhone home screen |
   | `dream/js/errors.js` | The message when a file is missing or the code makes a mistake (loaded first) |
-  | `dream/js/pages.js` | The bar at the bottom, the open page, `render()`, and connecting buttons (`onTap`) |
+  | `dream/js/tools.js` | Building blocks for all the pages: `setHtml`, `onTap`, `showChosen`, fields and switches |
+  | `dream/js/pages.js` | The bar at the bottom, the open page and `render()` |
   | `dream/js/overview.js` | The Home tab: auctions ending soon (always first), shortlist, new homes |
   | `dream/js/score.js` | The bubble with the four scores, opened by a tap on the score |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
@@ -68,7 +70,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/share.js` | The panel Share: the message, its preview, and sending or copying it |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/errors.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/works.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/errors.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/tools.test.mjs`, `dream/js/works.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -123,6 +125,7 @@ For every visible change, passing tests are not enough: look at the result.
 
 Dream is the name of the new app. It is built next to the current app, Deal Scout, step by step. Design and order of work: `docs/superpowers/specs/2026-12-24-dream-design.md`. Address: `/deal_scout/dream/`.
 - **The current app must keep working** until Antoine says Dream replaces it.
+- **Deal Scout will be retired:** what to move and delete is in `docs/retire-deal-scout.md`. Nothing on that list is deleted without a clear yes from Antoine. Until then, leave the files that only Deal Scout uses alone.
 - **Shared files:** `dream/index.html` also loads files from `js/`. A change in one of them changes both apps: check both, and increase `?v=` in **both** `index.html` files.
 - **Names:** the new app is always "Dream", the current one "Deal Scout". In shared files, never write a name: use `appName()`, which reads the title of the page.
 - **The folder `next/`** only sends the old address to `dream/`. The first hearts were saved under `next:<home id>`, so `heartsOf` still reads them.
@@ -145,12 +148,14 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **Works and Finance** show the same linked home. "Use in Finance" copies the total **without** the contingency, because Finance adds it itself. Nothing is copied without a tap, and both pages say so when the amounts differ. The app never suggests a price for works.
 - **Compare** (`dream:compare` = `{ homes: [ids] }`): two or three homes of the shortlist. The costs come from `simulator-math.js`, never calculated again here. **No overall winner.** The best value of a line is bold only when **every** home has a figure that can be compared: not without works, without rent, with an unknown need, or for an open auction calculated at the current bid or lower. The reason is written under the figure. A gone home stays, marked "Sold / gone".
 - **Share:** `shareText` reads only the listing, never `reviews`: no finances, works, hearts, needs, notes, status or score, and no rent or "watch out". What the preview shows is exactly what is sent. The buttons are at the top of the panel, at Antoine's request. "Why it fits" is written for Antoine, so it starts switched off when it contains a word about money or the score (`PRIVATE_WORDS`). No photo: the site tested does not allow copying.
+- **Draw a page with `setHtml`** (`tools.js`), not with `innerHTML`: a page that did not change is left alone, so its photos are not made again and no tap is lost when you come back to the app. Only the photos that failed are asked for again (`retryPhotos`).
+- **Before writing the same thing twice,** look in `tools.js` (Dream), `helpers.js` and `pdfTools` (both apps), and in "Shapes used on several pages" of `dream/style.css`. A tool from the internet is always loaded with `loadTool`.
 - **No dead buttons:** write the whole page as text first, put it on the screen, then connect its buttons at once with `onTap`. An error then never leaves a page that looks good but does not react. Look for elements inside their own page (`$("works").querySelector(".homeChoice")`): all pages stay in the document, so an id used in two pages finds only the first. `errors.js` shows what went wrong, with a Reload button.
 - **Before your data is loaded, nothing may be saved** (`isLoaded()` in `pages.js`): an empty record saved at that moment would be the newest, and would erase the real one.
 - **No name twice:** all files share their names, so two files must never declare the same function or variable (a check finds them). Only `render()` is replaced on purpose.
 - **The gone homes report** is the same file in both apps (`gone-math.js`, `gone-pdf.js`): a change shows in both. In Dream it opens from Find, Gone.
 - **Kept from Deal Scout at Antoine's request:** the two groups in Gone, the four scores (in a bubble when the score is tapped, never on the page of the home), Google Maps next to "See on the map" when the address is known, the agency and the date added.
-- **Not in Dream:** companies, "Reviewed" switch, status filter, age dot, large photo, rent, yield, land area, last online check. When a screen is rebuilt, tell Antoine what is left out **before** publishing.
+- **Not in Dream:** companies (their file is not downloaded: `MODES.biz` does not exist there), "Reviewed" switch, status filter, age dot, large photo, rent, yield, land area, last online check. When a screen is rebuilt, tell Antoine what is left out **before** publishing.
 - **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
 - **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.
 - The rules below about screens and colours are for the current app. The calculation rules are for both.
