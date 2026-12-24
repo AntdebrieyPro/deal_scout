@@ -120,9 +120,18 @@ Every change follows these rules:
 For every visible change, passing tests are not enough: look at the result.
 
 - **Before coding,** write down what should be visible (for example "the button fits on one line").
-- **Take screenshots before and after** in Chrome at iPhone size (390 x 844), open them and compare them with that list. Check the screens that changed, and the PDF if it changed.
+- **Take screenshots before and after** (small change: only after, see "Match the testing to the change") in Chrome at iPhone size (390 x 844), open them and compare them with that list. Check the screens that changed, and the PDF if it changed.
 - **Use invented listings and a simulated GitHub.** Never ask for Antoine's PIN or token, and never show his real data in a screenshot. Claude in Chrome runs in his own browser: use it only if he asks.
 - **Say what was not seen.** Chrome is not Safari on an iPhone: Antoine checks swipes, the home-screen app and sharing on his phone.
+
+## Match the testing to the change
+
+Antoine's choice, to get small changes faster. When in doubt, it is a big change.
+
+- **Small change** (a text, a colour, a size, the place of a button): `node --test`, Prettier and one screenshot of the screen that changed. No test of the other screens, no Safari engine, no comparison of the two apps. If a shared file changed, also take one screenshot in the other app.
+- **Big change** (a calculation, saved data, the PIN or loading, a new or rebuilt screen, the PDF): the full round. Checks written first, browser scripts, Safari engine, screenshots before and after, and both apps compared if a shared file changed.
+- **Always, also for a small change:** increase `?v=`, and check after publishing that the new version is online.
+- **Say which round was done** in the answer, and what was not checked.
 
 ## Dream, the new app (folder `dream/`)
 
