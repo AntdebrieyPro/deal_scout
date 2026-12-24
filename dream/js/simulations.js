@@ -131,6 +131,16 @@ function linkHome(kind, homeId) {
   updateCurrent(kind, change);
 }
 
+// Put the open simulation back to how a new one starts. Its name, its home and its place stay.
+function resetCurrent(kind) {
+  if (kind === "works") return updateCurrent(kind, { works: [] });
+  const { home } = currentSim(kind);
+  const empty = Object.fromEntries(Object.keys(SIM0).map((k) => [k, null]));
+  const o = homeOf({ home });
+  const sim = { ...empty, ...(o ? fromListing(o) : {}) };
+  return updateCurrent(kind, { sim, isAverage: true, worksId: null });
+}
+
 // Make a copy of the open simulation, and open it
 function copyCurrent(kind) {
   const { id, at, name, ...one } = currentSim(kind);

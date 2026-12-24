@@ -105,6 +105,42 @@ test("A copy is saved too, for the same home, and the first one does not change"
   assert.deepEqual(run(code, { "dream:sim-a": simple({ created: "1" }) }), expected);
 });
 
+test("Reset: like a new one for its home, with the same name. The others do not change.", () => {
+  const reviews = {
+    "dream:sim-a": simple({
+      isAverage: false,
+      worksId: "works-x",
+      sim: { bid: 1, own: 5, rate: 3 },
+    }),
+    "dream:sim-b": simple({ name: "Two", sim: { bid: 2 } }),
+  };
+  const code = `openSims.finance = "sim-a"; resetCurrent("finance");
+    const { name, home, isAverage, worksId, sim } = currentSim("finance");
+    return { name, home, isAverage, worksId, bid: sim.bid, sale: sim.sale, own: sim.own, other: rv("dream:sim-b").sim.bid };`;
+  assert.deepEqual(run(code, reviews), {
+    name: "One",
+    home: "h1",
+    isAverage: true,
+    worksId: null,
+    bid: 400000, // the listing
+    sale: "auction",
+    own: null,
+    other: 2,
+  });
+});
+
+test("Reset of works: no lines any more, but the name and the home stay", () => {
+  const reviews = { "dream:works-a": { name: "Light", home: "h1", works: roof(50000) } };
+  const code = `openSims.works = "works-a"; resetCurrent("works");
+    const { name, home, works } = currentSim("works"); return [name, home, works];`;
+  assert.deepEqual(run(code, reviews), ["Light", "h1", []]);
+});
+
+test("Reset of the figures of before leaves the ones of Deal Scout alone", () => {
+  const code = `openSims.finance = "sim-h1"; resetCurrent("finance"); return [rv("h1"), currentSim("finance").sim.own];`;
+  assert.deepEqual(run(code, before), [before.h1, null]);
+});
+
 test("A deleted simulation is gone, also when it comes back from another phone", () => {
   const code = `openSims.finance = "sim-a"; deleteSim("finance", "sim-a");
     return [allSims("finance").length, currentSim("finance").id, rv("dream:sim-a").isDeleted];`;

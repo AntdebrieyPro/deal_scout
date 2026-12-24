@@ -83,7 +83,8 @@ $("bar").onclick = (e) => {
 $("veil").onclick = closeSheet;
 $("gear").onclick = settings;
 
-// Tap on the save icon, on Finance and Works
+// Tap on the reset or the save icon, on Finance and Works
+$("resetSim").onclick = () => tapReset(page);
 $("saveSim").onclick = () => tapSave(page);
 
 // When you come back to the app: load the latest data

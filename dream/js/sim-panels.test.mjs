@@ -118,6 +118,26 @@ test("Deleting asks first. No keeps the simulation, yes deletes only that one.",
   assert.deepEqual(namesYes, ["Heavy", "Dream house"]);
 });
 
+test("Reset asks first: No changes nothing, and the question says what is lost", () => {
+  const tap = (yes, reviews, kind, id) =>
+    run(
+      `(globalThis.asked = "", globalThis.toast = () => {}, globalThis.render = () => {},
+        globalThis.confirm = (text) => ((globalThis.asked = text), ${yes}),
+        openSims.${kind} = ${JSON.stringify(id)}, tapReset("${kind}"),
+        [asked, currentSim("${kind}").sim?.bid ?? null])`,
+      reviews,
+    );
+  assert.deepEqual(tap(false, three, "finance", "sim-c")[1], 300000);
+  const [question, bid] = tap(true, three, "finance", "sim-c");
+  assert.match(question, /Reset "Dream house"\?.*cannot be undone/);
+  assert.equal(bid, null);
+  const works = {
+    "dream:works-a": { name: "Light", home: null, works: [{ id: "a", name: "Roof" }] },
+  };
+  assert.match(tap(false, works, "works", "works-a")[0], /quotes and payments/);
+  assert.equal(tap(true, {}, "finance", null)[0], ""); // an empty page: nothing to ask
+});
+
 test("The list: by home, with the main one, then those without a home", () => {
   const html = run(`simListHtml("finance")`, three);
   const places = ["House two", "Light", "Main", "Heavy", "No home linked", "Dream house"].map(

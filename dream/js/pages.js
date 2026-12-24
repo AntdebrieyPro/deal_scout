@@ -56,11 +56,16 @@ function drawHeader() {
   $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
   $("addWork").hidden = page !== "works" || !isLoaded();
 
-  // Settings only on Home. Finance and Works have the save icon in its place, pale while the
+  // Settings only on Home. Finance and Works have reset and save in its place, pale while the
   // page is empty.
   $("gear").hidden = page !== "overview"; // the id of Home
   $("saveSim").hidden = !hasSim || !isLoaded();
-  if (!$("saveSim").hidden) $("saveSim").classList.toggle("pale", !isSimOpen(currentSim(page)));
+  $("resetSim").hidden = $("saveSim").hidden;
+  if (!$("saveSim").hidden) {
+    const one = currentSim(page);
+    $("saveSim").classList.toggle("pale", !isSimOpen(one));
+    $("resetSim").classList.toggle("pale", !one.id);
+  }
 }
 
 // Redraw the bar and the open page, from the app's memory

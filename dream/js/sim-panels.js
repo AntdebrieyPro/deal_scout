@@ -26,6 +26,25 @@ function tapSave(kind) {
   isSimOpen(currentSim(kind)) ? openSimName(kind) : toast("Nothing to save yet");
 }
 
+// ---------- The reset button ----------
+//
+// Ask first, then empty the open simulation. Before you typed something, there is nothing to reset.
+function tapReset(kind) {
+  const one = currentSim(kind);
+  if (!one.id) return toast("Nothing to reset yet");
+  const lost =
+    kind === "works"
+      ? "All its lines, quotes and payments are removed."
+      : one.home
+        ? "Only the price and the type of sale of the listing stay."
+        : "All its figures are removed.";
+  const name = one.name || SIM_WORDS[kind].fresh;
+  if (!confirm(`Reset "${name}"? ${lost} This cannot be undone.`)) return;
+  resetCurrent(kind);
+  render();
+  toast("Simulation reset");
+}
+
 // ---------- The top of the page ----------
 //
 // The box "My simulations". A tap opens the list. Once a simulation is open, the box also shows
