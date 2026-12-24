@@ -370,6 +370,57 @@ function simGroups(s, c, P, mb, m, pdf) {
   ];
 }
 
+// The 12 boxes above the executive summary: [title, value]. Both apps show them.
+function simBoxes(c) {
+  // How to write a return: percent = with one decimal, total = with a + sign and no decimal
+  const percent = (v) => (v == null ? "–" : v.toFixed(1) + "%");
+  const total = (v) => (v == null ? "–" : (v > 0 ? "+" : "") + v.toFixed(0) + "%");
+  const stocks = (Math.pow(1 + c.stock / 100, 10) - 1) * 100;
+  return [
+    ["Net rent / year", eurF(c.netRent)],
+    ["Value growth / year", eurF(c.growth)],
+    ["Net rental yield", c.netYield.toFixed(1) + "%"],
+    ["Cash in, 10 years", eurF(c.p10.totCash)],
+    ["Cash after 10 years", eurF(c.p10.ourEnd)],
+    ["Gain, 10 years", eurF(c.p10.totGain)],
+    ["ROI 10 years", total(c.roi10)],
+    ["Yearly ROI on cash", percent(c.r10Tot) + " /y"],
+    ["Stocks at " + +c.stock + "%, 10 years", total(stocks)],
+    ["My cash in, 10 years", eurF(c.p10.myCash)],
+    ["My gain, 10 years", eurF(c.p10.gain)],
+    ["Yearly ROI on my cash", percent(c.r10My) + " /y"],
+  ];
+}
+
+// The warnings about these figures, as a list of texts. Empty if all is well.
+function simWarnings(s, c) {
+  const P = s.bid;
+  const warnings = [];
+
+  // ltv = bank loan as a % of price + works
+  const ltv = P + c.worksT > 0 ? (c.bank / (P + c.worksT)) * 100 : 0;
+  if (ltv > 90)
+    warnings.push(
+      `<b>Bank loan is ${ltv.toFixed(0)}% of price + works.</b> Belgian banks usually lend at most about 90% of the property's value, so they may refuse this as entered.`,
+    );
+
+  // upfront = costs due at the purchase
+  const upfront = c.fees + c.deedC;
+  if (s.own < upfront)
+    warnings.push(
+      `<b>Your own cash (${eurF(s.own)}) doesn't cover the duties, notary and mortgage deed (${eurF(upfront)}).</b> Banks usually require these to be paid from your own funds.`,
+    );
+
+  // Just above €600,000, bidding exactly €600,000 would cost less in total,
+  // because of the allowance you lose
+  const lost = ABAT_BASE * ((s.reg ?? 12.5) / 100);
+  if (s.abat && P > ABAT_CAP && P <= ABAT_CAP + lost / 0.865)
+    warnings.push(
+      `<b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(lost / 1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.`,
+    );
+  return warnings;
+}
+
 // Play the project month by month: loans, value, cash put in and returns.
 // In: years = how far to go, at = the years for which we want the returns (they are slow to calculate).
 // Out: one set of results per year. Example: out[10] = the situation after 10 years.
