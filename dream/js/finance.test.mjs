@@ -97,10 +97,10 @@ const homes = [
   { id: "h2", title: "Second house", price: 300000 },
 ];
 
-// Open one part of the page. isLong = with "More details" open. Out: its text.
-const part = (name, isLong = false, inputs = figures, home = "null") =>
+// Open one part of the page. Out: its text.
+const part = (name, inputs = figures, home = "null") =>
   run(
-    `(() => { financePart = "${name}"; isMoreOpen = ${isLong}; const s = ${inputs};
+    `(() => { financePart = "${name}"; const s = ${inputs};
       return partHtml(s, simFull(s, s.bid), ${home}); })()`,
     homes,
   );
@@ -127,8 +127,7 @@ test("The page follows the order of the mockup", () => {
 // By hand: 300,000 + works 80,000 and 15% more (92,000) = 392,000. No fees, no cash: all borrowed.
 test("Each part starts with its large figure", () => {
   const inputs = `{ ...${figures}, works: 80000, cont: 15, grant: 0 }`;
-  const large = (name) =>
-    part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)</s); // without the arrow
+  const large = (name) => part(name, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)</s); // without the arrow
   assert.deepEqual(large("costs").slice(1), ["Total project cost", "€392,000"]);
   assert.deepEqual(large("bank").slice(1), ["Total to pay back", "€392,000"]); // rate 0%
   assert.deepEqual(large("cash").slice(1), ["Total cash", "€0"]);
@@ -136,16 +135,48 @@ test("Each part starts with its large figure", () => {
   assert.equal(large("return")[1], "Yearly ROI on cash");
 });
 
-test("Costs: the lines of the mockup first, the others behind More details", () => {
+// Antoine's choice: everything is visible, in the order in which the total is made
+test("Costs: all the lines at once, without a button More details", () => {
   const titles = (html) => [...html.matchAll(/class="figure[^>]*><span>(.*?)</g)].map((m) => m[1]);
   assert.deepEqual(titles(part("costs")), [
     "Bid / price",
-    "Registration duties ✓",
-    "Notary &amp; fees",
+    "Registration duties 0% ✓",
+    "Notary &amp; fees 0%",
+    "Price + costs",
+    "Works budget",
+    "Contingency 15%",
+    "Grants",
     "Works, all-in",
-    "Mortgage deed costs",
+    "Mortgage deed costs 0%",
+    "Maximum bid",
+    "Duration",
+    "Costs during works",
   ]);
-  assert.ok(titles(part("costs", true)).includes("Maximum bid"));
+  for (const name of PARTS) assert.ok(!part(name).includes("More details"), name);
+});
+
+// Antoine's choice: like the vacancy, a line shows the % you chose
+test("The % you chose is next to the duties, the notary, the deed and the family loan", () => {
+  const inputs = `{ ...SIM0, bid: 400000, abat: false, reg: 12.5, notary: 1.6, deed: 2, fam: 50000, famRate: 1.5 }`;
+  assert.match(
+    part("costs", inputs),
+    />Registration duties 12.5%<.*>Notary &amp; fees 1.6%<.*>Mortgage deed costs 2%</s,
+  );
+  assert.match(part("bank", inputs), />Mortgage deed costs 2%</);
+  assert.match(part("cash", inputs), />Family loan 1.5%</);
+});
+
+// The scale of Biddit up to €600,000 is 13.5%, of which 12.5% are duties: 1% for the notary
+test("A Biddit auction shows the % of its scale, or the one you typed", () => {
+  const auction = (more) => part("costs", `{ ...SIM0, bid: 600000, sale: "auction", ${more} }`);
+  assert.match(auction("notaryA: null"), />Notary &amp; fees 1%</);
+  assert.match(auction("notaryA: 1.2"), />Notary &amp; fees 1.2%</);
+});
+
+test("No % before you chose one", () => {
+  const html = part("costs", `{ ...currentSim("finance").sim, bid: 300000, sale: "private" }`);
+  assert.match(html, />Notary &amp; fees</);
+  assert.match(html, />Mortgage deed costs</);
 });
 
 // The lines of a part: { title: value }
@@ -158,10 +189,14 @@ const linesOf = (html) =>
   );
 
 // Antoine's choice. By hand: 60,000 + 40,000 = 100,000.
-test("Cash: only your cash and the family's, with their total", () => {
-  const html = part("cash", false, `{ ...${figures}, own: 60000, fam: 40000 }`);
+test("Cash: starts with your cash and the family's, with their total", () => {
+  const html = part("cash", `{ ...${figures}, own: 60000, fam: 40000 }`);
   assert.match(html, /Total cash<.*?€100,000/s);
-  assert.deepEqual(linesOf(html), { "Own cash in": "€60,000", "Family loan": "€40,000" });
+  const lines = Object.entries(linesOf(html));
+  assert.deepEqual(lines.slice(0, 2), [
+    ["Own cash in", "€60,000"],
+    ["Family loan 0%", "€40,000"],
+  ]);
 });
 
 // By hand: 300,000 borrowed over 20 years at 3% is about 1,660 a month (a usual loan table gives
@@ -169,13 +204,14 @@ test("Cash: only your cash and the family's, with their total", () => {
 // The deed costs 2% of the loan, here on top of it: they are borrowed too, so nothing is added.
 test("Bank: what you pay back in total, then the amount, the rate, the interest and the deed", () => {
   const inputs = `{ ...${figures}, rate: 3 }`;
-  const html = part("bank", false, inputs);
+  const html = part("bank", inputs);
   const lines = linesOf(html);
   assert.deepEqual(Object.keys(lines), [
     "Amount borrowed",
     "Interest rate",
     "Bank interest, total",
-    "Mortgage deed costs",
+    "Mortgage deed costs 0%",
+    "Bank / month",
     "Bank vs your limit",
   ]);
   const euros = (text) => Number(text.replace(/[^0-9]/g, ""));
@@ -189,28 +225,27 @@ test("Bank: what you pay back in total, then the amount, the rate, the interest 
 // Antoine's choice. By hand: 2% of 300,000 = 6,000 a year. No works in this example.
 test("Index: the value growth and the rent indexation, which are no longer in Return", () => {
   const inputs = `{ ...${figures}, works: 0, grow: 2, idx: 1.5 }`;
-  const html = part("index", false, inputs);
+  const html = part("index", inputs);
   assert.match(html, /class="large" data-form="growth".*?Value growth \/ year<.*?<b>€6,000</s);
   assert.deepEqual(linesOf(html), {
     "Property value growth": "2% /y",
     "Rent &amp; cost indexation": "1.5% /y",
   });
-  assert.ok(!html.includes("data-more")); // nothing more to show
-  assert.ok(!part("return", true, inputs).includes('data-form="growth"'));
+  assert.ok(!part("return", inputs).includes('data-form="growth"'));
 });
 
 test("Index: a rate you did not fill in shows a dash, also when the rent is known", () => {
-  const lines = linesOf(part("index", false, `{ ...${figures}, grow: null, idx: null }`));
+  const lines = linesOf(part("index", `{ ...${figures}, grow: null, idx: null }`));
   assert.deepEqual(Object.values(lines), ["–", "–"]);
 });
 
 test("Total cash needs both amounts, and the total to pay back needs the loan", () => {
-  assert.match(part("cash", false, `{ ...${figures}, fam: null }`), /Total cash<.*?<b>–/s);
-  assert.match(part("bank", false, `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
+  assert.match(part("cash", `{ ...${figures}, fam: null }`), /Total cash<.*?<b>–/s);
+  assert.match(part("bank", `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
 });
 
-test("The next 20 years are at the bottom of Return, without opening More details", () => {
-  assert.match(part("return"), /data-more.*Next 20 years.*End of year.*20<\/th>/s);
+test("The next 20 years are at the bottom of Return", () => {
+  assert.match(part("return"), /My gain, 10 years.*Next 20 years.*End of year.*20<\/th>/s);
   for (const name of ["costs", "cash", "bank", "rent", "index"])
     assert.ok(!part(name).includes("End of year"), name);
 });
@@ -218,7 +253,7 @@ test("The next 20 years are at the bottom of Return, without opening More detail
 // Why: a figure of the simulator that is on no page would be lost silently
 test("Every figure of the simulator is still somewhere, with its value", () => {
   const inputs = `{ ...SIM0, bid: 450000, works: 70000, grant: 5000, coloc: 1900 }`;
-  const page = PARTS.map((name) => part(name, true, inputs)).join("");
+  const page = PARTS.map((name) => part(name, inputs)).join("");
   const all = run(`(() => { const s = ${inputs}; const c = simFull(s, s.bid);
     return [...simGroups(s, c, s.bid, maxBid(s), eurF, false).flatMap(([, boxes]) => boxes), ...simBoxes(c)]; })()`);
   assert.ok(all.length > 30);
@@ -240,7 +275,7 @@ test("Every input is in exactly one form", () => {
   assert.equal(inForms.match(/id="allowance"/g).length, 1);
 });
 
-test("Every form can be opened from a line, without opening More details", () => {
+test("Every form can be opened from a line", () => {
   const page = PARTS.map((name) => part(name)).join("");
   const onPage = new Set([...page.matchAll(/data-form="(\w+)"/g)].map((m) => m[1]));
   assert.deepEqual([...onPage].sort(), run("Object.keys(FINANCE_FORMS)").sort());
@@ -258,7 +293,7 @@ const blank = `currentSim("finance")`;
 // Why: €0 would look like a result
 test("A new simulation shows dashes, not €0", () => {
   for (const name of PARTS) {
-    const html = run(`(financePart = "${name}", isMoreOpen = true, financeHtml(${blank}))`);
+    const html = run(`(financePart = "${name}", financeHtml(${blank}))`);
     assert.ok(!/€\d/.test(html.split('class="help">Estimates')[0].replace(/data-\S+/g, "")), name);
   }
   assert.match(run(`financeHtml(${blank})`), /Fill in the figures/);
@@ -326,27 +361,27 @@ test("Works linked to the home: their name and amount, and no field to type anot
 // Antoine's choice: the page says if you can afford it only in Bank
 test("The warnings about the loan are in Bank only", () => {
   const inputs = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
-  assert.match(part("bank", false, inputs), /class="warning"/);
+  assert.match(part("bank", inputs), /class="warning"/);
   for (const name of ["costs", "cash", "rent", "index", "return"])
-    assert.ok(!part(name, false, inputs).includes('class="warning"'), name);
+    assert.ok(!part(name, inputs).includes('class="warning"'), name);
 });
 
 // By hand: above 600,000 you lose 12.5% of 200,000 = 25,000. This is about the costs.
 test("The warning about the lost allowance is in Costs", () => {
   const inputs = `{ ...SIM0, bid: 605000, own: 600000 }`;
-  assert.match(part("costs", false, inputs), /Allowance cliff/);
-  assert.ok(!part("bank", false, inputs).includes("Allowance cliff"));
+  assert.match(part("costs", inputs), /Allowance cliff/);
+  assert.ok(!part("bank", inputs).includes("Allowance cliff"));
 });
 
 test("Bank above your limit: said in Bank, in another colour", () => {
-  const over = part("bank", false, `{ ...SIM0, bid: 900000, cap: 1000 }`);
+  const over = part("bank", `{ ...SIM0, bid: 900000, cap: 1000 }`);
   assert.match(over, /class="over">Over €1,000/);
   assert.ok(!part("bank").includes('class="over"'));
 });
 
 test("A linked home has a button to open it", () => {
-  assert.match(part("costs", true, figures, "props[0]"), /data-open/);
-  assert.ok(!part("costs", true).includes("data-open"));
+  assert.match(part("costs", figures, "props[0]"), /data-open/);
+  assert.ok(!part("costs").includes("data-open"));
 });
 
 test("A title with < is shown as text, never run as code", () =>

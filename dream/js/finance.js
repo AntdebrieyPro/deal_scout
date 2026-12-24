@@ -31,7 +31,6 @@ const FINANCE_PARTS = [
 ];
 let financePart = "costs";
 let hasRent = false; // the black card: false = no rent, true = with rent
-let isMoreOpen = false; // are the lines behind "More details" visible?
 
 // ---------- The lines of each part ----------
 //
@@ -40,33 +39,30 @@ let isMoreOpen = false; // are the lines behind "More details" visible?
 // Without a form, the figure is only a result. A new figure of the simulator must be added here.
 // large = the figure at the top, written in the same way.
 const FINANCE_LINES = {
+  // In the order in which the total is made. The last three are not part of it.
   costs: {
     large: ["Total project cost"],
-    main: [
+    lines: [
       ["Bid / price", "price"],
       ["Registration duties", "duties"],
       ["Notary & fees", "notary"],
-      ["Works, all-in", "works"],
-      ["Mortgage deed costs", "deed"],
-    ],
-    more: [
       ["Price + costs"],
-      ["Maximum bid"],
       ["Works budget", "works"],
       ["Contingency", "works"],
       ["Grants", "works"],
+      ["Works, all-in", "works"],
+      ["Mortgage deed costs", "deed"],
+      ["Maximum bid"],
       ["Duration", "works"],
       ["Costs during works", "works"],
     ],
   },
-  // Only the cash: yours and the family's. What the bank lends is in Bank.
+  // The cash: yours and the family's. What the bank lends is in Bank.
   cash: {
     large: ["Total cash"],
-    main: [
+    lines: [
       ["Own cash in", "cash"],
       ["Family loan", "family"],
-    ],
-    more: [
       ["Family / month", "family"],
       ["You pay / year"],
       ["Cash in, 10 years"],
@@ -77,40 +73,56 @@ const FINANCE_LINES = {
   // your cash and the amount borrowed.
   bank: {
     large: ["Total to pay back"],
-    main: [
+    lines: [
       ["Amount borrowed", "bank"],
       ["Interest rate", "bank"],
       ["Bank interest", "bank"],
       ["Mortgage deed costs", "deed"],
+      ["Bank / month", "bank"],
       ["Bank vs your limit", "limit"],
     ],
-    more: [["Bank / month", "bank"]],
   },
   rent: {
     large: ["Rent / month", "rent"],
-    main: [
+    lines: [
+      ["Rent / year", "rent"],
       ["Vacancy", "rent"],
       ["Tax & insurance", "running"],
       ["Net rent"],
       ["Rent covers"],
       ["Net rental yield"],
     ],
-    more: [["Rent / year", "rent"]],
   },
   // How the value, the rent and the costs are expected to grow. Return is calculated with it.
   index: {
     large: ["Value growth", "growth"],
-    main: [
+    lines: [
       ["Property value growth", "growth"],
       ["Rent & cost indexation", "growth"],
     ],
-    more: [],
   },
   return: {
     large: ["Yearly ROI on cash"],
-    main: [["ROI 10 years"], ["Yearly ROI on my cash"], ["Stocks at", "stocks"]],
-    more: [["Cash after 10 years"], ["Gain, 10 years"], ["My gain, 10 years"]],
+    lines: [
+      ["ROI 10 years"],
+      ["Yearly ROI on my cash"],
+      ["Stocks at", "stocks"],
+      ["Cash after 10 years"],
+      ["Gain, 10 years"],
+      ["My gain, 10 years"],
+    ],
   },
+};
+
+// The % you chose, shown next to the title of its line. Example: "Notary & fees 1.6%".
+// The simulator already does it for the vacancy, the contingency and the stocks.
+// Empty duties are the legal ones, and an empty notary field of Biddit is its fixed scale.
+const LINE_PERCENT = {
+  "Registration duties": (s) => s.reg ?? REG * 100,
+  "Notary & fees": (s) =>
+    s.sale === "auction" ? (s.notaryA ?? (s.bid ? bidditNotary(s.bid) : null)) : s.notary,
+  "Mortgage deed costs": (s) => s.deed,
+  "Family loan": (s) => s.famRate,
 };
 
 // ---------- The forms ----------
@@ -265,6 +277,7 @@ function paymentsHtml(c, withRent, isReady = true) {
 }
 
 // A function that finds a figure by the start of its title. It gives [title, value].
+// The title contains the % you chose, if there is one.
 function figureFinder(s, c) {
   const ready = forMath(s);
   const groups = simGroups(ready, c, ready.bid, maxBid(ready), eurF, false);
@@ -280,7 +293,9 @@ function figureFinder(s, c) {
   ];
   return (start) => {
     const [title, value] = figures.find(([name]) => name.startsWith(start));
-    return [title, isFigureReady(title, s, c) ? value : "–"];
+    const percent = LINE_PERCENT[start]?.(s);
+    const text = percent == null ? title : title.replace(start, `${start} ${+percent}%`);
+    return [text, isFigureReady(title, s, c) ? value : "–"];
   };
 }
 
@@ -338,8 +353,8 @@ function yearsHtml(s, c) {
 // The open part of the page. In: the inputs, the results, the linked home or null, the simulation.
 function partHtml(s, c, o, one = {}) {
   const find = figureFinder(s, c);
-  const lines = (list) => list.map(([start, form]) => figureLine(find(start), form)).join("");
-  const { large, main, more } = FINANCE_LINES[financePart];
+  const { large, lines } = FINANCE_LINES[financePart];
+  const linesText = lines.map(([start, form]) => figureLine(find(start), form)).join("");
 
   // Only in Costs: where the amount of works comes from, and the button to Works
   const isCosts = financePart === "costs";
@@ -350,10 +365,8 @@ function partHtml(s, c, o, one = {}) {
   const toWorks = `${source}<button class="btn ghost" data-works>${works ? "Open these works" : "Plan the works"}</button>`;
   const openHomeButton =
     isCosts && o ? `<button class="btn ghost" data-open>Open listing</button>` : "";
-  return `${largeFigure(find(large[0]), large[1])}${lines(main)}
-    ${warningsHtml(s, c, financePart)}${isCosts ? toWorks : ""}
-    ${more.length ? `<button class="more" data-more aria-expanded="${isMoreOpen}">${isMoreOpen ? "Less" : "More details"}</button>` : ""}
-    ${isMoreOpen ? lines(more) + openHomeButton : ""}
+  return `${largeFigure(find(large[0]), large[1])}${linesText}
+    ${warningsHtml(s, c, financePart)}${isCosts ? toWorks : ""}${openHomeButton}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
 
@@ -399,10 +412,6 @@ function drawFinance() {
   });
   onTap(box, "[data-rent]", (b) => {
     hasRent = b.dataset.rent === "yes";
-    render();
-  });
-  onTap(box, "[data-more]", () => {
-    isMoreOpen = !isMoreOpen;
     render();
   });
   onTap(box, "[data-form]", (b) => openForm(b.dataset.form));

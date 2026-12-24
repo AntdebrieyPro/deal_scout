@@ -816,8 +816,8 @@ select {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
-/* The next 20 years, under More details */
-.more + section {
+/* The next 20 years, under the lines of Return */
+#finance .figure + section {
   margin-top: 32px;
 }
 .large svg {
@@ -863,15 +863,6 @@ select {
 }
 #finance .warning {
   margin-top: 8px !important;
-}
-.more {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 10px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .tableBox {
   margin: 8px 0 14px;
