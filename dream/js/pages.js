@@ -55,6 +55,12 @@ function drawHeader() {
   $("sub").hidden = hasSim;
   $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
   $("addWork").hidden = page !== "works" || !isLoaded();
+
+  // Settings only on Home. Finance and Works have the save icon in its place, pale when there is
+  // nothing to save.
+  $("gear").hidden = page !== "overview"; // the id of Home
+  $("saveSim").hidden = !hasSim || !isLoaded();
+  if (!$("saveSim").hidden) $("saveSim").classList.toggle("pale", Boolean(whyNoSave(page)));
 }
 
 // Redraw the bar and the open page, from the app's memory

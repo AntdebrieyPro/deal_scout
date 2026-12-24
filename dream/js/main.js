@@ -83,6 +83,9 @@ $("bar").onclick = (e) => {
 $("veil").onclick = closeSheet;
 $("gear").onclick = settings;
 
+// Tap on the save icon, on Finance and Works
+$("saveSim").onclick = () => tapSave(page);
+
 // When you come back to the app: load the latest data
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !token) return;

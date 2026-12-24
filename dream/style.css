@@ -103,6 +103,11 @@ textarea,
   place-items: center;
 }
 
+/* The save icon when there is nothing to save */
+.round.pale svg {
+  opacity: 0.35;
+}
+
 /* Tabs: the chosen one has a line under it */
 .tabs button,
 .partTabs button {

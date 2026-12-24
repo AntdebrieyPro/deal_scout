@@ -15,6 +15,22 @@ const SIM_WORDS = {
   works: { list: "My works simulations", fresh: "New works simulation", number: "Works " },
 };
 
+// ---------- The save icon ----------
+//
+// Why the simulation on the page cannot be saved now, or an empty text if it can.
+// You need to have typed something, or started from a home. After that, changes save themselves.
+function whyNoSave(kind) {
+  const one = currentSim(kind);
+  if (!one.isDraft) return "Already saved: every change is saved at once";
+  return one.id || homeOf(one) ? "" : "Nothing to save yet";
+}
+
+// A tap on the icon: ask the name, or say why there is nothing to do
+function tapSave(kind) {
+  const reason = whyNoSave(kind);
+  reason ? toast(reason) : openSimName(kind);
+}
+
 // ---------- The top of the page ----------
 //
 // The box "My simulations", then the buttons. A tap on the box opens the list.
@@ -28,12 +44,11 @@ function simBar(kind) {
   const about = o ? o.title : one.home ? "Home no longer in the list" : "No home linked";
   const choice = count ? `Open one (${count}) or create a new one` : "Nothing saved yet";
 
-  // Something to save: you typed something, or you started from a home
-  const canSave = one.isDraft && (one.id || o);
-  const button = (name, text, look = "ghost") =>
-    `<button class="btn small ${look}" data-sim="${name}">${text}</button>`;
+  const canSave = !whyNoSave(kind);
+  const button = (name, text) =>
+    `<button class="btn small ghost" data-sim="${name}">${text}</button>`;
   const buttons = one.isDraft
-    ? [canSave ? button("name", "Save", "") : "", button("home", o ? "Change home" : "Link a home")]
+    ? [button("home", o ? "Change home" : "Link a home")]
     : [button("name", "Edit")];
   if (canSave || !one.isDraft) buttons.push(button("new", "New"));
   const notSaved = canSave ? `<i class="signed">Not saved</i>` : "";

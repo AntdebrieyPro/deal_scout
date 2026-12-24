@@ -58,15 +58,21 @@ const three = {
 };
 const buttons = (html) => [...html.matchAll(/data-sim="(\w+)"/g)].map((m) => m[1]);
 
-test("The buttons: Save only when there is something to save, Edit once it is saved", () => {
+test("The buttons: Edit once it is saved. Save is the icon at the top of the page.", () => {
   assert.deepEqual(buttons(run(`simBar("finance")`)), ["list", "home"]);
   const fromHome = run(`(startNew("finance", "h1"), simBar("finance"))`);
-  assert.deepEqual(buttons(fromHome), ["list", "name", "home", "new"]);
+  assert.deepEqual(buttons(fromHome), ["list", "home", "new"]);
   assert.match(fromHome, /Not saved/);
   const saved = run(`(openSims.finance = "sim-a", simBar("finance"))`, three);
   assert.deepEqual(buttons(saved), ["list", "name", "new"]);
   assert.match(saved, /Light.*House two/s);
   assert.ok(!saved.includes("Not saved"));
+});
+
+test("The save icon: only for something that is not saved yet, and it says why not", () => {
+  assert.match(run(`whyNoSave("finance")`), /Nothing to save yet/);
+  assert.equal(run(`(startNew("finance", "h1"), whyNoSave("finance"))`), "");
+  assert.match(run(`(openSims.finance = "sim-a", whyNoSave("finance"))`, three), /Already saved/);
 });
 
 test("The box says My simulations, with how many you can open", () => {
