@@ -531,7 +531,8 @@ select {
   -webkit-appearance: none;
   appearance: none;
 }
-#finance section {
+#finance section,
+#works section {
   margin: 32px 0 0;
 }
 #finance section h2 {
@@ -725,6 +726,88 @@ select {
   background: #fbeee4;
   color: #7d340c;
   font-size: 14px;
+}
+
+/* A message with a button, for example when Works and Finance differ */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px !important;
+  padding: 6px 6px 6px 14px;
+  border-radius: 22px;
+  background: #fbeee4;
+  color: #7d340c;
+  font-size: 14px;
+}
+.notice span {
+  flex: 1;
+}
+.notice button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- Works ---------- */
+.workLine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.workLine span {
+  flex: 1;
+  min-width: 0;
+}
+.workLine b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.workLine span b,
+.workLine small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workLine small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.totals {
+  margin: 16px 0 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  color: var(--muted);
+}
+.totals dd {
+  margin: 0;
+}
+.totals .strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.lineForm .field {
+  margin-top: 16px;
+}
+.lineForm textarea {
+  min-height: 90px;
 }
 
 /* The 20-year table */

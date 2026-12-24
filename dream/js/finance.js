@@ -43,19 +43,19 @@ function simField(s, k, hint = "") {
 const simFields = (s, names) =>
   `<div class="fields">${names.map((k) => simField(s, k)).join("")}</div>`;
 
-// The list of homes you can link
-function linkedChoice(o) {
+// The list of homes you can link. none = the text of the first choice, without a home.
+function linkedChoice(o, none) {
   const options = simChoices(o?.id).map((x) => {
     const price = x.price ? " · " + eur(x.price) : "";
     return `<option value="${esc(x.id)}" ${x.id === o?.id ? "selected" : ""}>${esc(x.title)}${price}</option>`;
   });
   return `<label class="field"><span>Linked listing</span>
-    <select id="linkedHome"><option value="">Not linked · manual figures</option>${options.join("")}</select></label>`;
+    <select id="linkedHome"><option value="">${none}</option>${options.join("")}</select></label>`;
 }
 
 // The page. In: the linked home (or null) and your inputs. The empty boxes are filled by drawResults.
 function financeHtml({ o, s }) {
-  return `${linkedChoice(o)}
+  return `${linkedChoice(o, "Not linked · manual figures")}
     <div class="payments" id="payments"></div>
     <div class="pair">
       ${o ? `<button class="btn ghost" id="openLinked">Open listing</button>` : ""}
@@ -64,6 +64,7 @@ function financeHtml({ o, s }) {
 
     <section><h2>${o ? "This property" : "The property"}</h2>
       ${simFields(s, PROPERTY_FIELDS)}
+      <div id="worksNote"></div>
       <h3>Type of sale</h3>
       <div class="switch wide" id="saleType">
         <button data-sale="auction">Biddit auction</button>
@@ -85,6 +86,12 @@ function financeHtml({ o, s }) {
     <section><h2>Executive summary</h2><div id="summary"></div>
       <p class="help">Estimates only. Fee scale: Biddit Brussels sale conditions; check the allowance, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</p>
     </section>`;
+}
+
+// Another home was chosen in the list, or none. Finance and Works always show the same home.
+function linkHome(e) {
+  setReview("_sim", { linked: e.target.value || null }, true);
+  render();
 }
 
 // ---------- The results ----------
@@ -145,7 +152,7 @@ function drawNotary(s) {
 }
 
 // Recalculate everything and refresh the results. The fields stay as they are.
-function drawResults(s) {
+function drawResults(s, o) {
   const c = simFull(s, s.bid);
   simLast = c; // for the texts of the ⓘ buttons
   $("payments").innerHTML = paymentsHtml(c);
@@ -154,6 +161,7 @@ function drawResults(s) {
   $("saleType")
     .querySelectorAll("button")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.sale === s.sale));
+  $("worksNote").innerHTML = worksNote(o);
   $("allowance").setAttribute("aria-checked", Boolean(s.abat));
   drawNotary(s);
 }
@@ -170,7 +178,7 @@ function drawFinance() {
 
   const { o, s } = simLinked();
   $("finance").innerHTML = financeHtml({ o, s });
-  drawResults(s);
+  drawResults(s, o);
   bindFinance(s, o);
 
   // Load the PDF tool in advance, so that the button reacts fast
@@ -183,7 +191,7 @@ function bindFinance(s, o) {
   const change = (k, value) => {
     s[k] = value;
     saveSim(s, k, o?.id);
-    drawResults(s);
+    drawResults(s, o);
   };
   $("finance").oninput = (e) => {
     if (e.target.dataset.k) change(e.target.dataset.k, readSimField(e.target));
@@ -194,14 +202,10 @@ function bindFinance(s, o) {
     if (e.target.closest("#allowance")) change("abat", !s.abat);
     const info = e.target.closest("[data-tip]");
     if (info) simTip(info.dataset.tip);
+    if (e.target.closest("[data-works]")) openPage("works");
   };
 
-  // Link another home, or none
-  $("linkedHome").onchange = (e) => {
-    setReview("_sim", { linked: e.target.value || null }, true);
-    e.target.blur();
-    render();
-  };
+  $("linkedHome").onchange = linkHome;
   if (o) $("openLinked").onclick = () => openHome(o.id);
 
   // Open the empty tab right at the tap: the browser would block it if we waited for the PDF
@@ -209,12 +213,4 @@ function bindFinance(s, o) {
     const win = isStandalone() ? null : window.open("", "_blank");
     simPDF(s, o, win);
   };
-}
-
-// "Open in Finance" on the page of a home: link it, then open the tab
-function openFinance(id) {
-  setReview("_sim", { linked: id }, true);
-  page = "finance";
-  closeSheet();
-  scrollTo({ top: 0 });
 }

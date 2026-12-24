@@ -74,7 +74,8 @@ test("The old address sends you to Dream", () =>
 
 // Why: before your data is loaded, the app thinks everything is empty. A change saved at that
 // moment would be the newest one, and would erase your real figures.
-test("Finance and My search wait until your data is loaded", () => {
+test("Finance, Works and My search wait until your data is loaded", () => {
   assert.match(read("js/finance.js"), /function drawFinance\(\) \{[^}]*isLoaded\(\)/);
+  assert.match(read("js/works.js"), /function drawWorks\(\) \{[^}]*isLoaded\(\)/);
   assert.match(read("js/my-search.js"), /function openMySearch\(\) \{[^}]*isLoaded\(\)/);
 });

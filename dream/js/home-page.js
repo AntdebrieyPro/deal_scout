@@ -110,7 +110,8 @@ function openHome(id) {
     <div class="statuses">${statuses}</div>
     <h3 id="notesTitle">My notes</h3>
     ${notesField(id)}
-    <button class="btn ghost" id="toFinance">Open in Finance</button>
+    <div class="pair"><button class="btn ghost" id="toFinance">Finance</button>
+      <button class="btn ghost" id="toWorks">Works</button></div>
     ${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
     <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
 
@@ -128,7 +129,8 @@ function openHome(id) {
     refreshHome(o);
   };
 
-  $("toFinance").onclick = () => openFinance(id);
+  $("toFinance").onclick = () => openPageFor(id, "finance");
+  $("toWorks").onclick = () => openPageFor(id, "works");
 
   // A home without any known place has no map button
   if ($("seeMap")) $("seeMap").onclick = () => showOnMap(o);

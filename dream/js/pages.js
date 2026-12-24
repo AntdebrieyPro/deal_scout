@@ -22,6 +22,12 @@ const PAGES = [
     "M6 3h12v18H6zM9.5 7h5M9.5 12h.01M14.5 12h.01M9.5 16.5h.01M14.5 16.5h.01",
     () => drawFinance(),
   ],
+  [
+    "works",
+    "Works",
+    "M13 7l4 4M4 20l9.5-9.5M10 4.5c3-1.5 6-.5 8 1.5l2.5 2.5-3.5 3.5L14.5 9.5",
+    () => drawWorks(),
+  ],
 ];
 
 // The open page. The app always starts on Home.
@@ -36,6 +42,14 @@ const isLoaded = () => props.length > 0 || Object.keys(reviews).length > 0;
 function openPage(id) {
   page = id;
   render();
+  scrollTo({ top: 0 });
+}
+
+// Open Finance or Works for one home (buttons on the page of a home)
+function openPageFor(id, pageId) {
+  setReview("_sim", { linked: id }, true);
+  page = pageId;
+  closeSheet();
   scrollTo({ top: 0 });
 }
 
