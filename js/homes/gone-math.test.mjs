@@ -16,6 +16,7 @@ const files = [
   "homes.js",
   "../companies/companies.js",
   "brussels-map.js",
+  "places.js",
   "gone-math.js",
 ];
 for (const file of files)
@@ -66,11 +67,6 @@ test("Days online: from the listing date to the gone date", () => {
 
   // Still for sale: counted until today
   assert.equal(days({ listing_date: "2026-03-01" }), 19);
-});
-
-test("The commune is written without its postcode, wherever the postcode is", () => {
-  assert.equal(run("communeName('Ixelles 1050')", []), "Ixelles");
-  assert.equal(run("communeName('1060 Saint-Gilles')", []), "Saint-Gilles");
 });
 
 // Six homes: four gone (two passed or undecided, two shortlisted), one for sale, one unverified
@@ -181,24 +177,6 @@ test("The list is cut into pages, and each commune has its title line", () => {
   assert.deepEqual(run("goneListPages([], 5, 5)", []), []);
 });
 
-test("Where a home goes on the map: its exact place, its neighbourhood, or its commune", () => {
-  const place = (more) => run("placeOf(props[0])", [home("x", more)]);
-  assert.deepEqual(place({ lat: 50.82, lng: 4.36 }), { lat: 50.82, lng: 4.36, approximate: false });
-
-  // The address is hidden, but the scout wrote the neighbourhood
-  const flagey = { lat: 50.8278, lng: 4.3724, approximate: true };
-  assert.deepEqual(place({ area: "Near Place Flagey" }), flagey);
-
-  // Only the commune is known: somewhere inside Ixelles
-  const ixelles = place({ area: "Somewhere" });
-  assert.equal(ixelles.approximate, true);
-  assert.ok(ixelles.lat > 50.79 && ixelles.lat < 50.84);
-
-  // Nothing is known: no place, never a guess
-  const nowhere = { lat: null, lng: null, approximate: false };
-  assert.deepEqual(place({ commune: "Namur 5000" }), nowhere);
-});
-
 test("The map always shows every home, even one far away", () => {
   // Is this point inside the frame of 280 x 210?
   const isInside = (points, [lat, lng]) => {
@@ -215,22 +193,6 @@ test("The map always shows every home, even one far away", () => {
   // The Grand-Place stays visible in both cases
   assert.equal(isInside([], [50.8467, 4.3525]), true);
   assert.equal(isInside([uccle], [50.8467, 4.3525]), true);
-});
-
-test("Dots that cover each other move apart, the others stay in place", () => {
-  ctx.dots = [
-    { x: 50, y: 50 },
-    { x: 50, y: 50 },
-    { x: 53, y: 50 },
-    { x: 200, y: 50 },
-  ];
-  ctx.landmarks = [{ x: 50, y: 58 }];
-  const moved = run("spreadDots(dots, landmarks, 11)", []);
-  assert.deepEqual(moved[3], { x: 200, y: 50 });
-  const all = [...moved, ctx.landmarks[0]];
-  for (let i = 0; i < all.length; i++)
-    for (let j = 0; j < i; j++)
-      assert.ok(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) > 10.5, `${i} and ${j}`);
 });
 
 test("The shape of a landmark: right size, right place, not stretched", () => {

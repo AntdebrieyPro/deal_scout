@@ -5,7 +5,7 @@
   Assumption agreed for the whole report: the last asking price is the sale price.
   For an auction, it is the last bid the scout saw.
 
-  Uses core/helpers.js, homes.js and brussels-map.js. Short names: o = one home, r = one row of the report.
+  Uses core/helpers.js, homes.js, brussels-map.js and places.js. Short names: o = one home, r = one row of the report.
 */
 
 // Below this number of homes, a median says little: the report shows it in a pale colour
@@ -35,9 +35,6 @@ function daysBetween(from, to) {
   const end = new Date(to.slice(0, 10) + "T12:00");
   return Math.max(0, Math.round((end - start) / 864e5));
 }
-
-// The commune without its postcode. Example: "Ixelles 1050" or "1050 Ixelles" -> "Ixelles"
-const communeName = (text) => (text || "Unknown").replace(/\d{4}/, "").trim();
 
 // Turn a home into a row of the report, with everything the tables need
 function goneRow(o, today) {
@@ -144,29 +141,6 @@ function goneListPages(rows, firstRoom, otherRoom) {
   return pages;
 }
 
-// Where a home goes on the map. approximate = true if only its neighbourhood or commune is known.
-// Why: some listings hide their address, and every home must still appear on the map.
-// Example: "European quarter (Schuman)" -> the Schuman roundabout, approximate
-function placeOf(o) {
-  if (o.lat != null && o.lng != null) return { lat: o.lat, lng: o.lng, approximate: false };
-  const words = `${o.area || ""} ${o.title || ""}`.toLowerCase();
-  const near = NEIGHBOURHOODS.find(([name]) => words.includes(name.toLowerCase()));
-  if (near) return { lat: near[1], lng: near[2], approximate: true };
-
-  // No known neighbourhood: use the place where the name of the commune is written
-  const commune = communeName(o.commune);
-  const label = COMMUNE_LABELS.find((l) => l[3] === commune);
-  if (label) return { lat: label[1], lng: label[2], approximate: true };
-
-  // A commune without a name on the map: use the middle of its borders
-  const points = (COMMUNE_BORDERS[commune] || []).flat();
-  if (!points.length) return { lat: null, lng: null, approximate: false };
-  const middle = (values) => (Math.min(...values) + Math.max(...values)) / 2;
-  const lat = middle(points.map((p) => p[1]));
-  const lng = middle(points.map((p) => p[0]));
-  return { lat, lng, approximate: true };
-}
-
 // In Brussels, one degree of longitude is only 0.632 times as long as one of latitude.
 // Without this, the map would look stretched.
 const LNG_RATIO = 0.632;
@@ -211,46 +185,6 @@ function shapeAround(outlines, x, y, size) {
     y - (lat - middleY) * scale,
   ];
   return outlines.map((outline) => outline.map(place));
-}
-
-// Move the dots that cover each other slightly apart, so that every number can be read.
-// In: dots = the homes { x, y }, landmarks = their middles { x, y } (they do not move), and the smallest
-// distance allowed. Out: the new positions, in the same order.
-function spreadDots(dots, landmarks, distance) {
-  const moved = dots.map(({ x, y }) => ({ x, y }));
-
-  // Moving two dots apart can push one onto a third, so we start again until all is well.
-  // 300 = a limit, so that it always ends.
-  for (let round = 0; round < 300; round++) {
-    let isDone = true;
-    moved.forEach((dot, i) => {
-      for (const other of [...landmarks, ...moved.slice(0, i)]) {
-        let dx = dot.x - other.x;
-        let dy = dot.y - other.y;
-
-        // Exactly the same place: choose a direction, different for each dot
-        if (!dx && !dy) {
-          dx = Math.cos(i);
-          dy = Math.sin(i);
-        }
-        const length = Math.hypot(dx, dy);
-        const current = Math.hypot(dot.x - other.x, dot.y - other.y);
-        if (current > distance - 0.1) continue;
-        isDone = false;
-
-        // Two homes share the move. A landmark stays, so the home does all of it.
-        const isLandmark = landmarks.includes(other);
-        const step = (distance - current) / (isLandmark ? 1 : 2);
-        dot.x += (dx / length) * step;
-        dot.y += (dy / length) * step;
-        if (isLandmark) continue;
-        other.x -= (dx / length) * step;
-        other.y -= (dy / length) * step;
-      }
-    });
-    if (isDone) break;
-  }
-  return moved;
 }
 
 // Everything the report needs. today is given, so that the checks can choose the date.

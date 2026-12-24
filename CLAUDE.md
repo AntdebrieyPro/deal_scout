@@ -27,6 +27,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/pdf.js` | The one-page PDF |
   | `js/homes/pdf-pages.js` | Shows the pages of a PDF inside the home-screen app |
   | `js/homes/brussels-map.js` | Commune borders and landmarks for the map in the gone homes report |
+  | `js/homes/places.js` | Where a home goes on a map (exact, neighbourhood or commune), and keeping dots apart |
   | `js/homes/gone-math.js` | The figures of the gone homes report |
   | `js/homes/gone-pdf.js` | The gone homes report (PDF) |
   | **`js/companies/`** | **Only for companies** |
@@ -38,6 +39,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/core/listings.test.mjs` | Checks that each listing is in the right tab |
   | `js/core/corners.test.mjs` | Checks on the roundness of the white panel |
   | `js/core/storage.test.mjs` | Checks on the warnings about loading and saving |
+  | `js/homes/places.test.mjs` | Checks on where a home goes on a map |
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
