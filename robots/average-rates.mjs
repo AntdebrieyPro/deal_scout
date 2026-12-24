@@ -48,6 +48,12 @@ export async function readRates(get = fetch, wait = 1000) {
   return { checked: new Date().toISOString().slice(0, 10), source: SOURCE, rates };
 }
 
-// Started from the command line, and not from the checks: print the file
+// Started from the command line, and not from the checks: print the file.
+// "::error::" makes GitHub show the reason on the page of the run.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-  console.log(JSON.stringify(await readRates(), null, 2));
+  try {
+    console.log(JSON.stringify(await readRates(), null, 2));
+  } catch (error) {
+    console.error("::error::" + error.message);
+    process.exitCode = 1;
+  }
