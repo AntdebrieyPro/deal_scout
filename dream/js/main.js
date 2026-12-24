@@ -16,6 +16,9 @@ $("tabs").onclick = (e) => {
   scrollTo({ top: 0 });
 };
 
+// Tap on "My search"
+$("needsButton").onclick = openMySearch;
+
 // Tap on "Photos" or "Map"
 $("view").onclick = (e) => {
   const b = e.target.closest("[data-v]");

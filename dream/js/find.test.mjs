@@ -11,9 +11,16 @@ import vm from "node:vm";
 
 // Run the files in a small separate space, in the same order as dream/index.html
 const ctx = vm.createContext({ console });
-for (const file of ["core/helpers.js", "core/listings.js", "homes/homes.js"])
+for (const file of [
+  "core/helpers.js",
+  "core/listings.js",
+  "homes/homes.js",
+  "homes/brussels-map.js",
+  "homes/places.js",
+])
   vm.runInContext(readFileSync(new URL("../../js/" + file, import.meta.url), "utf8"), ctx);
-vm.runInContext(readFileSync(new URL("./find.js", import.meta.url), "utf8"), ctx);
+for (const file of ["./find.js", "./needs.js"])
+  vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
 // Run a line of code with example values, and give back the answer as plain data
 function run(code, example = {}) {

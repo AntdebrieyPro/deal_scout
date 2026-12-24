@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Dream</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -43,19 +43,23 @@
 
         <!-- The Find page (js/find.js) -->
         <div id="find" hidden>
-          <label class="search">
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="M15.5 15.5L21 21" />
-            </svg>
-            <input
-              id="search"
-              type="search"
-              placeholder="Search a street or commune"
-              aria-label="Search a street or commune"
-              autocomplete="off"
-            />
-          </label>
+          <div class="top">
+            <label class="search">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.5 15.5L21 21" />
+              </svg>
+              <input
+                id="search"
+                type="search"
+                placeholder="Street or commune"
+                aria-label="Search a street or commune"
+                autocomplete="off"
+              />
+            </label>
+            <!-- Black once you have chosen a need (js/my-search.js) -->
+            <button class="pill" id="needsButton">My search</button>
+          </div>
 
           <!-- The tabs stay at the top while scrolling. js/find.js fills them. -->
           <div class="tabs" id="tabs"></div>
@@ -91,20 +95,22 @@
     <div class="toast" id="toast" role="status"></div>
 
     <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=6"></script>
-    <script src="../js/core/storage.js?v=6"></script>
-    <script src="../js/core/panel.js?v=6"></script>
-    <script src="../js/core/lock.js?v=6"></script>
-    <script src="../js/core/listings.js?v=6"></script>
-    <script src="../js/homes/homes.js?v=6"></script>
-    <script src="../js/homes/brussels-map.js?v=6"></script>
-    <script src="../js/homes/places.js?v=6"></script>
+    <script src="../js/core/helpers.js?v=7"></script>
+    <script src="../js/core/storage.js?v=7"></script>
+    <script src="../js/core/panel.js?v=7"></script>
+    <script src="../js/core/lock.js?v=7"></script>
+    <script src="../js/core/listings.js?v=7"></script>
+    <script src="../js/homes/homes.js?v=7"></script>
+    <script src="../js/homes/brussels-map.js?v=7"></script>
+    <script src="../js/homes/places.js?v=7"></script>
     <!-- Only for Dream. pages.js must load after listings.js. -->
-    <script src="js/find.js?v=6"></script>
-    <script src="js/map.js?v=6"></script>
-    <script src="js/home-page.js?v=6"></script>
-    <script src="js/overview.js?v=6"></script>
-    <script src="js/pages.js?v=6"></script>
-    <script src="js/main.js?v=6"></script>
+    <script src="js/find.js?v=7"></script>
+    <script src="js/needs.js?v=7"></script>
+    <script src="js/my-search.js?v=7"></script>
+    <script src="js/map.js?v=7"></script>
+    <script src="js/home-page.js?v=7"></script>
+    <script src="js/overview.js?v=7"></script>
+    <script src="js/pages.js?v=7"></script>
+    <script src="js/main.js?v=7"></script>
   </body>
 </html>

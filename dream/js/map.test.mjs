@@ -18,6 +18,7 @@ for (const file of [
   "../../js/homes/brussels-map.js",
   "../../js/homes/places.js",
   "./find.js",
+  "./needs.js",
   "./map.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);

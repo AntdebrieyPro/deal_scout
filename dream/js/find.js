@@ -93,6 +93,7 @@ function cardLabel(o) {
 // One card. i = its position in the list, used to choose the height of the photo.
 function homeCard(o, i) {
   const label = cardLabel(o);
+  const fit = fitText(o);
   return `<button class="home" data-id="${esc(o.id)}">
     <span class="frame">${photoOrTile(o, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length])}
       ${label ? `<span class="label">${esc(label)}</span>` : ""}
@@ -100,6 +101,7 @@ function homeCard(o, i) {
     </span>
     <span class="title">${esc(o.title)}</span>
     <span class="facts">${esc(cardFacts(o))}</span>
+    ${fit ? `<span class="fit">${fit}</span>` : ""}
   </button>`;
 }
 
@@ -125,6 +127,9 @@ function drawFind() {
     const count = props.filter((o) => inTab(o, id)).length;
     return `<button data-t="${id}" aria-pressed="${tab === id}">${name} <i>${count}</i></button>`;
   }).join("");
+
+  // The button of My search is black once you have chosen a need
+  $("needsButton").classList.toggle("active", hasNeeds());
 
   // Photos or Map. On the map the order means nothing, so the sorting buttons go away.
   const onMap = findView === "map";

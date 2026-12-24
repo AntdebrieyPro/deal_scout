@@ -48,7 +48,10 @@ function pinHtml(pin) {
 }
 
 // The gray text on the card of a pin
-const pinFacts = (pin) => cardFacts(pin.home) + (pin.approximate ? " · Approximate place" : "");
+function pinFacts({ home, approximate }) {
+  const parts = [cardFacts(home), approximate ? "Approximate place" : "", fitText(home)];
+  return parts.filter(Boolean).join(" · ");
+}
 
 // ---------- Loading Leaflet ----------
 //
@@ -91,6 +94,7 @@ function loadLeaflet() {
 let streetMap = null; // the Leaflet map, made once and then kept
 let pinLayer = null; // the pins, replaced each time the page is drawn
 let borderLayer = null; // the commune borders, shown when the streets do not load
+let needsLayer = null; // your communes and neighbourhoods from My search
 let selectedId = null; // the home whose card is open
 let moveTo = null; // the home to bring to the middle, after "See on the map"
 let shownFor = null; // the tab and search the map was last fitted to
@@ -105,24 +109,41 @@ const BRUSSELS = [50.833, 4.373];
 // The message on the map. Empty = no message.
 const mapNote = (text) => ($("mapNote").textContent = text);
 
-// The commune borders and names. Leaflet wants latitude first, our borders have longitude first.
+// Turn outlines around for Leaflet: it wants latitude first, our borders have longitude first
+const turned = (outlines) => outlines.map((outline) => outline.map(([lng, lat]) => [lat, lng]));
+
+// Write a name on the map, for example of a commune. look = its class in style.css.
+// zIndexOffset: a name goes under the pins, so it never covers a price.
+function writeName(layer, look, name, lat, lng) {
+  const icon = L.divIcon({ className: look, html: `<span>${esc(name)}</span>`, iconSize: [0, 0] });
+  const settings = { icon, interactive: false, keyboard: false, zIndexOffset: -10000 };
+  L.marker([lat, lng], settings).addTo(layer);
+}
+
+// Show the places of My search: a light outline around your communes, and the names of your
+// neighbourhoods, because the app knows their centre but not their borders
+function drawNeeds() {
+  const { communes, areas } = myNeeds();
+  needsLayer.clearLayers();
+  for (const name of communes)
+    L.polygon(turned(COMMUNE_BORDERS[name] || []), {
+      color: "#111111",
+      weight: 2,
+      opacity: 0.55,
+      fillOpacity: 0.04,
+      interactive: false,
+    }).addTo(needsLayer);
+  for (const [name, lat, lng] of NEIGHBOURHOODS)
+    if (areas.includes(name)) writeName(needsLayer, "chosenArea", name, lat, lng);
+}
+
+// The commune borders and names
 function makeBorders() {
-  const lines = Object.values(COMMUNE_BORDERS)
-    .flat()
-    .map((outline) => outline.map(([lng, lat]) => [lat, lng]));
+  const lines = turned(Object.values(COMMUNE_BORDERS).flat());
   const layer = L.layerGroup([
     L.polygon(lines, { color: "#9a9a97", weight: 1.5, fill: false, interactive: false }),
   ]);
-  for (const [name, lat, lng] of COMMUNE_LABELS) {
-    const icon = L.divIcon({
-      className: "commune",
-      html: `<span>${name}</span>`,
-      iconSize: [0, 0],
-    });
-    // zIndexOffset: a name goes under the pins, so it never covers a price
-    const settings = { icon, interactive: false, keyboard: false, zIndexOffset: -10000 };
-    L.marker([lat, lng], settings).addTo(layer);
-  }
+  for (const [name, lat, lng] of COMMUNE_LABELS) writeName(layer, "commune", name, lat, lng);
   return layer;
 }
 
@@ -132,6 +153,7 @@ function makeMap() {
   streetMap = L.map("map", { zoomControl: false, zoomSnap: 0.5 });
   streetMap.attributionControl.setPrefix(false);
   L.control.zoom({ position: "topright" }).addTo(streetMap);
+  needsLayer = L.layerGroup().addTo(streetMap);
   pinLayer = L.layerGroup().addTo(streetMap);
   borderLayer = makeBorders();
 
@@ -209,6 +231,7 @@ function drawMap(pins) {
   // The box may have changed size since the last time, for example if the phone was turned
   streetMap.invalidateSize({ animate: false });
   fitMap(pins);
+  drawNeeds();
   pinLayer.clearLayers();
   pins.forEach(drawPin);
   mapNote(pins.length ? "" : emptyText());

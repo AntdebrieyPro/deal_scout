@@ -53,10 +53,12 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/pages.js` | The bar at the bottom, the open page, and `render()` |
   | `dream/js/overview.js` | The Home tab: auctions ending soon (always first), shortlist, new homes |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
+  | `dream/js/needs.js` | Compares a home with your needs: met, not met or unknown |
+  | `dream/js/my-search.js` | The panel My search, where the needs are chosen |
   | `dream/js/map.js` | The map in Find: pins, street map, card of a pin, "See on the map" |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -117,6 +119,7 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **`render()` exists twice:** `dream/js/pages.js` replaces the one of `js/core/listings.js` because it loads later.
 - **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.
 - **The map:** Photos and Map always show the same homes (`homesToShow`). Leaflet is loaded only when the map opens, with a fixed version and its fingerprint (`integrity`): change both together. The line "© OpenStreetMap contributors" must stay visible, and nothing about the homes may be sent to the map service.
+- **My search** (`dream:needs`): an empty need is off. A missing figure is "unknown", never "not met". While an auction is open, a price below the limit is also unknown, because the bids can still go up. A neighbourhood counts when the listing names it, or within 500 m of its centre (`AREA_METRES`). The needs never hide a home, never change its score, and never change what the scout looks for.
 - **Never load `js/homes/gone-math.js` in Dream as it is:** it has its own `daysBetween`, which would clash with the one of `overview.js`.
 - **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
 - **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.

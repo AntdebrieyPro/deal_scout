@@ -1,7 +1,7 @@
 /*
   HOME PAGE: everything about one home, in the panel that slides up.
-  It opens when you tap a card in Find: photo, figures, next step, coup de coeur, why it fits,
-  status, notes and the listing.
+  It opens when you tap a card in Find: photo, figures, next step, coup de coeur, your needs,
+  why it fits, status, notes and the listing.
 
   Uses openSheet from js/core/panel.js, chooseStatus from js/core/listings.js and setReview
   from js/core/storage.js, which saves 1.2 seconds after the last change.
@@ -103,6 +103,7 @@ function openHome(id) {
     <dl class="figures">${figures}</dl>
     <h3>Coup de coeur</h3>
     <div class="hearts">${heartButtons()}</div>
+    ${needsHtml(o)}
     ${o.why ? `<h3>Why it fits</h3><p>${esc(o.why)}</p>` : ""}
     ${o.watch_out ? `<h3>Watch out</h3><p>${esc(o.watch_out)}</p>` : ""}
     <h3>Status</h3>

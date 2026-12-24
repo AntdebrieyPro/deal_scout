@@ -131,7 +131,9 @@ Each need can be switched on or off:
 
 **How "Fits my needs" counts:** each active need is met, not met or unknown. A missing figure is unknown, never "not met". Example: 4 met, 1 not met, 1 unknown gives "Fits 4 of 6, 1 unknown".
 
-In this release the screen does not change what the scout looks for, and it says so.
+During an auction, a price below the limit is unknown too, because the bids can still go up. A neighbourhood counts when the listing names it, or within 500 m of its centre.
+
+In this release the screen does not change what the scout looks for, and it says so. No home is hidden.
 
 ### Share
 

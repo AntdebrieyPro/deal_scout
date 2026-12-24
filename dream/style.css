@@ -98,8 +98,28 @@ header .muted {
   display: none;
 }
 
+/* Search field and the My search button, side by side */
+.top {
+  display: flex;
+  gap: 8px;
+}
+.pill {
+  flex: none;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--soft);
+  font-weight: 600;
+}
+.pill.active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
 /* Search field. 16px text: with less, an iPhone zooms in when you tap the field. */
 .search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -277,12 +297,20 @@ header .muted {
   outline: 3px solid var(--heart);
   outline-offset: 1px;
 }
-.commune span {
+.commune span,
+.chosenArea span {
   position: absolute;
   transform: translate(-50%, -50%);
   font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
+}
+/* 30px higher than its place, otherwise the prices of the homes there would cover it */
+.chosenArea span {
+  top: -30px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
 }
 #mapNote {
   position: absolute;
@@ -378,6 +406,12 @@ header .muted {
   font-size: 13px;
   line-height: 19px;
   color: var(--muted);
+}
+.fit {
+  display: block;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
 }
 .empty {
   text-align: center;
@@ -612,6 +646,75 @@ section p {
 }
 .hearts button.full svg {
   fill: currentColor;
+}
+
+/* My needs on the page of a home: a sign, what you need, and what the home has */
+.needs {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.needs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.needs i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--soft);
+}
+.needs .met i {
+  background: var(--ink);
+  color: #ffffff;
+}
+.needs .not-met i {
+  background: #ffffff;
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+.needs span {
+  flex: 1;
+  min-width: 0;
+}
+.needs b {
+  max-width: 50%;
+  text-align: right;
+  font-weight: 600;
+}
+.needs .unknown b {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* The panel My search */
+#mySearch label {
+  display: block;
+  margin: 18px 0 6px;
+  font-weight: 650;
+}
+#mySearch input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+#mySearch h3 + p {
+  margin-bottom: 10px;
 }
 
 /* Notes. 16px text: with less, an iPhone zooms in when you tap the field. */
