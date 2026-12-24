@@ -169,11 +169,10 @@ function askDelete(kind, one) {
 function openHomeSims(homeId, kind) {
   const list = simsOfHome(kind, homeId);
   const first = (kind === "finance" && mainSim(homeId)) || list[0];
+  visitPage(kind); // before the lines below: it writes down which simulation was open
   if (first) openSims[kind] = first.id;
   else startNew(kind, homeId);
-  page = kind;
-  closeSheet();
-  scrollTo({ top: 0 });
+  render();
   if (list.length > 1) openSimList(kind, homeId);
 }
 

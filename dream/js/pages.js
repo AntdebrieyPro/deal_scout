@@ -53,6 +53,13 @@ function drawHeader() {
   $("pageTitle").textContent = PAGES.find(([id]) => id === page)[1];
   $("sub").textContent = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
   $("sub").hidden = hasSim;
+
+  // Opened from another page: a line with a cross at the top, and no bar at the bottom (visits.js)
+  const from = visitedFrom();
+  $("visitClose").hidden = from === null;
+  $("visitFrom").textContent = "Back to " + from;
+  $("bar").hidden = from !== null;
+  document.body.classList.toggle("visiting", from !== null);
   $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
   $("addWork").hidden = page !== "works" || !isLoaded();
 

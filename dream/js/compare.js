@@ -291,7 +291,7 @@ function refreshCompare() {
 
 // Open the panel
 function openCompare() {
-  openSheet(`<h2>Compare</h2>
+  openSheet(`<h2 data-panel="compare">Compare</h2>
     <p class="muted">Choose two or three homes. Tap the name of a line to see what it means.</p>
     <div class="choices" id="compareChoices">${compareChoicesHtml()}</div>
     <div id="compareTable">${compareHtml()}</div>`);
@@ -313,7 +313,7 @@ function openCompare() {
       title.setAttribute("aria-expanded", !help.hidden);
     }
     const head = e.target.closest("[data-open]");
-    if (head) openHome(head.dataset.open);
+    if (head) openOver(() => openHome(head.dataset.open));
     const link = e.target.closest("[data-go]");
     if (link) openHomeSims(link.dataset.home, link.dataset.go);
   };

@@ -139,6 +139,43 @@ header {
   align-items: center;
   margin-bottom: 16px;
 }
+/* The line with the cross on a page opened from another one. It stays at the top. */
+.visitClose {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 40px);
+  height: calc(var(--safe-t) + 56px);
+  margin: calc(-20px - var(--safe-t)) -20px 16px;
+  padding: var(--safe-t) 20px 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  text-align: left;
+}
+.visitClose span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visitClose svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 13px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.visitClose path {
+  stroke-width: 2.2;
+}
+/* The black card stays under that line */
+.visiting .payments {
+  top: calc(var(--safe-t) + 64px);
+}
 h1 {
   font-size: 30px;
   line-height: 36px;

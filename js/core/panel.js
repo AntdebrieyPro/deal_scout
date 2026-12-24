@@ -47,9 +47,13 @@ function swipeToClose() {
   });
 }
 
+// What else to do once the panel is closed. Nothing here; an app can replace it.
+let onSheetClosed = () => {};
+
 // Close the panel and redraw the list
 function closeSheet() {
   $("sheet").classList.remove("on");
   $("veil").classList.remove("on");
   render();
+  onSheetClosed();
 }

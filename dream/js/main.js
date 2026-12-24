@@ -79,6 +79,9 @@ $("bar").onclick = (e) => {
   if (b) openPage(b.dataset.page);
 };
 
+// Tap on the line with the cross, at the top of a page opened from another one
+$("visitClose").onclick = goBack;
+
 // Tap on the dark area behind the panel: close it. Tap on the gear: open Settings.
 $("veil").onclick = closeSheet;
 $("gear").onclick = settings;

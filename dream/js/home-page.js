@@ -127,7 +127,7 @@ function homeHtml(o) {
   const link = (look, address, name) =>
     `<a class="btn ${look}" href="${esc(address)}" target="_blank" rel="noopener">${esc(name)}</a>`;
   const mapsLink = googleMapsLink(o);
-  return `<div class="frame">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
+  return `<div class="frame" data-panel="home:${esc(o.id)}">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
     <h2>${esc(o.title)}</h2>
     <p class="muted">${esc(o.address || "Address on request")} · ${esc(o.area || o.commune)}</p>
     ${sale(o) ? `<p class="muted">${esc(sale(o))}</p>` : ""}
@@ -187,10 +187,10 @@ function openHome(id) {
 
   $("toCompare").onclick = () => {
     addToCompare(id);
-    openCompare();
+    openOver(openCompare);
   };
 
-  $("toShare").onclick = () => openShare(o);
+  $("toShare").onclick = () => openOver(() => openShare(o));
 
   // Typing a note: save it without the "Saved" message, which would show at every pause
   $("notes").oninput = (e) => setReview(id, { notes: e.target.value }, true);

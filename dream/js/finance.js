@@ -418,9 +418,10 @@ function drawFinance() {
 function planWorks() {
   const one = currentSim("finance");
   const works = worksOf(one) || (one.home && simsOfHome("works", one.home)[0]);
+  visitPage("works");
   if (works) openSims.works = works.id;
   else startNew("works", one.home);
-  openPage("works");
+  render();
 }
 
 // Can the simulation on the page be printed? Without a price or a loan, the PDF would say €0.
