@@ -128,8 +128,8 @@ test("Each part starts with its large figure", () => {
   const large = (name) =>
     part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)</s); // without the arrow
   assert.deepEqual(large("costs").slice(1), ["Total project cost", "€392,000"]);
-  assert.deepEqual(large("loan").slice(1), ["Bank loan", "€392,000"]);
-  assert.deepEqual(large("cash").slice(1), ["Own cash in", "€0"]);
+  assert.deepEqual(large("loan").slice(1), ["Total to pay back", "€392,000"]); // rate 0%
+  assert.deepEqual(large("cash").slice(1), ["Total cash", "€0"]);
   assert.deepEqual(large("rent").slice(1), ["Rent / month", "€2,000"]);
   assert.equal(large("return")[1], "Yearly ROI on cash");
 });
@@ -144,6 +144,49 @@ test("Costs: the lines of the mockup first, the others behind More details", () 
     "Mortgage deed costs",
   ]);
   assert.ok(titles(part("costs", true)).includes("Maximum bid"));
+});
+
+// The lines of a part: { title: value }
+const linesOf = (html) =>
+  Object.fromEntries(
+    [...html.matchAll(/class="figure[^>]*><span>(.*?)<.*?<b[^>]*>(.*?)</g)].map((m) => [
+      m[1],
+      m[2],
+    ]),
+  );
+
+// Antoine's choice. By hand: 60,000 + 40,000 = 100,000.
+test("Cash: only your cash and the family's, with their total", () => {
+  const html = part("cash", false, `{ ...${figures}, own: 60000, fam: 40000 }`);
+  assert.match(html, /Total cash<.*?€100,000/s);
+  assert.deepEqual(linesOf(html), { "Own cash in": "€60,000", "Family loan": "€40,000" });
+});
+
+// By hand: 300,000 borrowed over 20 years at 3% is about 1,660 a month (a usual loan table gives
+// between 1,655 and 1,664), so about 398,400 in total: 300,000 and 98,400 of interest.
+// The deed costs 2% of the loan, here on top of it: they are borrowed too, so nothing is added.
+test("Loan: what you pay back in total, then the amount, the rate, the interest and the deed", () => {
+  const inputs = `{ ...${figures}, rate: 3 }`;
+  const html = part("loan", false, inputs);
+  const lines = linesOf(html);
+  assert.deepEqual(Object.keys(lines), [
+    "Amount borrowed",
+    "Interest rate",
+    "Bank interest, total",
+    "Mortgage deed costs",
+    "Bank vs your limit",
+  ]);
+  const euros = (text) => Number(text.replace(/[^0-9]/g, ""));
+  const total = euros(html.match(/Total to pay back<.*?<b>(.*?)</s)[1]);
+  assert.equal(lines["Amount borrowed"], "€300,000");
+  assert.equal(lines["Interest rate"], "3.00% /y");
+  assert.ok(total > 1655 * 240 && total < 1664 * 240, String(total));
+  assert.ok(Math.abs(300000 + euros(lines["Bank interest, total"]) - total) <= 1);
+});
+
+test("Total cash needs both amounts, and the total to pay back needs the loan", () => {
+  assert.match(part("cash", false, `{ ...${figures}, fam: null }`), /Total cash<.*?<b>–/s);
+  assert.match(part("loan", false, `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
 });
 
 test("The next 20 years are at the bottom of Return, without opening More details", () => {

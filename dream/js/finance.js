@@ -58,27 +58,32 @@ const FINANCE_LINES = {
       ["Costs during works", "works"],
     ],
   },
-  // Who pays the project: you, your family, and the bank for the rest
+  // Only the cash: yours and the family's. What the bank lends is in Loan.
   cash: {
-    large: ["Own cash in", "cash"],
+    large: ["Total cash"],
     main: [
+      ["Own cash in", "cash"],
       ["Family loan", "family"],
-      ["Family / month", "family"],
-      ["Bank loan", "bank"],
-    ],
-    more: [["You pay / year"], ["Cash in, 10 years"], ["My cash in, 10 years"]],
-  },
-  loan: {
-    large: ["Bank loan"],
-    main: [
-      ["Bank / month", "bank"],
-      ["Bank rate", "bank"],
-      ["Bank vs your limit", "limit"],
     ],
     more: [
+      ["Family / month", "family"],
+      ["You pay / year"],
+      ["Cash in, 10 years"],
+      ["My cash in, 10 years"],
+    ],
+  },
+  // The deed costs are not in the total: they are part of the project cost, so already paid with
+  // your cash and the amount borrowed.
+  loan: {
+    large: ["Total to pay back"],
+    main: [
+      ["Amount borrowed", "bank"],
+      ["Interest rate", "bank"],
       ["Bank interest", "bank"],
       ["Mortgage deed costs", "deed"],
+      ["Bank vs your limit", "limit"],
     ],
+    more: [["Bank / month", "bank"]],
   },
   rent: {
     large: ["Rent / month", "rent"],
@@ -192,7 +197,9 @@ const FIGURE_NEEDS = [
   ["Costs during", (s) => isFilled(s, "wm")],
   ["Maximum bid", (s) => isFilled(s, "cap", "years", "rate")],
   ["Bank vs", (s, c) => isLoanReady(s, c) && isFilled(s, "cap")],
-  ["Bank rate", (s) => isFilled(s, "rate")],
+  ["Interest rate", (s) => isFilled(s, "rate")],
+  ["Total cash", (s) => isFilled(s, "own", "fam")],
+  ["Total to pay", isLoanReady],
   ["Bank /", isLoanReady],
   ["Bank interest", isLoanReady],
   ["Rent covers", (s, c) => isLoanReady(s, c) && isFilled(s, "coloc")],
@@ -255,7 +262,10 @@ function figureFinder(s, c) {
   const ready = forMath(s);
   const groups = simGroups(ready, c, ready.bid, maxBid(ready), eurF, false);
   const figures = [
-    ["Bank rate", (+ready.rate).toFixed(2) + "% /y"],
+    ["Total cash", eurF(ready.own + ready.fam)],
+    ["Total to pay back", eurF(c.bank + c.interest)],
+    ["Amount borrowed", eurF(c.bank)],
+    ["Interest rate", (+ready.rate).toFixed(2) + "% /y"],
     ...simBoxes(c),
     ...groups.flatMap(([, boxes]) => boxes),
   ];
