@@ -173,9 +173,14 @@ const setMain = (homeId, id) => setReview(simKey(homeId), { mainSim: id }, true)
 //
 // The works simulations that a finance simulation can use: saved, with an amount, and linked to
 // the same home. Without a home: those without a home.
+// Works without a name yet count only when they were planned from this simulation (useOpenWorks).
+const isSameHome = (one, works) => (works.home || null) === (one.home || null);
 const worksChoices = (one) =>
-  savedSims("works").filter(
-    (works) => (works.home || null) === (one.home || null) && worksTotal(works.id) > 0,
+  allSims("works").filter(
+    (works) =>
+      isSameHome(one, works) &&
+      worksTotal(works.id) > 0 &&
+      (!works.isDraft || works.id === one.worksId),
   );
 
 // The one it uses: the one you chose, otherwise the first of the home. Or null: your own amount.
@@ -183,6 +188,17 @@ function worksOf(one) {
   const choices = worksChoices(one);
   const chosen = choices.find((works) => works.id === one.worksId);
   return chosen || (one.home && choices[0]) || null;
+}
+
+// You planned the works from Finance, and you are back: use their total in this simulation
+function useOpenWorks() {
+  const one = currentSim("finance");
+  const works = currentSim("works");
+  if (!works.id || !(worksTotal(works.id) > 0)) return;
+  if (!isSameHome(one, works))
+    return toast("To use these works, link this simulation to the same home");
+  if (worksOf(one)?.id !== works.id) updateCurrent("finance", { worksId: works.id });
+  toast(`Works used here: ${eurF(worksTotal(works.id))}`);
 }
 
 // The inputs of a finance simulation, with the average rate and the linked works. null = empty.

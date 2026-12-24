@@ -12,6 +12,7 @@ import vm from "node:vm";
 const ctx = vm.createContext({ console });
 for (const file of [
   "../../js/core/helpers.js",
+  "../../js/core/panel.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
   "../../js/homes/simulator-math.js",
@@ -25,6 +26,7 @@ for (const file of [
   "./finance.js",
   "./quotes.js",
   "./works.js",
+  "./visits.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 vm.runInContext(`function setReview(id, patch) { reviews[id] = { ...rv(id), ...patch }; }`, ctx);

@@ -9,13 +9,13 @@
 
 // The places to go back to, the last one first to be used. Each one has:
 //   closes    what brings you back: closing the "page" on top, or closing the "panel"
+//   afterBack what to do once you are back, or undefined
 //   page, y   the open page, and how far it was scrolled
-//   panel     the open panel, "compare" or "home:<id>", or null. panelY = how far it was scrolled
+//   panel     the open panel, "compare", "home:<id>" or "form:<name>", or null. panelY = how far it was scrolled
 //   sim, home the simulation that was open on that page (only Finance and Works)
 const places = [];
 
-// The panel on the screen, if it is one to come back to. Forms and lists are not: they have no
-// data-panel.
+// The panel on the screen, if it is one to come back to. Lists are not: they have no data-panel.
 function panelOnScreen() {
   const sheet = $("sheet");
   if (!sheet.classList.contains("on")) return null;
@@ -23,9 +23,10 @@ function panelOnScreen() {
 }
 
 // Write down where you are
-function rememberPlace(closes) {
+function rememberPlace(closes, afterBack) {
   places.push({
     closes,
+    afterBack,
     page,
     y: scrollY,
     panel: panelOnScreen(),
@@ -35,9 +36,9 @@ function rememberPlace(closes) {
   });
 }
 
-// Open Finance or Works on top of where you are
-function visitPage(kind) {
-  rememberPlace("page");
+// Open Finance or Works on top of where you are. afterBack = what to do when you come back.
+function visitPage(kind, afterBack) {
+  rememberPlace("page", afterBack);
   page = kind;
   closeSheet();
   scrollTo({ top: 0 });
@@ -60,11 +61,14 @@ function goBack() {
     openSims[page] = place.sim;
     newHomes[page] = place.home;
   }
+  place.afterBack?.();
   render();
   scrollTo({ top: place.y });
   if (!place.panel) return;
-  if (place.panel === "compare") openCompare();
-  else openHome(place.panel.slice("home:".length));
+  const [panel, name] = place.panel.split(/:(.*)/); // "form:works" -> "form" and "works"
+  if (panel === "compare") openCompare();
+  else if (panel === "form") openForm(name);
+  else openHome(name);
   $("sheet").scrollTop = place.panelY;
 }
 

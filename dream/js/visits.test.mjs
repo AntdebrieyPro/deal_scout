@@ -24,13 +24,14 @@ function newApp() {
     const sheet = {
       scrollTop: 0,
       classList: { contains: () => shown !== null },
-      querySelector: () => (shown?.includes("form") ? null : { dataset: { panel: shown } }),
+      querySelector: () => (shown === "list" ? null : { dataset: { panel: shown } }),
     };
     const $ = () => sheet;
     const render = () => {};
     const scrollTo = ({ top }) => (scrollY = top);
     const show = (name) => ((shown = name), (sheet.scrollTop = 0));
     const openHome = (id) => show("home:" + id);
+    const openForm = (name) => show("form:" + name);
     const openCompare = () => show("compare");`);
   load(readFileSync(new URL("../../js/core/panel.js", import.meta.url), "utf8"));
   load(readFileSync(new URL("./visits.js", import.meta.url), "utf8"));
@@ -56,7 +57,7 @@ test("From a home to Finance and back: the same page, the same place, the same h
 
 test("Closing a form inside the visited page does not leave the page", () => {
   const run = newApp();
-  run(`openHome("h1"); visitPage("finance"); show("form")`);
+  run(`openHome("h1"); visitPage("finance"); show("list")`);
   assert.equal(run(`closeSheet()`)[0], "finance");
 });
 
@@ -66,6 +67,14 @@ test("Compare, then a home, then its Finance: each cross goes back one step", ()
   assert.equal(run(`goBack()`)[2], "home:h1");
   assert.deepEqual(run(`closeSheet()`), ["find", 700, "compare", 200]);
   assert.equal(run(`closeSheet()`)[2], null);
+});
+
+test("From the works form of Finance to Works and back: what you planned is used, then the form", () => {
+  const run = newApp();
+  run(`page = "finance"; let used = 0; openForm("works"); visitPage("works", () => (used = page))`);
+  assert.equal(run(`shown = visitedFrom()`)[2], "Finance");
+  assert.deepEqual(run(`shown = null; goBack()`), ["finance", 700, "form:works", 0]);
+  assert.equal(run(`shown = used`)[2], "finance"); // called once Finance is open again
 });
 
 test("Back on Finance, the simulation you were looking at is open again", () => {

@@ -345,7 +345,7 @@ function partHtml(s, c, o, one = {}) {
   const isCosts = financePart === "costs";
   const works = worksOf(one);
   const source = works
-    ? `<p class="help">Works: ${eurF(worksTotal(works.id))} from "${esc(works.name)}", before contingency.</p>`
+    ? `<p class="help">Works: ${eurF(worksTotal(works.id))} from "${esc(works.name || SIM_WORDS.works.fresh)}", before contingency.</p>`
     : "";
   const toWorks = `${source}<button class="btn ghost" data-works>${works ? "Open these works" : "Plan the works"}</button>`;
   const openHomeButton =
@@ -418,7 +418,7 @@ function drawFinance() {
 function planWorks() {
   const one = currentSim("finance");
   const works = worksOf(one) || (one.home && simsOfHome("works", one.home)[0]);
-  visitPage("works");
+  visitPage("works", useOpenWorks);
   if (works) openSims.works = works.id;
   else startNew("works", one.home);
   render();
@@ -492,17 +492,19 @@ function rateChoice(one, s) {
 // The amount of works: from a works simulation, or your own amount
 function worksChoiceHtml(one) {
   const choices = worksChoices(one);
-  if (!choices.length) return "";
   const used = worksOf(one);
+  const plan = `<button class="btn ghost" data-works>${used ? "Open these works" : "Plan the works in detail"}</button>`;
+  if (!choices.length)
+    return `${plan}<p class="help">Line by line in Works: roof, kitchen, quotes… The total comes back here. Or type one amount below.</p>`;
   const rows = choices.map(
     (works) => `<button class="partLine" data-use-works="${esc(works.id)}">
-      <span>${esc(works.name)}</span>${works.id === used?.id ? `<i class="signed">Used</i>` : ""}<b>${eurF(worksTotal(works.id))}</b></button>`,
+      <span>${esc(works.name || SIM_WORDS.works.fresh)}</span>${works.id === used?.id ? `<i class="signed">Used</i>` : ""}<b>${eurF(worksTotal(works.id))}</b></button>`,
   );
   const own =
     used && !one.home
       ? `<button class="partLine" data-use-works=""><span>Type my own amount</span></button>`
       : "";
-  return `<h3>From my works simulations</h3>${rows.join("")}${own}
+  return `<h3>From my works simulations</h3>${rows.join("")}${own}${plan}
     ${one.home ? `<p class="help">This home has a works simulation, so its amount is used here. You change it in Works.</p>` : ""}`;
 }
 
@@ -529,7 +531,7 @@ function formHtml(inputs, one, name) {
   const about = Object.keys(suggested).length
     ? "Check the suggested figures. Change what is not right, then agree."
     : "Only for this simulation";
-  return `<div class="figureForm"><h2>${esc(title)}</h2><p class="muted">${about}</p>
+  return `<div class="figureForm" data-panel="form:${name}"><h2>${esc(title)}</h2><p class="muted">${about}</p>
     <dl class="totals" id="formResults">${results}</dl>
     ${name === "works" ? worksChoiceHtml(one) : ""}
     <div class="fields ${typedFields.length === 1 ? "one" : ""}">${typedFields.join("")}</div>
@@ -595,6 +597,7 @@ function openForm(name) {
     updateCurrent("finance", { isAverage, sim: { ...now.sim, rate } });
     openForm(name);
   });
+  onTap(sheet, "[data-works]", planWorks);
   onTap(sheet, "[data-use-works]", (b) => {
     updateCurrent("finance", { worksId: b.dataset.useWorks || null });
     openForm(name);

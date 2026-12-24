@@ -116,6 +116,7 @@ const contingencyOf = (one) => usedIn(one)[0]?.sim.cont || 0;
 function usedText(one) {
   const names = usedIn(one).map((x) => `"${x.name || SIM_WORDS.finance.fresh}"`);
   if (names.length) return "✓ Finance uses this amount in " + esc(names.join(", ")) + ".";
+  if (visitedFrom() === "Finance") return "Go back with the cross: Finance then uses this amount.";
   if (one.isDraft) return "Finance can use this amount once you save these works.";
   if (one.home) return "Every finance simulation of this home will use this amount.";
   return "Link a home, and its finance simulations use this amount.";

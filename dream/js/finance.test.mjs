@@ -15,6 +15,7 @@ import vm from "node:vm";
 const ctx = vm.createContext({ console });
 for (const file of [
   "../../js/core/helpers.js",
+  "../../js/core/panel.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
   "../../js/homes/simulator-math.js",
@@ -33,6 +34,7 @@ for (const file of [
   "./finance.js",
   "./quotes.js",
   "./works.js",
+  "./visits.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
@@ -351,3 +353,11 @@ test("A title with < is shown as text, never run as code", () =>
   assert.ok(
     !run(`(startNew("finance", "h1"), financeHtml(currentSim("finance")))`, homes).includes("<b>x"),
   ));
+
+test("The works form has a button to plan them in Works. No other form has it.", () => {
+  const form = (name) =>
+    run(`formHtml(currentSim("finance").sim, currentSim("finance"), "${name}")`);
+  assert.match(form("works"), /data-works>Plan the works in detail</);
+  assert.match(form("works"), /data-panel="form:works"/);
+  assert.ok(!form("price").includes("data-works"));
+});

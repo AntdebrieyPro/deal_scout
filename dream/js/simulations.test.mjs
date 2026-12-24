@@ -12,6 +12,7 @@ import vm from "node:vm";
 const ctx = vm.createContext({ console });
 for (const file of [
   "../../js/core/helpers.js",
+  "../../js/core/panel.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
   "../../js/homes/simulator-math.js",
@@ -24,6 +25,7 @@ for (const file of [
   "./finance.js",
   "./quotes.js",
   "./works.js",
+  "./visits.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
@@ -257,4 +259,36 @@ test("Compare uses the first simulation of a home, or the one you chose", () => 
   assert.equal(run(`return mainSim("h1").name;`, reviews), "A");
   assert.equal(run(`setMain("h1", "sim-b"); return mainSim("h1").name;`, reviews), "B");
   assert.equal(run(`return mainSim("h2");`, reviews), null);
+});
+
+// What happens when you come back from Works to Finance. "Not saved" works count here, because you
+// planned them for this simulation.
+const planned = (finance, works) =>
+  run(
+    `openSims.finance = "sim-p"; openSims.works = "works-p"; globalThis.told = "";
+     globalThis.toast = (text) => (told = text); useOpenWorks();
+     return [inputsOf(currentSim("finance")).works, told];`,
+    {
+      "dream:sim-p": simple({
+        home: null,
+        isDraft: true,
+        sim: { bid: 1, works: 9000 },
+        ...finance,
+      }),
+      "dream:works-p": { name: "", home: null, isDraft: true, works: roof(50000), ...works },
+    },
+  );
+
+test("Works planned from Finance are used there, also before they have a name", () => {
+  const [amount, told] = planned();
+  assert.equal(amount, 50000);
+  assert.match(told, /50,000/);
+  assert.equal(planned({ home: "h1" }, { home: "h1" })[0], 50000);
+});
+
+test("Planned works without an amount, or of another home, change nothing", () => {
+  assert.deepEqual(planned({}, { works: roof(null) }), [9000, ""]);
+  const [amount, told] = planned({}, { home: "h2" });
+  assert.equal(amount, 9000);
+  assert.match(told, /same home/); // the app says why
 });
