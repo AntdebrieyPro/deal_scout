@@ -102,10 +102,10 @@ const part = (name, isLong = false, inputs = figures, home = "null") =>
       return partHtml(s, simFull(s, s.bid), ${home}); })()`,
     homes,
   );
-const PARTS = ["costs", "cash", "loan", "rent", "return"];
+const PARTS = ["costs", "cash", "loan", "rent", "index", "return"];
 
 // Antoine's choice
-test("The five parts, in their order", () =>
+test("The six parts, in their order", () =>
   assert.deepEqual(
     run("FINANCE_PARTS.map(([id, name]) => [id, name])"),
     PARTS.map((id) => [id, id[0].toUpperCase() + id.slice(1)]),
@@ -184,6 +184,24 @@ test("Loan: what you pay back in total, then the amount, the rate, the interest 
   assert.ok(Math.abs(300000 + euros(lines["Bank interest, total"]) - total) <= 1);
 });
 
+// Antoine's choice. By hand: 2% of 300,000 = 6,000 a year. No works in this example.
+test("Index: the value growth and the rent indexation, which are no longer in Return", () => {
+  const inputs = `{ ...${figures}, works: 0, grow: 2, idx: 1.5 }`;
+  const html = part("index", false, inputs);
+  assert.match(html, /class="large" data-form="growth".*?Value growth \/ year<.*?<b>€6,000</s);
+  assert.deepEqual(linesOf(html), {
+    "Property value growth": "2% /y",
+    "Rent &amp; cost indexation": "1.5% /y",
+  });
+  assert.ok(!html.includes("data-more")); // nothing more to show
+  assert.ok(!part("return", true, inputs).includes('data-form="growth"'));
+});
+
+test("Index: a rate you did not fill in shows a dash, also when the rent is known", () => {
+  const lines = linesOf(part("index", false, `{ ...${figures}, grow: null, idx: null }`));
+  assert.deepEqual(Object.values(lines), ["–", "–"]);
+});
+
 test("Total cash needs both amounts, and the total to pay back needs the loan", () => {
   assert.match(part("cash", false, `{ ...${figures}, fam: null }`), /Total cash<.*?<b>–/s);
   assert.match(part("loan", false, `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
@@ -191,7 +209,7 @@ test("Total cash needs both amounts, and the total to pay back needs the loan", 
 
 test("The next 20 years are at the bottom of Return, without opening More details", () => {
   assert.match(part("return"), /data-more.*Next 20 years.*End of year.*20<\/th>/s);
-  for (const name of ["costs", "cash", "loan", "rent"])
+  for (const name of ["costs", "cash", "loan", "rent", "index"])
     assert.ok(!part(name).includes("End of year"), name);
 });
 
@@ -307,7 +325,7 @@ test("Works linked to the home: their name and amount, and no field to type anot
 test("The warnings about the loan are in Loan only", () => {
   const inputs = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
   assert.match(part("loan", false, inputs), /class="warning"/);
-  for (const name of ["costs", "cash", "rent", "return"])
+  for (const name of ["costs", "cash", "rent", "index", "return"])
     assert.ok(!part(name, false, inputs).includes('class="warning"'), name);
 });
 

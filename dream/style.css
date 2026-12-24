@@ -751,6 +751,12 @@ select {
   margin-top: 8px;
   border-bottom: 1px solid var(--line);
 }
+/* The six parts of Finance on a very small screen */
+@media (max-width: 360px) {
+  .partTabs {
+    gap: 11px;
+  }
+}
 .partTabs button {
   margin-bottom: -1px;
 }

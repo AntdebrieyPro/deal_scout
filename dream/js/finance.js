@@ -20,12 +20,13 @@
 
 // ---------- What is open ----------
 //
-// The five parts of the page, chosen by Antoine: [id, name on screen]
+// The six parts of the page, chosen by Antoine: [id, name on screen]
 const FINANCE_PARTS = [
   ["costs", "Costs"],
   ["cash", "Cash"],
   ["loan", "Loan"],
   ["rent", "Rent"],
+  ["index", "Index"],
   ["return", "Return"],
 ];
 let financePart = "costs";
@@ -96,14 +97,18 @@ const FINANCE_LINES = {
     ],
     more: [["Rent / year", "rent"]],
   },
+  // How the value, the rent and the costs are expected to grow. Return is calculated with it.
+  index: {
+    large: ["Value growth", "growth"],
+    main: [
+      ["Property value growth", "growth"],
+      ["Rent & cost indexation", "growth"],
+    ],
+    more: [],
+  },
   return: {
     large: ["Yearly ROI on cash"],
-    main: [
-      ["ROI 10 years"],
-      ["Yearly ROI on my cash"],
-      ["Stocks at", "stocks"],
-      ["Value growth", "growth"],
-    ],
+    main: [["ROI 10 years"], ["Yearly ROI on my cash"], ["Stocks at", "stocks"]],
     more: [["Cash after 10 years"], ["Gain, 10 years"], ["My gain, 10 years"]],
   },
 };
@@ -202,6 +207,8 @@ const FIGURE_NEEDS = [
   ["Total to pay", isLoanReady],
   ["Bank /", isLoanReady],
   ["Bank interest", isLoanReady],
+  ["Property value growth", (s) => isFilled(s, "grow")],
+  ["Rent & cost", (s) => isFilled(s, "idx")], // before "Rent": the first match counts
   ["Rent covers", (s, c) => isLoanReady(s, c) && isFilled(s, "coloc")],
   ["Rent", (s) => isFilled(s, "coloc")],
   ["Vacancy", (s) => isFilled(s, "coloc", "vac")],
@@ -266,6 +273,8 @@ function figureFinder(s, c) {
     ["Total to pay back", eurF(c.bank + c.interest)],
     ["Amount borrowed", eurF(c.bank)],
     ["Interest rate", (+ready.rate).toFixed(2) + "% /y"],
+    [SIM_FIELDS.grow[0], +ready.grow + "% /y"],
+    [SIM_FIELDS.idx[0], +ready.idx + "% /y"],
     ...simBoxes(c),
     ...groups.flatMap(([, boxes]) => boxes),
   ];
@@ -318,14 +327,12 @@ function largeFigure([title, value], form) {
   return `<div class="large">${text}</div>`;
 }
 
-// The next 20 years, at the bottom of Return: the table, and the two rates behind it
+// The next 20 years, at the bottom of Return. The two rates behind it are in Index.
 function yearsHtml(s, c) {
-  const rate = (k) =>
-    figureLine([SIM_FIELDS[k][0], isFilled(s, k) ? `${+s[k]}% /y` : "–"], "growth");
   const table = isLoanReady(s, c)
     ? `<div class="tableBox">${simTenYears(forMath(s), s.bid, c)}</div>`
     : `<p class="empty">Fill in the price and the bank loan to see the next 20 years.</p>`;
-  return `<section><h2>Next 20 years</h2>${table}${rate("grow")}${rate("idx")}</section>`;
+  return `<section><h2>Next 20 years</h2>${table}</section>`;
 }
 
 // The open part of the page. In: the inputs, the results, the linked home or null, the simulation.
@@ -345,7 +352,7 @@ function partHtml(s, c, o, one = {}) {
     isCosts && o ? `<button class="btn ghost" data-open>Open listing</button>` : "";
   return `${largeFigure(find(large[0]), large[1])}${lines(main)}
     ${warningsHtml(s, c, financePart)}${isCosts ? toWorks : ""}
-    <button class="more" data-more aria-expanded="${isMoreOpen}">${isMoreOpen ? "Less" : "More details"}</button>
+    ${more.length ? `<button class="more" data-more aria-expanded="${isMoreOpen}">${isMoreOpen ? "Less" : "More details"}</button>` : ""}
     ${isMoreOpen ? lines(more) + openHomeButton : ""}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }

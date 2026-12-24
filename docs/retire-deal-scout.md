@@ -7,7 +7,7 @@ Deal Scout is the old app (`/deal_scout/`), Dream is the new one (`/deal_scout/d
 ## What disappears for you
 
 - **Companies**: Dream has no screen for them. The file `opportunities.json` stays in the private data repository, with the statuses and notes in `reviews.json`.
-- **The all-in-one Simulator page**: Finance has all its figures, spread over five parts.
+- **The all-in-one Simulator page**: Finance has all its figures, spread over six parts.
 - **Small things on the homes**: the "Reviewed" switch, the filter by status in Shortlist, the coloured dot for the age of a listing, the yield on the card, the land area and the date of the last online check.
 
 Homes, statuses, notes, hearts and works do not change: both apps read the same data.
