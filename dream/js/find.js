@@ -97,6 +97,13 @@ function scoreBadge(o, text = "") {
   return `<span class="score" data-score="${esc(o.id)}">${text}${score(o)}</span>`;
 }
 
+// The website a new home comes from, on its photo. Only in To review: there you decide whether to
+// open the listing. Without a link, site() says "web", which tells nothing: no label then.
+function sourceLabel(o) {
+  if (tab !== "todo" || site(o) === "web") return "";
+  return `<span class="source">${esc(site(o))}</span>`;
+}
+
 // One card. i = its position in the list, used to choose the height of the photo.
 function homeCard(o, i) {
   const label = cardLabel(o);
@@ -105,6 +112,7 @@ function homeCard(o, i) {
     <span class="frame">${photoOrTile(o, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length])}
       ${label ? `<span class="label">${esc(label)}</span>` : ""}
       ${scoreBadge(o)}
+      ${sourceLabel(o)}
     </span>
     <span class="title">${esc(o.title)}</span>
     <span class="facts">${esc(cardFacts(o))}</span>
@@ -167,11 +175,11 @@ function drawFind() {
   $("mapBox").hidden = !onMap;
   $("list").hidden = onMap;
 
-  // Compare: only on the Shortlist, from two homes. Not on the map, which needs all the height.
-  $("compareButton").hidden = onMap || tab !== "short" || shortlist().length < 2;
+  // Compare: only on the Shortlist, from two homes
+  $("compareButton").hidden = tab !== "short" || shortlist().length < 2;
 
   // The report: only on Gone, when there is a gone home. It always covers all of them.
-  $("goneReport").hidden = onMap || tab !== "gone" || !props.some((o) => isGone(o));
+  $("goneReport").hidden = tab !== "gone" || !props.some((o) => isGone(o));
 
   // The two sorting buttons
   $("sort")

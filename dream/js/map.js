@@ -93,10 +93,8 @@ function loadLeaflet() {
 //
 let streetMap = null; // the Leaflet map, made once and then kept
 let pinLayer = null; // the pins, replaced each time the page is drawn
-let borderLayer = null; // the commune borders, shown when the streets do not load
 let needsLayer = null; // your communes and neighbourhoods from My search
 let selectedId = null; // the home whose card is open
-let moveTo = null; // the home to bring to the middle, after "See on the map"
 let shownFor = null; // the tab and search the map was last fitted to
 
 const STREETS = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -147,26 +145,33 @@ function makeBorders() {
   return layer;
 }
 
-// Make the street map in its box
-function makeMap() {
+// Make a street map in the box with this id. zoomPlace = the corner of the + and − buttons.
+// Out: the Leaflet map. Also used for the map of one home (home-map.js).
+function newStreetMap(boxId, zoomPlace) {
   // zoomSnap 0.5 allows half zoom levels: the first view is closer, and the prices overlap less
-  streetMap = L.map("map", { zoomControl: false, zoomSnap: 0.5 });
-  streetMap.attributionControl.setPrefix(false);
-  L.control.zoom({ position: "topright" }).addTo(streetMap);
-  needsLayer = L.layerGroup().addTo(streetMap);
-  pinLayer = L.layerGroup().addTo(streetMap);
-  borderLayer = makeBorders();
+  const map = L.map(boxId, { zoomControl: false, zoomSnap: 0.5 });
+  map.attributionControl.setPrefix(false);
+  L.control.zoom({ position: zoomPlace }).addTo(map);
 
   // The streets are square images. If none of them arrives, show the borders instead.
+  const borders = makeBorders();
   let arrived = 0;
   L.tileLayer(STREETS, { maxZoom: 19, attribution: CREDIT })
     .on("loading", () => (arrived = 0))
     .on("tileload", () => arrived++)
     .on("load", () => {
-      if (arrived) borderLayer.remove();
-      else borderLayer.addTo(streetMap);
+      if (arrived) borders.remove();
+      else borders.addTo(map);
     })
-    .addTo(streetMap);
+    .addTo(map);
+  return map;
+}
+
+// Make the map of Find
+function makeMap() {
+  streetMap = newStreetMap("map", "topright");
+  needsLayer = L.layerGroup().addTo(streetMap);
+  pinLayer = L.layerGroup().addTo(streetMap);
 
   // Tap next to the pins: close the card
   streetMap.on("click", () => {
@@ -178,17 +183,14 @@ function makeMap() {
 // Choose the part of Brussels to show. Only when the tab or the search changes.
 // Why not each time: the map would jump back while you look at a street.
 function fitMap(pins) {
-  const wanted = pins.find((pin) => pin.home.id === moveTo);
   const now = tab + "|" + searchText;
-  if (wanted) streetMap.setView([wanted.lat, wanted.lng], 15);
-  else if (shownFor !== now && pins.length)
+  if (shownFor !== now && pins.length)
     streetMap.fitBounds(
       pins.map((pin) => [pin.lat, pin.lng]),
       // Free space around the pins, in pixels. More at the right, for the zoom buttons.
       { paddingTopLeft: [45, 35], paddingBottomRight: [95, 35], maxZoom: 15 },
     );
   else if (!shownFor) return streetMap.setView(BRUSSELS, 12);
-  moveTo = null;
   if (pins.length) shownFor = now;
 }
 
@@ -241,18 +243,4 @@ function drawMap(pins) {
   $("mapCard").innerHTML = selected
     ? homeLine(selected.home, pinFacts(selected), score(selected.home) ?? "–")
     : "";
-}
-
-// "See on the map" on the page of a home: open its tab in Find, on Map, with the home in the middle.
-// The search is emptied, because it could hide the home.
-function showOnMap(o) {
-  tab = tabOf(o);
-  searchText = "";
-  $("search").value = "";
-  findView = "map";
-  selectedId = o.id;
-  moveTo = o.id;
-  page = "find";
-  closeSheet();
-  scrollTo({ top: 0 });
 }

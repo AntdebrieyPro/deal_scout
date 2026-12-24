@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 // Run the files in a small separate space, in the same order as dream/index.html
-const ctx = vm.createContext({ console });
+const ctx = vm.createContext({ console, URL });
 for (const file of [
   "core/helpers.js",
   "core/listings.js",
@@ -184,4 +184,31 @@ test("The score of a card can be tapped, but not when there is none", () => {
   setUp([]);
   assert.match(run("homeCard(example.o, 0)", { o: goneHomes[0] }), /data-score="a"/);
   assert.ok(!run("homeCard(example.o, 0)", { o: { id: "n", title: "x" } }).includes("data-score"));
+});
+
+// ---------- Where a new home comes from ----------
+//
+// Each line: [link of the listing, name on the photo]
+const sources = [
+  ["https://www.immoweb.be/en/classified/1", "Immoweb"],
+  ["https://www.zimmo.be/fr/1", "Zimmo"],
+  ["https://www.biddit.be/1", "Biddit"],
+  ["https://www.latouretpetit.be/1", "Latour &amp; Petit"],
+  ["https://www.agence-exemple.be/1", "agence-exemple.be"],
+];
+for (const [link, name] of sources)
+  test(`Source on the photo in To review: ${name}`, () => {
+    setUp([]);
+    const html = run("homeCard(example.o, 0)", { o: { id: "x", title: "House", link } });
+    assert.ok(html.includes(`<span class="source">${name}</span>`), html);
+  });
+
+test("The source is only shown in To review, and never as an empty label", () => {
+  const o = { id: "x", title: "House", link: sources[0][0] };
+  for (const other of ["short", "closed", "gone"]) {
+    setUp([], {}, other);
+    assert.ok(!run("homeCard(example.o, 0)", { o }).includes('class="source"'), other);
+  }
+  setUp([]);
+  assert.ok(!run("homeCard(example.o, 0)", { o: { id: "x", title: "House" } }).includes("source"));
 });

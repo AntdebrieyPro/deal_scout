@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Dream</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=12" />
+    <link rel="stylesheet" href="style.css?v=13" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -68,22 +68,24 @@
               <button data-v="photos">Photos</button>
               <button data-v="map">Map</button>
             </span>
+            <!-- Only on the Shortlist, from two homes (js/compare.js) -->
+            <button class="btn small" id="compareButton" hidden>Compare</button>
+            <!-- Only on Gone (js/homes/gone-pdf.js) -->
+            <button class="btn small pdf" id="goneReport" hidden>Sold report PDF</button>
+          </div>
+          <div class="row low">
+            <span id="count"></span>
             <span class="sort" id="sort">
               <button data-s="score">Best score</button>
               <button data-s="new">Newest</button>
             </span>
           </div>
-          <!-- Only on the photos of the Shortlist, from two homes (js/compare.js) -->
-          <button class="btn ghost" id="compareButton" hidden>Compare my shortlist</button>
-          <!-- Only on the photos of Gone (js/homes/gone-pdf.js) -->
-          <button class="btn ghost" id="goneReport" hidden>Open gone homes report</button>
-          <p class="count" id="count"></p>
           <div id="list"></div>
 
           <!-- The map, its message, and the card of the pin you tapped (js/map.js) -->
           <div class="mapBox" id="mapBox" hidden>
-            <div id="map"></div>
-            <p id="mapNote" role="status"></p>
+            <div id="map" class="streets"></div>
+            <p class="mapNote" id="mapNote" role="status"></p>
             <div id="mapCard"></div>
           </div>
         </div>
@@ -102,37 +104,49 @@
     <!-- Dark background, sliding panel and short messages, hidden until needed -->
     <div class="veil" id="veil"></div>
     <div class="sheet" id="sheet"></div>
+
+    <!-- The map of one home, above its page (js/home-map.js) -->
+    <div class="homeMapBox" id="homeMapBox" hidden>
+      <div id="homeMap" class="streets"></div>
+      <p class="mapNote" id="homeMapNote" role="status"></p>
+      <button class="x" id="homeMapClose" aria-label="Close the map">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M2 2l10 10M12 2L2 12" />
+        </svg>
+      </button>
+    </div>
     <div class="tipbox" id="scoreBox" role="status"></div>
     <div class="toast" id="toast" role="status"></div>
 
     <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=12"></script>
-    <script src="../js/core/storage.js?v=12"></script>
-    <script src="../js/core/panel.js?v=12"></script>
-    <script src="../js/core/lock.js?v=12"></script>
-    <script src="../js/core/listings.js?v=12"></script>
-    <script src="../js/homes/homes.js?v=12"></script>
-    <script src="../js/homes/simulator-math.js?v=12"></script>
-    <script src="../js/homes/simulator-inputs.js?v=12"></script>
-    <script src="../js/homes/pdf.js?v=12"></script>
-    <script src="../js/homes/pdf-pages.js?v=12"></script>
-    <script src="../js/homes/brussels-map.js?v=12"></script>
-    <script src="../js/homes/places.js?v=12"></script>
-    <script src="../js/homes/gone-math.js?v=12"></script>
-    <script src="../js/homes/gone-pdf.js?v=12"></script>
+    <script src="../js/core/helpers.js?v=13"></script>
+    <script src="../js/core/storage.js?v=13"></script>
+    <script src="../js/core/panel.js?v=13"></script>
+    <script src="../js/core/lock.js?v=13"></script>
+    <script src="../js/core/listings.js?v=13"></script>
+    <script src="../js/homes/homes.js?v=13"></script>
+    <script src="../js/homes/simulator-math.js?v=13"></script>
+    <script src="../js/homes/simulator-inputs.js?v=13"></script>
+    <script src="../js/homes/pdf.js?v=13"></script>
+    <script src="../js/homes/pdf-pages.js?v=13"></script>
+    <script src="../js/homes/brussels-map.js?v=13"></script>
+    <script src="../js/homes/places.js?v=13"></script>
+    <script src="../js/homes/gone-math.js?v=13"></script>
+    <script src="../js/homes/gone-pdf.js?v=13"></script>
     <!-- Only for Dream. pages.js must load after listings.js. -->
-    <script src="js/score.js?v=12"></script>
-    <script src="js/find.js?v=12"></script>
-    <script src="js/needs.js?v=12"></script>
-    <script src="js/my-search.js?v=12"></script>
-    <script src="js/map.js?v=12"></script>
-    <script src="js/home-page.js?v=12"></script>
-    <script src="js/overview.js?v=12"></script>
-    <script src="js/finance.js?v=12"></script>
-    <script src="js/works.js?v=12"></script>
-    <script src="js/compare.js?v=12"></script>
-    <script src="js/share.js?v=12"></script>
-    <script src="js/pages.js?v=12"></script>
-    <script src="js/main.js?v=12"></script>
+    <script src="js/score.js?v=13"></script>
+    <script src="js/find.js?v=13"></script>
+    <script src="js/needs.js?v=13"></script>
+    <script src="js/my-search.js?v=13"></script>
+    <script src="js/map.js?v=13"></script>
+    <script src="js/home-map.js?v=13"></script>
+    <script src="js/home-page.js?v=13"></script>
+    <script src="js/overview.js?v=13"></script>
+    <script src="js/finance.js?v=13"></script>
+    <script src="js/works.js?v=13"></script>
+    <script src="js/compare.js?v=13"></script>
+    <script src="js/share.js?v=13"></script>
+    <script src="js/pages.js?v=13"></script>
+    <script src="js/main.js?v=13"></script>
   </body>
 </html>

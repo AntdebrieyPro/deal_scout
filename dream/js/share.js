@@ -79,21 +79,25 @@ async function copyText(text) {
 
 // ---------- The panel ----------
 //
-// Open the panel for home o. Your comment is not kept: it is only for this message.
-function openShare(o) {
-  let withWhy = canShowWhy(o);
+// What is in the panel, from top to bottom. The buttons come first and stay at the top.
+function shareHtml(o) {
   const whySwitch = `<button class="onOff" id="shareWhy" role="switch"><span>Add why it fits</span><i></i></button>
     <p class="help">Written for you by the daily search. Read it below before you share it.</p>`;
-
-  openSheet(`<h2>Share</h2>
+  return `<h2>Share</h2>
+    <div class="pair shareButtons"><button class="btn" id="shareSend">Share</button>
+      <button class="btn ghost" id="shareCopy">Copy text</button></div>
     <p class="muted">Your finances, works, hearts, needs, notes, status and score are never sent.</p>
     <label class="field"><span>Your comment</span>
       <textarea id="shareComment" placeholder="What do you think of this one?"></textarea></label>
     ${o.why ? whySwitch : ""}
     <h3>This is what they will read</h3>
-    <p class="message" id="shareMessage"></p>
-    <button class="btn" id="shareSend">Share</button>
-    <button class="btn ghost" id="shareCopy">Copy text</button>`);
+    <p class="message" id="shareMessage"></p>`;
+}
+
+// Open the panel for home o. Your comment is not kept: it is only for this message.
+function openShare(o) {
+  let withWhy = canShowWhy(o);
+  openSheet(shareHtml(o));
 
   // What is on the screen is what is sent: both buttons take the text from the preview
   const refresh = () => {

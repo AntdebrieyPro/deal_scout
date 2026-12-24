@@ -97,9 +97,10 @@ function shortlistHtml() {
       <p class="muted">Your shortlist is empty. Open a home you like and tap "Shortlisted".</p></section>`;
   const [first, ...others] = list;
   const cards = others.map((o) => stepCard(o, 150)).join("");
-  return `<section><h2>My shortlist</h2>${stepCard(first, 240)}
+  const compare = cards ? `<button class="btn small" data-compare>Compare</button>` : "";
+  return `<section><div class="titleRow"><h2>My shortlist</h2>${compare}</div>${stepCard(first, 240)}
     ${cards ? `<div class="gallery even">${cards}</div>` : ""}
-    ${cards ? `<button class="btn ghost" data-compare>Compare my shortlist</button>` : ""}</section>`;
+</section>`;
 }
 
 // The auctions that end soon, or nothing if there are none

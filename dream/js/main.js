@@ -35,15 +35,18 @@ $("sort").onclick = (e) => {
   render();
 };
 
-// Tap on "Compare my shortlist" in Find
+// Tap on "Compare" in Find
 $("compareButton").onclick = openCompare;
 
-// Tap on "Open gone homes report".
+// Tap on "Sold report PDF".
 // Open the empty tab right at the tap: the browser would block it if we waited for the PDF.
 $("goneReport").onclick = () => {
   const win = isStandalone() ? null : window.open("", "_blank");
   gonePDF(win);
 };
+
+// Tap on the cross of the map of one home
+$("homeMapClose").onclick = closeHomeMap;
 
 // Typing in the search field
 $("search").oninput = (e) => {
@@ -63,7 +66,7 @@ document.querySelector("main").onclick = (e) => {
   openHome(id);
 };
 
-// Tap on "Compare my shortlist" on the Home tab, or on "See all in Find": open Find on To review
+// Tap on "Compare" on the Home tab, or on "See all in Find": open Find on To review
 $("overview").onclick = (e) => {
   if (e.target.closest("[data-compare]")) return openCompare();
   if (!e.target.closest("[data-all]")) return;

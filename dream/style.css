@@ -189,8 +189,15 @@ header .muted {
   color: var(--muted);
   margin: 4px 0 8px;
 }
+/* The number of homes and the sorting. The buttons are 44px high for the finger, but the line only
+   20px: the negative margins let them stick out above and below. */
+.row.low {
+  height: 20px;
+  margin-bottom: 10px;
+}
 .sort button {
   height: 44px;
+  margin: -12px 0;
   margin-left: 14px;
 }
 .sort button[aria-pressed="true"] {
@@ -200,11 +207,6 @@ header .muted {
 
 [hidden] {
   display: none !important;
-}
-.count {
-  margin: 0 0 10px;
-  font-size: 14px;
-  color: var(--muted);
 }
 
 /* Photos / Map: two buttons in one pill, the chosen one in white */
@@ -242,18 +244,21 @@ header .muted {
   height: calc(100dvh - 2 * var(--safe-t) - var(--safe-b) - var(--bar) - 296px);
   min-height: 260px;
   background: var(--soft);
+}
+/* Two classes together: Leaflet has its own style, which loads later and would win otherwise */
+.streets.leaflet-container {
   font: inherit;
 }
 /* Pale gray streets, so that the pins stand out */
-#map .leaflet-tile-pane {
+.streets .leaflet-tile-pane {
   filter: grayscale(1) contrast(0.7) brightness(1.18);
 }
-#map .leaflet-control-zoom {
+.streets.leaflet-container .leaflet-control-zoom {
   border: 0;
   border-radius: 14px;
   overflow: hidden;
 }
-#map .leaflet-control-zoom a {
+.streets.leaflet-container .leaflet-control-zoom a {
   width: 44px;
   height: 44px;
   line-height: 44px;
@@ -312,7 +317,7 @@ header .muted {
   font-weight: 650;
   color: var(--ink);
 }
-#mapNote {
+.mapNote {
   position: absolute;
   z-index: 1;
   top: 12px;
@@ -324,8 +329,42 @@ header .muted {
   background: #ffffff;
   font-size: 14px;
 }
-#mapNote:empty {
+.mapNote:empty {
   display: none;
+}
+/* The map of one home: the whole screen, above the panel */
+.homeMapBox {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  isolation: isolate;
+  background: var(--soft);
+}
+#homeMap {
+  z-index: 0;
+  height: 100%;
+  background: var(--soft);
+}
+.homeMapBox .x {
+  z-index: 1;
+  top: calc(var(--safe-t) + 12px);
+  right: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+.homeMapBox .x path {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.homeMapBox .mapNote {
+  top: calc(var(--safe-t) + 12px);
+  left: 16px;
+  right: auto;
+}
+/* The credit line stays above the line at the bottom of an iPhone */
+#homeMap .leaflet-bottom {
+  bottom: var(--safe-b);
 }
 /* 28px from the bottom: the credit line of OpenStreetMap must stay visible under the card */
 #mapCard {
@@ -384,6 +423,21 @@ header .muted {
   line-height: 18px;
   font-weight: 650;
 }
+.source {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
 .label {
   left: 8px;
   background: var(--ink);
@@ -431,6 +485,16 @@ section h2 {
   margin: 0 0 12px;
 }
 section p {
+  margin: 0;
+}
+/* A title with a small button at the right */
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.titleRow h2 {
   margin: 0;
 }
 
@@ -886,10 +950,6 @@ select {
   background: var(--ink);
   color: #ffffff;
 }
-#compareButton,
-#goneReport {
-  margin: 4px 0 12px;
-}
 .columns {
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
@@ -955,6 +1015,17 @@ select {
 /* ---------- Share ---------- */
 .sheet .muted + .field {
   margin-top: 16px;
+}
+/* The buttons stay under the top of the panel (56px) while you scroll */
+.shareButtons {
+  position: sticky;
+  top: 56px;
+  z-index: 1;
+  padding: 10px 0;
+  background: #ffffff;
+}
+.pair.shareButtons .btn {
+  margin: 0;
 }
 /* The message, with its own line breaks. It can be selected with a long press. */
 .message {
@@ -1398,6 +1469,29 @@ body:has(.sheet.on) .sync:not(:empty) {
   margin-top: 10px;
   background: var(--soft);
   color: var(--ink);
+}
+/* A small button on the line of a title. A larger area around it reacts to the finger. */
+.btn.small {
+  position: relative;
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn.small::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+/* Blue = opens a PDF. No other button has this colour. */
+.btn.pdf {
+  margin-top: 10px;
+  background: #e2ecf9;
+  color: #1b4b8a;
+}
+.btn.small.pdf {
+  margin: 0;
 }
 .help {
   font-size: 14px;

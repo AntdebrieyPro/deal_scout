@@ -140,3 +140,11 @@ test("Only a web link is sent", () => {
   assert.ok(!message({ ...home, link: "javascript:alert(1)" }).includes("javascript"));
   assert.ok(message({ ...home, link: undefined }).endsWith("4 bedrooms"));
 });
+
+test("The Share button is at the top, above the comment and the message", () => {
+  const html = run("shareHtml(props[0])", home);
+  const place = (id) => html.indexOf(`id="${id}"`);
+  assert.ok(place("shareSend") > 0 && place("shareSend") < place("shareComment"));
+  assert.ok(place("shareCopy") < place("shareComment"));
+  assert.ok(place("shareComment") < place("shareMessage"));
+});

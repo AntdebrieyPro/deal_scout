@@ -139,25 +139,27 @@ const site = (o) => {
       ? "Zimmo"
       : /dewaele/.test(l)
         ? "Dewaele"
-        : /immoweb/.test(l)
-          ? "Immoweb"
-          : /immovlan/.test(l)
-            ? "Immovlan"
-            : /cessionpro/.test(l)
-              ? "CessionPro"
-              : /wallonie-entreprendre/.test(l)
-                ? "WE Transmission"
-                : /fusacq/.test(l)
-                  ? "Fusacq"
-                  : /overnamemarkt|plateformedetransmission/.test(l)
-                    ? "Overnamemarkt"
-                    : (() => {
-                        try {
-                          return new URL(l).hostname.replace(/^www\./, "");
-                        } catch (e) {
-                          return "web";
-                        }
-                      })();
+        : /latouretpetit/.test(l)
+          ? "Latour & Petit"
+          : /immoweb/.test(l)
+            ? "Immoweb"
+            : /immovlan/.test(l)
+              ? "Immovlan"
+              : /cessionpro/.test(l)
+                ? "CessionPro"
+                : /wallonie-entreprendre/.test(l)
+                  ? "WE Transmission"
+                  : /fusacq/.test(l)
+                    ? "Fusacq"
+                    : /overnamemarkt|plateformedetransmission/.test(l)
+                      ? "Overnamemarkt"
+                      : (() => {
+                          try {
+                            return new URL(l).hostname.replace(/^www\./, "");
+                          } catch (e) {
+                            return "web";
+                          }
+                        })();
 };
 
 // Status of a listing: yours first, otherwise what the scout found, otherwise "New"

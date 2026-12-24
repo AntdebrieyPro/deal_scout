@@ -59,7 +59,7 @@ function financeHtml({ o, s }) {
     <div class="payments" id="payments"></div>
     <div class="pair">
       ${o ? `<button class="btn ghost" id="openLinked">Open listing</button>` : ""}
-      <button class="btn ghost" id="openPdf">Open PDF</button>
+      <button class="btn pdf" id="openPdf">Open PDF</button>
     </div>
 
     <section><h2>${o ? "This property" : "The property"}</h2>

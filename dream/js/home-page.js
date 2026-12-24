@@ -158,7 +158,7 @@ function openHome(id) {
   $("toWorks").onclick = () => openPageFor(id, "works");
 
   // A home without any known place has no map button
-  if ($("seeMap")) $("seeMap").onclick = () => showOnMap(o);
+  if ($("seeMap")) $("seeMap").onclick = () => openHomeMap(o);
 
   $("toCompare").onclick = () => {
     addToCompare(id);

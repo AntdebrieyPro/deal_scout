@@ -98,3 +98,15 @@ test("Dream loads the gone homes report, the same as the current app", () => {
   for (const file of ["../js/homes/gone-math.js", "../js/homes/gone-pdf.js"])
     assert.ok(files.includes(file), file);
 });
+
+// The buttons of the Shortlist and of Gone share one line with Photos and Map. Sorting is lower.
+test("Find: buttons next to Photos and Map, sorting next to the number of homes", () => {
+  const order = ["view", "compareButton", "goneReport", "count", "sort", "list"];
+  const places = order.map((id) => html.indexOf(`id="${id}"`));
+  assert.ok(!places.includes(-1));
+  assert.deepEqual(
+    places,
+    [...places].sort((a, b) => a - b),
+  );
+  assert.match(html, /id="goneReport"[^>]*>\s*Sold report PDF\s*</);
+});
