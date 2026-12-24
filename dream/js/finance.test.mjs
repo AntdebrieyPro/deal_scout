@@ -24,6 +24,7 @@ for (const file of [
   "./find.js",
   "./needs.js",
   "./home-page.js",
+  "./tools.js",
   "./finance.js",
   "./quotes.js",
   "./works.js",

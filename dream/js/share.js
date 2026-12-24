@@ -81,7 +81,7 @@ async function copyText(text) {
 //
 // What is in the panel, from top to bottom. The buttons come first and stay at the top.
 function shareHtml(o) {
-  const whySwitch = `<button class="onOff" id="shareWhy" role="switch"><span>Add why it fits</span><i></i></button>
+  const whySwitch = `${onOffSwitch("shareWhy", "Add why it fits", canShowWhy(o))}
     <p class="help">Written for you by the daily search. Read it below before you share it.</p>`;
   return `<h2>Share</h2>
     <div class="pair shareButtons"><button class="btn" id="shareSend">Share</button>

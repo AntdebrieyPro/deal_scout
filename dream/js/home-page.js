@@ -99,14 +99,11 @@ function refreshHome(o) {
   const status = rv(o.id).status || "New";
   const hearts = heartsOf(o.id);
   const step = nextStep(o);
+  showChosen(sheet, "[data-st]", (b) => b.dataset.st === status);
+  showChosen(sheet, "[data-heart]", (b) => Number(b.dataset.heart) === hearts);
   sheet
-    .querySelectorAll("[data-st]")
-    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.st === status));
-  sheet.querySelectorAll("[data-heart]").forEach((b) => {
-    const n = Number(b.dataset.heart);
-    b.classList.toggle("full", n <= hearts);
-    b.setAttribute("aria-pressed", n === hearts);
-  });
+    .querySelectorAll("[data-heart]")
+    .forEach((b) => b.classList.toggle("full", Number(b.dataset.heart) <= hearts));
   $("nextStep").hidden = !step;
   $("nextStepText").textContent = step || "";
 
@@ -117,41 +114,47 @@ function refreshHome(o) {
   $("toCompare").hidden = !canCompare(o);
 }
 
-// Open the panel of the home with this id
-function openHome(id) {
-  const o = props.find((x) => x.id === id);
-  if (!o) return;
-  const figures = homeFigures(o)
-    .map(([name, value]) => `<div><dt>${name}</dt><dd>${esc(value ?? "–")}</dd></div>`)
-    .join("");
+// What is in the panel, from top to bottom. A part that is unknown is left out.
+function homeHtml(o) {
+  const figures = homeFigures(o).map(
+    ([name, value]) => `<div><dt>${name}</dt><dd>${esc(value ?? "–")}</dd></div>`,
+  );
   const statuses = STATUS_CHOICES.map(
     (name) => `<button data-st="${esc(name)}">${esc(name)}</button>`,
-  ).join("");
-
+  );
+  const part = (title, text) => (text ? `<h3>${title}</h3><p>${esc(text)}</p>` : "");
+  const button = (id, name) => `<button class="btn ghost" id="${id}">${name}</button>`;
+  const link = (look, address, name) =>
+    `<a class="btn ${look}" href="${esc(address)}" target="_blank" rel="noopener">${esc(name)}</a>`;
   const mapsLink = googleMapsLink(o);
-  openSheet(`<div class="frame">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
+  return `<div class="frame">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
     <h2>${esc(o.title)}</h2>
     <p class="muted">${esc(o.address || "Address on request")} · ${esc(o.area || o.commune)}</p>
     ${sale(o) ? `<p class="muted">${esc(sale(o))}</p>` : ""}
     <p class="muted">${esc(sourceText(o))}</p>
     <div class="step" id="nextStep"><span>Next step</span><b id="nextStepText"></b></div>
-    <dl class="figures">${figures}</dl>
+    <dl class="figures">${figures.join("")}</dl>
     <h3>Coup de coeur</h3>
     <div class="hearts">${heartButtons()}</div>
     ${needsHtml(o)}
-    ${o.why ? `<h3>Why it fits</h3><p>${esc(o.why)}</p>` : ""}
-    ${o.watch_out ? `<h3>Watch out</h3><p>${esc(o.watch_out)}</p>` : ""}
+    ${part("Why it fits", o.why)}
+    ${part("Watch out", o.watch_out)}
     <h3>Status</h3>
-    <div class="statuses"><button id="toReview">To review</button>${statuses}</div>
+    <div class="statuses"><button id="toReview">To review</button>${statuses.join("")}</div>
     <h3 id="notesTitle">My notes</h3>
-    ${notesField(id)}
-    <div class="pair"><button class="btn ghost" id="toFinance">Finance</button>
-      <button class="btn ghost" id="toWorks">Works</button></div>
-    <div class="pair">${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
-      ${mapsLink ? `<a class="btn ghost" id="googleMaps" href="${esc(mapsLink)}" target="_blank" rel="noopener">Google Maps</a>` : ""}</div>
-    <div class="pair"><button class="btn ghost" id="toCompare">Compare</button>
-      <button class="btn ghost" id="toShare">Share</button></div>
-    <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
+    ${notesField(o.id)}
+    <div class="pair">${button("toFinance", "Finance")}${button("toWorks", "Works")}</div>
+    <div class="pair">${placeOf(o).lat != null ? button("seeMap", "See on the map") : ""}
+      ${mapsLink ? link("ghost", mapsLink, "Google Maps") : ""}</div>
+    <div class="pair">${button("toCompare", "Compare")}${button("toShare", "Share")}</div>
+    ${link("", o.link, "Open on " + site(o))}`;
+}
+
+// Open the panel of the home with this id
+function openHome(id) {
+  const o = props.find((x) => x.id === id);
+  if (!o) return;
+  openSheet(homeHtml(o));
 
   // Tap on a status or a heart: save it, then show it as chosen
   $("sheet").querySelector(".statuses").onclick = (e) => {

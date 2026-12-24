@@ -142,7 +142,7 @@ function lineHtml(line) {
   const width = barWidths(line);
   const look = gap.isOver ? "over" : budget && signed && forecast < budget ? "under" : "";
   return `<button class="workLine" data-line="${esc(line.id)}">
-    <span><b>${esc(line.name?.trim() || "Unnamed")}</b><b>${line.amount ? eurF(line.amount) : "–"}</b></span>
+    <span><b>${esc(nameOf(line))}</b><b>${line.amount ? eurF(line.amount) : "–"}</b></span>
     <span><small>${esc(about)}</small><small class="${look}">${gap.text}</small></span>
     <i class="budgetBar"><u style="width:${width.signed}%"></u><u class="dark" style="width:${width.paid}%"></u></i></button>`;
 }
@@ -255,30 +255,33 @@ function lineBox(line) {
     <div class="strong"><dt>Difference</dt><dd class="${gap.isOver ? "over" : ""}">${gap.text}</dd></div></dl>`;
 }
 
-// Every change is saved at once. When the panel closes, closeSheet draws the page again.
-function openLine(id, lineId) {
-  const line = allLines(id).find((x) => x.id === lineId);
-  if (!line) return;
-  const change = (values) => changeLine(id, lineId, values);
-  // Its quotes and payments, with a button to add one
+// What is in the panel, from top to bottom
+function lineFormHtml(line) {
   const today = todayText();
   const quotes = partsOf(line, "quotes").map((quote) => quoteRow(line, quote));
   const payments = partsOf(line, "payments").map((payment) =>
     paymentRow(line, payment, payment.date ? fmtDate(payment.date) : "", today),
   );
-  openSheet(`<div class="lineForm"><h2>${esc(line.name?.trim() || "New works")}</h2>${lineBox(line)}
-    <label class="field"><span>Name</span>
-      <span class="unit"><input id="lineName" autocomplete="off" placeholder="For example: new stairs" value="${esc(line.name)}" /></span></label>
-    <label class="field"><span>Amount, VAT included</span>
-      <span class="unit"><input id="lineAmount" inputmode="numeric" autocomplete="off" placeholder="Not known yet" value="${line.amount ? line.amount.toLocaleString("en-GB") : ""}" /><em>€</em></span></label>
+  const sources = SOURCES.map(([value, name]) => `<button data-source="${value}">${name}</button>`);
+  return `<div class="lineForm"><h2>${esc(line.name?.trim() || "New works")}</h2>${lineBox(line)}
+    ${textField("Name", `id="lineName" placeholder="For example: new stairs"`, line.name)}
+    ${amountField("lineAmount", line.amount, "Not known yet")}
     <h3>How sure is this amount?</h3>
-    <div class="switch wide" id="lineSource">${SOURCES.map(([value, name]) => `<button data-source="${value}">${name}</button>`).join("")}</div>
+    <div class="switch wide" id="lineSource">${sources.join("")}</div>
     <label class="field"><span>Note</span>
       <textarea id="lineNote" placeholder="Who gave this amount, what is included…">${esc(line.note || "")}</textarea></label>
     <h3>Quotes</h3>${quotes.join("")}${addButton(line, "quotes", "Add a quote")}
     <h3>Payments</h3>${payments.join("")}${addButton(line, "payments", "Add a payment")}
     <button class="btn" id="lineDone">Done</button>
-    <button class="btn ghost" id="lineRemove">Remove this line</button></div>`);
+    <button class="btn ghost" id="lineRemove">Remove this line</button></div>`;
+}
+
+// Open the panel. Every change is saved at once. When it closes, closeSheet draws the page again.
+function openLine(id, lineId) {
+  const line = allLines(id).find((x) => x.id === lineId);
+  if (!line) return;
+  const change = (values) => changeLine(id, lineId, values);
+  openSheet(lineFormHtml(line));
 
   $("lineName").oninput = (e) => change({ name: e.target.value });
   $("lineNote").oninput = (e) => change({ note: e.target.value });
@@ -289,9 +292,7 @@ function openLine(id, lineId) {
 
   // Rough guess, or from a professional
   const showSource = (source) =>
-    $("lineSource")
-      .querySelectorAll("button")
-      .forEach((b) => b.setAttribute("aria-pressed", b.dataset.source === source));
+    showChosen($("lineSource"), "button", (b) => b.dataset.source === source);
   $("lineSource").onclick = (e) => {
     const b = e.target.closest("[data-source]");
     if (!b) return;

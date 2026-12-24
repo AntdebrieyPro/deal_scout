@@ -167,9 +167,8 @@ function drawFind() {
 
   // Photos or Map. On the map the order means nothing, so the sorting buttons go away.
   const onMap = findView === "map";
-  $("view")
-    .querySelectorAll("button")
-    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === findView));
+  showChosen($("view"), "button", (b) => b.dataset.v === findView);
+  showChosen($("sort"), "button", (b) => b.dataset.s === sort);
   $("sort").hidden = onMap;
   $("mapBox").hidden = !onMap;
   $("list").hidden = onMap;
@@ -179,11 +178,6 @@ function drawFind() {
 
   // The report: only on Gone, when there is a gone home. It always covers all of them.
   $("goneReport").hidden = tab !== "gone" || !props.some((o) => isGone(o));
-
-  // The two sorting buttons
-  $("sort")
-    .querySelectorAll("button")
-    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === sort));
 
   // The same homes on both. On Map, the pins replace the photos.
   const list = homesToShow(searchText);

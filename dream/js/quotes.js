@@ -41,6 +41,9 @@ const PART_KINDS = {
 const partsOf = (line, kind) =>
   (line[kind] || []).filter((part) => part.name?.trim() || part.amount);
 
+// The name of a line, a quote or a payment
+const nameOf = (item) => item.name?.trim() || "Unnamed";
+
 // Change the list of one line, and save it. edit = a function from the old list to the new one.
 function editParts(id, lineId, kind, edit) {
   const line = allLines(id).find((x) => x.id === lineId);
@@ -137,14 +140,14 @@ function paymentState(payment, today) {
 // One quote. The black label "Signed" shows the one you accepted.
 const quoteRow = (line, quote) =>
   `<button class="partLine" data-kind="quotes" data-owner="${esc(line.id)}" data-part="${esc(quote.id)}">
-    <span>${esc(quote.name?.trim() || "Unnamed")}</span>
+    <span>${esc(nameOf(quote))}</span>
     ${quote.signed ? `<i class="signed">Signed</i>` : ""}<b>${quote.amount ? eurF(quote.amount) : "–"}</b></button>`;
 
 // One payment. about = the small text under its name.
 function paymentRow(line, payment, about, today) {
   const state = paymentState(payment, today);
   return `<button class="partLine" data-kind="payments" data-owner="${esc(line.id)}" data-part="${esc(payment.id)}">
-    <span>${esc(payment.name?.trim() || "Unnamed")}<small>${esc(about)}</small></span>
+    <span>${esc(nameOf(payment))}<small>${esc(about)}</small></span>
     <b class="${state === "Due" ? "over" : ""}">${state} ${payment.amount ? eurF(payment.amount) : "–"}</b></button>`;
 }
 
@@ -167,7 +170,7 @@ function quotesHtml(lines) {
     .map((line) => {
       const rows = partsOf(line, "quotes").map((quote) => quoteRow(line, quote));
       const budget = line.amount ? `Budget ${eurF(line.amount)}` : "No budget yet";
-      return `<section class="quotes"><div class="lineTitle"><h3>${esc(line.name?.trim() || "Unnamed")}</h3><small>${budget}</small></div>
+      return `<section class="quotes"><div class="lineTitle"><h3>${esc(nameOf(line))}</h3><small>${budget}</small></div>
         ${rows.join("")}${addButton(line, "quotes", "Add a quote")}</section>`;
     })
     .join("");
@@ -214,7 +217,7 @@ function choosePartLine(id, kind) {
   if (lines.length === 1) return open(lines[0].id);
   const choices = lines.map(
     (line) =>
-      `<button class="partLine" data-line="${esc(line.id)}"><span>${esc(line.name?.trim() || "Unnamed")}</span></button>`,
+      `<button class="partLine" data-line="${esc(line.id)}"><span>${esc(nameOf(line))}</span></button>`,
   );
   openSheet(`<div id="partChoice"><h2>For which works?</h2>${choices.join("")}</div>`);
   $("partChoice").onclick = (e) => {
@@ -223,6 +226,15 @@ function choosePartLine(id, kind) {
   };
 }
 
+// The field for an amount. hint = the pale text when it is empty.
+const amountField = (id, amount, hint = "") =>
+  textField(
+    "Amount, VAT included",
+    `id="${id}" inputmode="numeric" placeholder="${hint}"`,
+    amount ? amount.toLocaleString("en-GB") : "",
+    "€",
+  );
+
 // The form of one quote or payment. Every change is saved at once.
 function openPart(id, lineId, kind, partId, back) {
   const line = allLines(id).find((x) => x.id === lineId);
@@ -230,15 +242,11 @@ function openPart(id, lineId, kind, partId, back) {
   if (!part) return;
   const words = PART_KINDS[kind];
   const change = (values) => changePart(id, lineId, kind, partId, values);
-  const dateField = `<label class="field"><span>Date</span>
-      <span class="unit"><input id="partDate" type="date" value="${esc(part.date || "")}" /></span></label>`;
   openSheet(`<div class="lineForm"><h2>${words.title}</h2><p class="muted">${esc(line.name || "")}</p>
-    <label class="field"><span>${words.name}</span>
-      <span class="unit"><input id="partName" autocomplete="off" placeholder="${words.example}" value="${esc(part.name || "")}" /></span></label>
-    <label class="field"><span>Amount, VAT included</span>
-      <span class="unit"><input id="partAmount" inputmode="numeric" autocomplete="off" value="${part.amount ? part.amount.toLocaleString("en-GB") : ""}" /><em>€</em></span></label>
-    ${kind === "payments" ? dateField : ""}
-    <button class="onOff" id="partFlag" role="switch" aria-checked="${Boolean(part[words.flag])}"><span>${words.flagTitle}</span><i></i></button>
+    ${textField(words.name, `id="partName" placeholder="${words.example}"`, part.name || "")}
+    ${amountField("partAmount", part.amount)}
+    ${kind === "payments" ? textField("Date", `id="partDate" type="date"`, part.date || "") : ""}
+    ${onOffSwitch("partFlag", words.flagTitle, part[words.flag])}
     <p class="help">${words.help}</p>
     <button class="btn" id="partDone">Done</button>
     <button class="btn ghost" id="partRemove">Remove this ${words.title.toLowerCase()}</button></div>`);

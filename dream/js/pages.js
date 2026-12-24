@@ -38,14 +38,6 @@ let page = "overview";
 // newest one, and would erase your real figures.
 const isLoaded = () => props.length > 0 || Object.keys(reviews).length > 0;
 
-// Connect the buttons inside a box. action gets the button that was tapped.
-// Example: onTap($("finance"), "[data-works]", () => openPage("works"))
-function onTap(box, selector, action) {
-  box.querySelectorAll(selector).forEach((button) => {
-    button.onclick = () => action(button);
-  });
-}
-
 // Open a page, and start at its top
 function openPage(id) {
   page = id;

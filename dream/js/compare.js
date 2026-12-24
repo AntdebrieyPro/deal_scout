@@ -87,11 +87,9 @@ function heartsCell(o) {
 }
 
 function needsCell(o) {
-  const checks = checkNeeds(o);
-  const met = checks.filter((check) => check.result === "met").length;
-  const unknown = checks.filter((check) => check.result === "unknown").length;
+  const { met, unknown, total } = countNeeds(o);
   return {
-    text: `${met} of ${checks.length}`,
+    text: `${met} of ${total}`,
     value: unknown ? null : met,
     note: unknown ? unknown + " unknown" : "",
   };
@@ -254,9 +252,8 @@ function compareChoicesHtml() {
 // Draw the inside of the panel again after a choice. The panel itself stays where it is.
 function refreshCompare() {
   $("compareTable").innerHTML = compareHtml();
-  $("compareChoices")
-    .querySelectorAll("button")
-    .forEach((b) => b.setAttribute("aria-pressed", comparedIds().includes(b.dataset.choose)));
+  const ids = comparedIds();
+  showChosen($("compareChoices"), "button", (b) => ids.includes(b.dataset.choose));
 }
 
 // Open the panel

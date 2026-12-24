@@ -133,9 +133,8 @@ const FINANCE_FORMS = {
 function simField(s, k, hint = "") {
   const [title, unit] = SIM_FIELDS[k];
   const keyboard = SIM_MONEY.includes(k) ? "numeric" : "decimal";
-  return `<label class="field"><span>${esc(title)}</span>
-    <span class="unit"><input data-k="${k}" inputmode="${keyboard}" autocomplete="off"
-      value="${esc(simText(k, s[k]))}" placeholder="${esc(hint)}" /><em>${unit}</em></span></label>`;
+  const settings = `data-k="${k}" inputmode="${keyboard}" placeholder="${esc(hint)}"`;
+  return textField(esc(title), settings, simText(k, s[k]), unit);
 }
 
 // ---------- The figures ----------
@@ -302,11 +301,9 @@ function linkHome(e) {
 }
 
 // The button "Open PDF", at the top of the page.
-// Open the empty tab right at the tap: the browser would block it if we waited for the PDF.
 function openFinancePdf() {
   const { o, s } = simLinked();
-  const win = isStandalone() ? null : window.open("", "_blank");
-  simPDF(s, o, win);
+  simPDF(s, o, openPdfTab());
 }
 
 // ---------- The panel of one form ----------
@@ -321,7 +318,7 @@ function formExtra(s, name) {
       </div>
       <p class="help">This changes the notary fees.</p>`;
   if (name === "duties")
-    return `<button class="onOff" id="allowance" role="switch" aria-checked="${Boolean(s.abat)}"><span>First home: registration allowance</span><i></i></button>
+    return `${onOffSwitch("allowance", "First home: registration allowance", s.abat)}
       <p class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</p>`;
   if (name === "notary")
     return s.sale === "auction"
@@ -381,7 +378,7 @@ function openForm(name) {
   });
   onTap(sheet, "[data-sale]", (b) => {
     change("sale", b.dataset.sale);
-    sheet.querySelectorAll("[data-sale]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    showChosen(sheet, "[data-sale]", (x) => x === b);
   });
   onTap(sheet, "#allowance", (b) => {
     change("abat", !s.abat);

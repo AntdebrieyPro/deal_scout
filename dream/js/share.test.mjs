@@ -21,6 +21,7 @@ for (const file of [
   "./find.js",
   "./needs.js",
   "./home-page.js",
+  "./tools.js",
   "./share.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);

@@ -40,9 +40,9 @@ const choiceButtons = (list, names) =>
 // Show which buttons are chosen, without redrawing the panel (it would jump to the top)
 function refreshSearch() {
   const needs = myNeeds();
-  $("mySearch")
-    .querySelectorAll("[data-list]")
-    .forEach((b) => b.setAttribute("aria-pressed", needs[b.dataset.list].includes(b.dataset.name)));
+  showChosen($("mySearch"), "[data-list]", ({ dataset }) =>
+    needs[dataset.list].includes(dataset.name),
+  );
   $("twoUnits").setAttribute("aria-pressed", Boolean(needs.twoUnits));
 }
 

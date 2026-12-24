@@ -168,13 +168,18 @@ function checkNeeds(o) {
 
 // ---------- On the screen ----------
 //
+// How many needs home o meets. Example: { met: 4, unknown: 1, total: 6 }
+function countNeeds(o) {
+  const results = checkNeeds(o).map((check) => check.result);
+  const count = (result) => results.filter((x) => x === result).length;
+  return { met: count("met"), unknown: count("unknown"), total: results.length };
+}
+
 // The short text for a card. Example: "Fits 4 of 6, 1 unknown". Empty without any need.
 function fitText(o) {
-  const checks = checkNeeds(o);
-  if (!checks.length) return "";
-  const count = (result) => checks.filter((check) => check.result === result).length;
-  const unknown = count("unknown");
-  return `Fits ${count("met")} of ${checks.length}` + (unknown ? `, ${unknown} unknown` : "");
+  const { met, unknown, total } = countNeeds(o);
+  if (!total) return "";
+  return `Fits ${met} of ${total}` + (unknown ? `, ${unknown} unknown` : "");
 }
 
 // The sign in front of each need. The word is for screen readers.

@@ -38,12 +38,8 @@ $("sort").onclick = (e) => {
 // Tap on "Compare" in Find
 $("compareButton").onclick = openCompare;
 
-// Tap on "Sold report PDF".
-// Open the empty tab right at the tap: the browser would block it if we waited for the PDF.
-$("goneReport").onclick = () => {
-  const win = isStandalone() ? null : window.open("", "_blank");
-  gonePDF(win);
-};
+// Tap on "Sold report PDF"
+$("goneReport").onclick = () => gonePDF(openPdfTab());
 
 // Tap on "Open PDF" at the top of Finance
 $("openPdf").onclick = () => openFinancePdf();
