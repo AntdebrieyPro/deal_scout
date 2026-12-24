@@ -185,7 +185,7 @@ function drawSimKeyFigures({ C, P, text, card }, c, y) {
     card(x, y, width, 58);
     text(title, x + 12, y + 16, { size: 8, color: C.muted, maxWidth });
     text(value, x + 12, y + 38, { size: 17, color, bold: true });
-    text(note, x + 12, y + 50, { size: 7.5, color: C.muted, maxWidth });
+    text(note, x + 12, y + 50, { size: 7, color: C.muted, maxWidth }); // 7: fits on one line
   });
   return y + 70;
 }
@@ -249,7 +249,7 @@ function drawSimAssumptions({ C, P, text, box }, s, c, y) {
   text("ASSUMPTIONS", P.left + 14, y + 16, { size: 8, color: C.muted, bold: true });
   assumptions.forEach(([name, value], i) => {
     const x = P.left + 14 + (i % 3) * width;
-    const lineY = y + 30 + Math.floor(i / 3) * 12.5;
+    const lineY = y + 28 + Math.floor(i / 3) * 12.5;
     text(name, x, lineY, { size: 8.5, color: C.muted });
     text(value, x + width - 12, lineY, { size: 8.5, bold: true, align: "right" });
   });
