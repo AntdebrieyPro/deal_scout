@@ -105,9 +105,16 @@ test("A copy is saved too, for the same home, and the first one does not change"
 });
 
 test("A deleted simulation is gone, also when it comes back from another phone", () => {
-  const code = `openSims.finance = "sim-a"; deleteCurrent("finance");
+  const code = `openSims.finance = "sim-a"; deleteSim("finance", "sim-a");
     return [allSims("finance").length, currentSim("finance").id, rv("dream:sim-a").isDeleted];`;
   assert.deepEqual(run(code, { "dream:sim-a": simple() }), [0, null, true]);
+});
+
+test("Deleting another one keeps the open one open", () => {
+  const code = `openSims.finance = "sim-b"; deleteSim("finance", "sim-a");
+    return [allSims("finance").map((x) => x.id), currentSim("finance").id];`;
+  const reviews = { "dream:sim-a": simple(), "dream:sim-b": simple({ name: "Two" }) };
+  assert.deepEqual(run(code, reviews), [["sim-b"], "sim-b"]);
 });
 
 // ---------- The bank rate ----------
@@ -157,8 +164,14 @@ test("The works of before are in the list, and the hearts stay after deleting th
   assert.deepEqual(run(`return savedSims("works").map((x) => [x.id, x.name, x.home]);`, reviews), [
     ["h1", "First works", "h1"],
   ]);
-  const code = `openSims.works = "h1"; deleteCurrent("works"); return [allSims("works").length, heartsOf("h1")];`;
+  const code = `openSims.works = "h1"; deleteSim("works", "h1"); return [allSims("works").length, heartsOf("h1")];`;
   assert.deepEqual(run(code, reviews), [0, 4]);
+});
+
+test("Deleting figures of before hides them in Dream, and leaves those of Deal Scout alone", () => {
+  const code = `deleteSim("finance", "sim-h1");
+    return [allSims("finance").map((x) => x.id), reviews.h1];`;
+  assert.deepEqual(run(code, before), [["sim-manual"], before.h1]);
 });
 
 // ---------- Which works a finance simulation uses ----------

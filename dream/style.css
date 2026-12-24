@@ -667,7 +667,7 @@ select {
   -webkit-appearance: none;
   appearance: none;
 }
-/* The name of the open simulation: a tap opens the list */
+/* The box "My simulations", with the name of the open one: a tap opens the list */
 .simName {
   display: flex;
   align-items: center;
@@ -699,6 +699,24 @@ select {
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* One simulation of the list: a tap opens it, the bin at the right deletes it */
+.simRow {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.simRow .partLine {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.simDelete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  margin-right: -12px; /* the drawing, not its empty border, lines up with the edge */
+  color: var(--muted);
 }
 .simButtons {
   display: flex;

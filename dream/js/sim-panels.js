@@ -1,7 +1,7 @@
 /*
   SIM PANELS: what you see of the saved simulations, on Finance and on Works.
-    simBar           the name at the top of the page, and its buttons
-    openSimList      "My simulations": a tap on one opens it
+    simBar           the box "My simulations" at the top of the page, and its buttons
+    openSimList      the list: create a new one, open one, or delete one
     openSimName      give a name, link a home, copy, delete
     openHomeChoice   the list of homes you can link
 
@@ -17,14 +17,16 @@ const SIM_WORDS = {
 
 // ---------- The top of the page ----------
 //
-// The name with the linked home under it, then the buttons. A tap on the name opens the list.
+// The box "My simulations", then the buttons. A tap on the box opens the list.
+// Once a simulation is open, the box also shows its name and its home.
 function simBar(kind) {
   const one = currentSim(kind);
   const o = homeOf(one);
   const count = allSims(kind).length;
-  const saved = count ? `Tap to open a saved one (${count})` : "Nothing saved yet";
-  const noHome = one.home ? "Home no longer in the list" : one.id ? "No home linked" : saved;
-  const about = o ? o.title : noHome;
+  const title = SIM_WORDS[kind].list;
+  const isOpen = one.id || one.home; // otherwise the page is still empty
+  const about = o ? o.title : one.home ? "Home no longer in the list" : "No home linked";
+  const choice = count ? `Open one (${count}) or create a new one` : "Nothing saved yet";
 
   // Something to save: you typed something, or you started from a home
   const canSave = one.isDraft && (one.id || o);
@@ -34,11 +36,23 @@ function simBar(kind) {
     ? [canSave ? button("name", "Save", "") : "", button("home", o ? "Change home" : "Link a home")]
     : [button("name", "Edit")];
   if (canSave || !one.isDraft) buttons.push(button("new", "New"));
+  const notSaved = canSave ? `<i class="signed">Not saved</i>` : "";
+  const text = isOpen
+    ? `<small>${title}</small><b>${esc(one.name || SIM_WORDS[kind].fresh)}</b>${notSaved}
+      <small>${esc(about)}</small>`
+    : `<b>${title}</b><small>${choice}</small>`;
   return `<button class="simName" data-sim="list">
-      <span><b>${esc(one.name || SIM_WORDS[kind].fresh)}</b>${canSave ? `<i class="signed">Not saved</i>` : ""}
-      <small>${esc(about)}</small></span>
+      <span>${text}</span>
       <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6" /></svg></button>
     <div class="simButtons">${buttons.join("")}</div>`;
+}
+
+// Start an empty simulation, and ask its name and its home at once.
+// Why: an empty page looks like the one you came from, as if the button did nothing.
+function createSim(kind, homeId = null) {
+  startNew(kind, homeId);
+  openPage(kind);
+  openSimName(kind);
 }
 
 // Connect the top of the page
@@ -47,10 +61,7 @@ function connectSimBar(kind) {
     list: () => openSimList(kind),
     name: () => openSimName(kind),
     home: () => openHomeChoice(kind, closeSheet),
-    new: () => {
-      startNew(kind);
-      openPage(kind);
-    },
+    new: () => createSim(kind),
   };
   onTap($(kind), "[data-sim]", (b) => actions[b.dataset.sim]());
 }
@@ -70,14 +81,19 @@ function simFacts(kind, one) {
   return eurF(c.total) + payment;
 }
 
-// One simulation. "Main" = the one Compare uses, only said when its home has several.
+// The drawing of the delete button: a small bin
+const BIN = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>`;
+
+// One simulation, with its delete button at the right. "Main" = the one Compare uses, only said when its home has several.
 function simRow(kind, one, list) {
   const hasSeveral = list.filter((x) => x.home === one.home && !x.isDraft).length > 1;
   const isMain = kind === "finance" && one.home && hasSeveral && mainSim(one.home)?.id === one.id;
   const label = one.isDraft ? "Not saved" : isMain ? "Main" : "";
-  return `<button class="partLine" data-open-sim="${esc(one.id)}">
-    <span>${esc(one.name || SIM_WORDS[kind].fresh)}<small>${simFacts(kind, one)}</small></span>
-    ${label ? `<i class="signed">${label}</i>` : ""}${ARROW}</button>`;
+  const name = esc(one.name || SIM_WORDS[kind].fresh);
+  return `<div class="simRow"><button class="partLine" data-open-sim="${esc(one.id)}">
+    <span>${name}<small>${simFacts(kind, one)}</small></span>
+    ${label ? `<i class="signed">${label}</i>` : ""}</button>
+    <button class="simDelete" data-delete-sim="${esc(one.id)}" aria-label="Delete ${name}">${BIN}</button></div>`;
 }
 
 // The list, grouped by home. homeId = show only the ones of this home.
@@ -104,13 +120,35 @@ function simListHtml(kind, homeId) {
 function openSimList(kind, homeId = null) {
   openSheet(simListHtml(kind, homeId));
   $("simList").onclick = (e) => {
+    if (e.target.closest("[data-new]")) return createSim(kind, homeId);
+
+    // After deleting one, the list stays open: you may want to delete another one
+    const bin = e.target.closest("[data-delete-sim]");
+    if (bin) {
+      const one = allSims(kind).find((x) => x.id === bin.dataset.deleteSim);
+      if (one && askDelete(kind, one)) {
+        render(); // the page behind the list
+        openSimList(kind, homeId);
+      }
+      return;
+    }
+
     const row = e.target.closest("[data-open-sim]");
-    if (row) openSims[kind] = row.dataset.openSim;
-    else if (e.target.closest("[data-new]")) startNew(kind, homeId);
-    else return;
+    if (!row) return;
+    openSims[kind] = row.dataset.openSim;
     closeSheet();
     scrollTo({ top: 0 });
   };
+}
+
+// Ask if you are sure, then delete this simulation. Out: true if it was deleted.
+function askDelete(kind, one) {
+  const isUsed = kind === "works" && usedIn(one).length;
+  const effect = isUsed ? " Finance uses these works, so its figures will change." : "";
+  const name = one.name || SIM_WORDS[kind].fresh;
+  if (!confirm(`Delete "${name}"?${effect} This cannot be undone.`)) return false;
+  deleteSim(kind, one.id);
+  return true;
 }
 
 // The buttons Finance and Works of a home: a new simulation if it has none, otherwise the first,
@@ -141,7 +179,7 @@ function simNameHtml(kind) {
   const sameHome = savedSims("finance").filter((x) => x.home && x.home === one.home);
   const canBeMain = kind === "finance" && !isNew && sameHome.length > 1;
   const isMain = canBeMain && mainSim(one.home).id === one.id;
-  return `<div class="lineForm"><h2>${isNew ? "Save" : "Edit"}</h2>
+  return `<div class="lineForm"><h2>${isNew ? SIM_WORDS[kind].fresh : "Edit"}</h2>
     ${textField("Name", `id="simNameField" maxlength="40" placeholder="For example: with family loan"`, one.name || nextName(kind, one))}
     <h3>Linked home</h3>
     <button class="partLine" id="simHome"><span>${o ? esc(o.title) : "None"}</span><b>${o ? "Change" : "Link a home"}</b>${ARROW}</button>
@@ -186,13 +224,7 @@ function openSimName(kind) {
     };
   if ($("simDelete"))
     $("simDelete").onclick = () => {
-      const isUsed = kind === "works" && usedIn(currentSim(kind)).length;
-      const effect = isUsed
-        ? " Finance uses these works: it will go back to the amount typed there."
-        : "";
-      if (!confirm(`Delete this simulation?${effect} This cannot be undone.`)) return;
-      deleteCurrent(kind);
-      closeSheet();
+      if (askDelete(kind, currentSim(kind))) closeSheet();
     };
 }
 

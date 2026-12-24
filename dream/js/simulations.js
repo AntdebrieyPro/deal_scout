@@ -139,14 +139,14 @@ function copyCurrent(kind) {
   updateCurrent(kind, { ...one, created, name: name + " (copy)", isDraft: false });
 }
 
-// Delete the open simulation. Why its record stays, empty: without it, another phone that still
-// has the simulation would bring it back. The works of before share a record with the hearts.
-function deleteCurrent(kind) {
-  const id = openSims[kind];
+// Delete one simulation. If it was the open one, the page is empty again.
+// Why its record stays, empty: without it, another phone that still has the simulation would bring
+// it back. The works of before share a record with the hearts.
+function deleteSim(kind, id) {
   const isOldWorks = kind === "works" && !id.startsWith(ID_STARTS.works);
   const empty = kind === "works" ? { works: [] } : { sim: null };
   setReview(simKey(id), { ...empty, name: "", ...(isOldWorks ? {} : { isDeleted: true }) }, true);
-  startNew(kind);
+  if (openSims[kind] === id) startNew(kind);
 }
 
 // ---------- The main one ----------

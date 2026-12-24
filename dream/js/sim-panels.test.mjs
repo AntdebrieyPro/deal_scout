@@ -69,6 +69,41 @@ test("The buttons: Save only when there is something to save, Edit once it is sa
   assert.ok(!saved.includes("Not saved"));
 });
 
+test("The box says My simulations, with how many you can open", () => {
+  const empty = run(`simBar("finance")`);
+  assert.match(empty, /<b>My simulations<\/b>/);
+  assert.match(empty, /Nothing saved yet/);
+  assert.match(run(`simBar("finance")`, three), /<b>My simulations<\/b>.*Open one \(3\)/s);
+  assert.match(run(`simBar("works")`), /<b>My works simulations<\/b>/);
+
+  // Once one is open, its name is the large text, and the title stays above it
+  const open = run(`(openSims.finance = "sim-a", simBar("finance"))`, three);
+  assert.match(open, /My simulations.*<b>Light<\/b>/s);
+});
+
+test("Every simulation of the list has its own delete button, with its name for a screen reader", () => {
+  const html = run(`simListHtml("finance")`, three);
+  const ids = [...html.matchAll(/data-delete-sim="([\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.sort(), ["sim-a", "sim-b", "sim-c"]);
+  assert.match(html, /aria-label="Delete Light"/);
+});
+
+test("Deleting asks first. No keeps the simulation, yes deletes only that one.", () => {
+  const answer = (yes) =>
+    run(
+      `(globalThis.confirm = (text) => ((globalThis.asked = text), ${yes}),
+        [askDelete("finance", allSims("finance")[0]), allSims("finance").map((x) => x.name), asked])`,
+      three,
+    );
+  const [isDeletedNo, namesNo, question] = answer(false);
+  assert.equal(isDeletedNo, false);
+  assert.deepEqual(namesNo, ["Light", "Heavy", "Dream house"]);
+  assert.match(question, /Delete "Light"\?.*cannot be undone/);
+  const [isDeletedYes, namesYes] = answer(true);
+  assert.equal(isDeletedYes, true);
+  assert.deepEqual(namesYes, ["Heavy", "Dream house"]);
+});
+
 test("The list: by home, with the main one, then those without a home", () => {
   const html = run(`simListHtml("finance")`, three);
   const places = ["House two", "Light", "Main", "Heavy", "No home linked", "Dream house"].map(
