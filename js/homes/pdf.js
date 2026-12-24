@@ -127,7 +127,7 @@ async function simPDF(s, o, win) {
   doc.setFillColor(...NAVY);
   doc.roundedRect(L, 28, R - L, 70, 10, 10, "F");
   font(7.5, true, PEACH);
-  doc.text("DEAL SCOUT  ·  LOAN SIMULATION", L + 14, 46);
+  doc.text(appName().toUpperCase() + "  ·  LOAN SIMULATION", L + 14, 46);
   font(15, true, [244, 241, 234]);
   doc.text(o ? o.address || o.title : "Manual scenario", L + 14, 66, { maxWidth: R - L - 28 });
   font(8.5, false, [180, 186, 196]);

@@ -116,7 +116,7 @@ function drawGoneHeader(t, report) {
   const since = dates.length ? "gone since " + fmtDate(dates.sort()[0]) : "";
   doc.setFillColor(...C.navy);
   doc.roundedRect(P.left, 28, P.right - P.left, 64, 10, 10, "F");
-  const label = "DEAL SCOUT  ·  SOLD / GONE ANALYSIS";
+  const label = appName().toUpperCase() + "  ·  SOLD / GONE ANALYSIS";
   text(label, P.left + 14, 46, { size: 7.5, color: C.peach, bold: true });
   const name = "Brussels homes that left the market";
   text(name, P.left + 14, 66, { size: 16, color: C.beige, bold: true });

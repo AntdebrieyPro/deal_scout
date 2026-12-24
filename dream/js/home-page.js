@@ -110,6 +110,7 @@ function openHome(id) {
     <div class="statuses">${statuses}</div>
     <h3 id="notesTitle">My notes</h3>
     ${notesField(id)}
+    <button class="btn ghost" id="toFinance">Open in Finance</button>
     ${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
     <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
 
@@ -126,6 +127,8 @@ function openHome(id) {
     chooseHearts(id, Number(b.dataset.heart));
     refreshHome(o);
   };
+
+  $("toFinance").onclick = () => openFinance(id);
 
   // A home without any known place has no map button
   if ($("seeMap")) $("seeMap").onclick = () => showOnMap(o);

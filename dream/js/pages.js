@@ -16,10 +16,21 @@ const PAGES = [
     "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21",
     () => drawFind(),
   ],
+  [
+    "finance",
+    "Finance",
+    "M6 3h12v18H6zM9.5 7h5M9.5 12h.01M14.5 12h.01M9.5 16.5h.01M14.5 16.5h.01",
+    () => drawFinance(),
+  ],
 ];
 
 // The open page. The app always starts on Home.
 let page = "overview";
+
+// Is your data loaded? After the PIN, this takes a moment.
+// Why it matters: until then everything looks empty. A change saved at that moment would be the
+// newest one, and would erase your real figures.
+const isLoaded = () => props.length > 0 || Object.keys(reviews).length > 0;
 
 // Open a page, and start at its top
 function openPage(id) {

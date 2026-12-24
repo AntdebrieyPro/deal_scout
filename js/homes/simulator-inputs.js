@@ -1,6 +1,6 @@
 /*
   SIMULATOR INPUTS: the fields of the simulator: their titles, reading what you type, and saving.
-  Two pages use it: simulator-page.js in Deal Scout, and finance.js in Dream.
+  Two pages use it: simulator-page.js in the current app, and finance.js in Dream.
   Both also share simulator-math.js, so the same inputs always give the same figures.
 
   Short names: s = your inputs, k = the name of one input (see SIM0), o = the linked home.

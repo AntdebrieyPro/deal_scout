@@ -48,6 +48,7 @@ function refreshSearch() {
 
 // Open the panel
 function openMySearch() {
+  if (!isLoaded()) return toast("Still loading, try again in a moment");
   const communes = communeChoices();
   openSheet(`<div id="mySearch"><h2>My search</h2>
     <p class="muted">Each home shows how many of your needs it meets. No home is hidden, and an empty need is not counted. This does not change what the scout looks for every morning.</p>

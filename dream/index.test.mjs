@@ -64,10 +64,17 @@ test("The app is called Dream: page title, home screen and manifest", () => {
 // Only helpers.js may hold it, as the name to use when a page has no title.
 test("The name Deal Scout appears nowhere in Dream", () => {
   for (const file of files.filter((f) => !f.endsWith("helpers.js")))
-    assert.ok(!read(file).includes("Deal Scout"), file);
-  assert.ok(!html.includes("Deal Scout"));
+    assert.ok(!/deal scout/i.test(read(file)), file);
+  assert.ok(!/deal scout/i.test(html));
 });
 
 // Why: the first address of the app was /next/, and someone may have saved it
 test("The old address sends you to Dream", () =>
   assert.match(read("../next/index.html"), /http-equiv="refresh" content="0; url=\.\.\/dream\/"/));
+
+// Why: before your data is loaded, the app thinks everything is empty. A change saved at that
+// moment would be the newest one, and would erase your real figures.
+test("Finance and My search wait until your data is loaded", () => {
+  assert.match(read("js/finance.js"), /function drawFinance\(\) \{[^}]*isLoaded\(\)/);
+  assert.match(read("js/my-search.js"), /function openMySearch\(\) \{[^}]*isLoaded\(\)/);
+});

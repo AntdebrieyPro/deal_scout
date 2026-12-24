@@ -23,6 +23,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/homes.js` | Home statuses, sub-scores, figures on the card, price per m², yield, sale dates |
   | `js/homes/home-detail.js` | Home detail panel |
   | `js/homes/simulator-math.js` | The simulator's calculations, tables and ⓘ texts |
+  | `js/homes/simulator-inputs.js` | The simulator's fields: titles, reading and saving (Deal Scout and Dream) |
   | `js/homes/simulator-page.js` | The Simulator tab |
   | `js/homes/pdf.js` | The one-page PDF |
   | `js/homes/pdf-pages.js` | Shows the pages of a PDF inside the home-screen app |
@@ -41,6 +42,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/core/storage.test.mjs` | Checks on the warnings about loading and saving |
   | `js/homes/places.test.mjs` | Checks on where a home goes on a map |
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
+  | `js/homes/simulator-inputs.test.mjs` | Checks on reading and saving the simulator's fields |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
   Dream, the new app, has its own files (see "Dream, the new app" below):
@@ -56,9 +58,10 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/needs.js` | Compares a home with your needs: met, not met or unknown |
   | `dream/js/my-search.js` | The panel My search, where the needs are chosen |
   | `dream/js/map.js` | The map in Find: pins, street map, card of a pin, "See on the map" |
+  | `dream/js/finance.js` | The Finance tab: the simulator in the look of Dream |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -120,6 +123,8 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.
 - **The map:** Photos and Map always show the same homes (`homesToShow`). Leaflet is loaded only when the map opens, with a fixed version and its fingerprint (`integrity`): change both together. The line "© OpenStreetMap contributors" must stay visible, and nothing about the homes may be sent to the map service.
 - **My search** (`dream:needs`): an empty need is off. A missing figure is "unknown", never "not met". While an auction is open, a price below the limit is also unknown, because the bids can still go up. A neighbourhood counts when the listing names it, or within 500 m of its centre (`AREA_METRES`). The needs never hide a home, never change its score, and never change what the scout looks for.
+- **Finance** calculates nothing itself: figures, warnings and boxes come from `simulator-math.js`, fields from `simulator-inputs.js`, the PDF from `pdf.js`. A new field or rule goes there, so that both apps change together. The rules of "The simulator" below apply, with a black summary instead of a blue one. The linked home (`_sim`) and the inputs are the same records in both apps.
+- **Before your data is loaded, nothing may be saved** (`isLoaded()` in `pages.js`): an empty record saved at that moment would be the newest, and would erase the real one.
 - **Never load `js/homes/gone-math.js` in Dream as it is:** it has its own `daysBetween`, which would clash with the one of `overview.js`.
 - **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
 - **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.
