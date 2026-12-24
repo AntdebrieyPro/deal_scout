@@ -76,7 +76,7 @@ $("overview").onclick = (e) => {
 // Tap on the bar at the bottom
 $("bar").onclick = (e) => {
   const b = e.target.closest("[data-page]");
-  if (b) openPage(b.dataset.page);
+  if (b) openTab(b.dataset.page);
 };
 
 // Tap on the line with the cross, at the top of a page opened from another one

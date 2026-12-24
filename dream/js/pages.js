@@ -45,6 +45,14 @@ function openPage(id) {
   scrollTo({ top: 0 });
 }
 
+// A tap on the bar at the bottom. Finance always starts blank: the simulations you made, also the
+// ones without a name yet, are in its list "My simulations".
+// Why not in openPage: it is also used inside Finance, which must keep the simulation you see.
+function openTab(id) {
+  if (id === "finance") startNew("finance");
+  openPage(id);
+}
+
 // The top of the page: its title, the date of the listings, and the button that belongs to the page.
 // Finance and Works show the name of the simulation under the title instead of the date.
 // Their buttons wait until your data is loaded, because they need it.
