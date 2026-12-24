@@ -53,11 +53,22 @@ function openPageFor(id, pageId) {
   scrollTo({ top: 0 });
 }
 
+// The top of the page: its title, the date of the listings, and the button that belongs to the page.
+// Finance and Works show the linked home under the title instead of the date.
+// Their buttons wait until your data is loaded, because they need it.
+function drawHeader() {
+  const hasHome = page === "finance" || page === "works";
+  $("pageTitle").textContent = PAGES.find(([id]) => id === page)[1];
+  $("sub").textContent = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
+  $("sub").hidden = hasHome;
+  $("openPdf").hidden = page !== "finance" || !isLoaded();
+  $("addWork").hidden = page !== "works" || !isLoaded() || !simLinked().o;
+}
+
 // Redraw the bar and the open page, from the app's memory
 function render() {
   closeScore(); // the bubble belongs to what was on the screen before
-  $("sub").textContent = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
-  $("pageTitle").textContent = PAGES.find(([id]) => id === page)[1];
+  drawHeader();
 
   // Show only the open page. Before the PIN, no page at all, so no home can be seen.
   for (const [id, , , draw] of PAGES) {

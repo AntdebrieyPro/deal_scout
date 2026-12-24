@@ -61,12 +61,13 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/map.js` | The map in Find: pins, street map, card of a pin |
   | `dream/js/home-map.js` | "See on the map": the map of one home, full screen, with a cross |
   | `dream/js/finance.js` | The Finance tab: the simulator in the look of Dream |
-  | `dream/js/works.js` | The Works tab: the estimate line by line, and its link with Finance |
+  | `dream/js/quotes.js` | Quotes and payments of the works, and the budget: signed, paid, forecast |
+  | `dream/js/works.js` | The Works tab: the budget line by line, and its link with Finance |
   | `dream/js/compare.js` | The panel Compare: two or three homes of the shortlist side by side |
   | `dream/js/share.js` | The panel Share: the message, its preview, and sending or copying it |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/works.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/works.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -134,7 +135,11 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **"See on the map"** opens above the page of the home (`home-map.js`), so the cross goes back to the same place. An approximate place is always said.
 - **My search** (`dream:needs`): an empty need is off. A missing figure is "unknown", never "not met". While an auction is open, a price below the limit is also unknown, because the bids can still go up. A neighbourhood counts when the listing names it, or within 500 m of its centre (`AREA_METRES`). The needs never hide a home, never change its score, and never change what the scout looks for.
 - **Finance** calculates nothing itself: figures, warnings and boxes come from `simulator-math.js`, fields from `simulator-inputs.js`, the PDF from `pdf.js`. A new field or rule goes there, so that both apps change together. The rules of "The simulator" below apply, with a black summary instead of a blue one. The linked home (`_sim`) and the inputs are the same records in both apps.
-- **Works:** the lines are `works` in `dream:<home id>`: `{ id, name, amount, source, note }`, with `source` = `guess` or `pro` and `amount` = null when unknown. The `id` of a line never changes: later, quotes and payments will use it. Changing a line keeps the fields it does not know.
+- **Look of Finance and Works:** mockup A, chosen by Antoine. The linked home is under the title. Finance has four parts (Costs, Loan, Returns, 20 years), each with one large figure, lines, then its fields. The black card stays pinned, with both blocks (no rent, with rent). "Open PDF" and + are at the top of the page.
+- **No figure may be lost in Finance:** a check compares its four parts with `simGroups` and `simBoxes`. A new figure there must also be added to a list in `finance.js` (`COST_LINES`, `LOAN_LINES`…).
+- **Quotes and payments** are saved inside the line of works: `quotes` = `{ id, name, amount, signed }`, `payments` = `{ id, name, amount, date, paid }`. Forecast of a line = its signed quotes, or its budget while nothing is signed, and never less than what is paid. "Use in Finance" still copies the budget, not the forecast.
+- **Planning and contacts** of the mockup are not built yet: no empty tab for them.
+- **Works:** the lines are `works` in `dream:<home id>`: `{ id, name, amount, source, note }`, with `source` = `guess` or `pro` and `amount` = null when unknown. The `id` of a line never changes. Changing a line keeps the fields it does not know.
 - **Works and Finance** show the same linked home. "Use in Finance" copies the total **without** the contingency, because Finance adds it itself. Nothing is copied without a tap, and both pages say so when the amounts differ. The app never suggests a price for works.
 - **Compare** (`dream:compare` = `{ homes: [ids] }`): two or three homes of the shortlist. The costs come from `simulator-math.js`, never calculated again here. **No overall winner.** The best value of a line is bold only when **every** home has a figure that can be compared: not without works, without rent, with an unknown need, or for an open auction calculated at the current bid or lower. The reason is written under the figure. A gone home stays, marked "Sold / gone".
 - **Share:** `shareText` reads only the listing, never `reviews`: no finances, works, hearts, needs, notes, status or score, and no rent or "watch out". What the preview shows is exactly what is sent. The buttons are at the top of the panel, at Antoine's request. "Why it fits" is written for Antoine, so it starts switched off when it contains a word about money or the score (`PRIVATE_WORDS`). No photo: the site tested does not allow copying.

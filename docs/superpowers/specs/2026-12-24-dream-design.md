@@ -22,7 +22,7 @@ A second goal is learning: Antoine wants to understand how the app is built.
 
 ## Not in this release
 
-- Quotes, invoices, payments and planning of the works (the Works page starts with the estimate)
+- Invoices and planning of the works (the Works page started with the estimate; quotes and payments were added after step 9)
 - Contacts and documents
 - Following a purchase after the offer
 - Companies (they stay in the current app)
@@ -159,7 +159,7 @@ In this release the screen does not change what the scout looks for, and it says
 - `properties.json` is only read. Status, notes, "seen" and simulator inputs stay in their current place in `reviews.json`, so both versions show the same ones.
 - New information goes in `reviews.json` under **separate keys**: `dream:needs` for the needs and `dream:<home id>` for the coup de coeur and the works lines.
 - **Why separate keys:** when two devices change the same record, the newest whole record wins. An old open screen of the current app could otherwise erase a coup de coeur. The current app keeps keys it does not know.
-- Quotes and payments will get their own private file in a later release, because there will be many more of them.
+- Quotes and payments are saved inside their line of works (added after step 9, at Antoine's request). A private file of their own was planned, but the works of one home need only a few dozen of them. To move them later, only `quotes.js` and `works.js` would change.
 
 ### Things to know
 

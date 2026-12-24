@@ -7,8 +7,9 @@
 
   How it works:
     drawFinance()   is called by render(), and builds the page when needed
-    financeHtml()   the page with all the fields
-    drawResults()   recalculates and refreshes the results, after every change
+    financeHtml()   the page: the black card, four parts, and the fields of each part
+    partsHtml()     the figures of the four parts: Costs, Loan, Returns and 20 years
+    drawResults()   recalculates and refreshes the figures, after every change
 
   Short names: s = your inputs, c = the results, o = the linked home, k = the name of one input.
 */
@@ -16,21 +17,27 @@
 // ---------- The fields ----------
 //
 // The fields of each part of the page, in this order. Their titles are in SIM_FIELDS.
-const PROPERTY_FIELDS = ["bid", "works", "coloc", "vac", "wm"];
-const RUNNING_FIELDS = ["cont", "grant", "tax", "ins", "util"];
-const FINANCE_FIELDS = [
-  "own",
-  "fam",
-  "famY",
-  "famRate",
-  "rate",
-  "years",
-  "cap",
-  "deed",
-  "grow",
-  "idx",
-  "stock",
+const PROPERTY_FIELDS = ["bid", "works", "cont", "grant", "wm", "util"];
+const LOAN_FIELDS = ["own", "fam", "famY", "famRate", "rate", "years", "cap", "deed"];
+const RENT_FIELDS = ["coloc", "vac", "tax", "ins"];
+const GROWTH_FIELDS = ["grow", "idx", "stock"];
+
+// The four parts of the page: [id, name on screen], and the one that is open
+const FINANCE_PARTS = [
+  ["costs", "Costs"],
+  ["loan", "Loan"],
+  ["returns", "Returns"],
+  ["years", "20 years"],
 ];
+let financePart = "costs";
+
+// The underlined names of the parts. Works uses them too. chosen = the open part.
+const partTabs = (parts, chosen) =>
+  `<div class="partTabs">${parts
+    .map(
+      ([id, name]) => `<button data-part="${id}" aria-pressed="${id === chosen}">${name}</button>`,
+    )
+    .join("")}</div>`;
 
 // One field: its title, what you typed, and its unit. hint = the pale text when it is empty.
 function simField(s, k, hint = "") {
@@ -43,28 +50,24 @@ function simField(s, k, hint = "") {
 const simFields = (s, names) =>
   `<div class="fields">${names.map((k) => simField(s, k)).join("")}</div>`;
 
-// The list of homes you can link. none = the text of the first choice, without a home.
+// The list of homes you can link, under the title of the page. none = the text of the first choice, without a home.
 function linkedChoice(o, none) {
   const options = simChoices(o?.id).map((x) => {
     const price = x.price ? " · " + eur(x.price) : "";
     return `<option value="${esc(x.id)}" ${x.id === o?.id ? "selected" : ""}>${esc(x.title)}${price}</option>`;
   });
-  return `<label class="field"><span>Linked listing</span>
-    <select id="linkedHome"><option value="">${none}</option>${options.join("")}</select></label>`;
+  return `<select class="homeChoice" id="linkedHome" aria-label="Linked listing">
+    <option value="">${none}</option>${options.join("")}</select>`;
 }
 
-// The page. In: the linked home (or null) and your inputs. The empty boxes are filled by drawResults.
+// The page. In: the linked home (or null) and your inputs. drawResults fills the empty boxes.
+// All four parts are there, and only the open one is shown, so a field keeps what you typed.
 function financeHtml({ o, s }) {
-  return `${linkedChoice(o, "Not linked · manual figures")}
-    <div class="payments" id="payments"></div>
-    <div class="pair">
-      ${o ? `<button class="btn ghost" id="openLinked">Open listing</button>` : ""}
-      <button class="btn pdf" id="openPdf">Open PDF</button>
-    </div>
-
+  const part = (id, fields) => `<div id="${id}" ${id === financePart ? "" : "hidden"}>
+    <div class="results"></div>${fields}</div>`;
+  const costs = `
     <section><h2>${o ? "This property" : "The property"}</h2>
       ${simFields(s, PROPERTY_FIELDS)}
-      <div id="worksNote"></div>
       <h3>Type of sale</h3>
       <div class="switch wide" id="saleType">
         <button data-sale="auction">Biddit auction</button>
@@ -74,18 +77,31 @@ function financeHtml({ o, s }) {
       <p class="help" id="notaryHelp"></p>
       <button class="onOff" id="allowance" role="switch"><span>First home: registration allowance</span><i></i></button>
       <p class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</p>
-    </section>
-
-    <section><h2>Works & running costs</h2>${simFields(s, RUNNING_FIELDS)}</section>
-
-    <section><h2>Your finances</h2>
-      <p class="muted">Shared by all homes</p>${simFields(s, FINANCE_FIELDS)}
-      <div class="boxes" id="returns"></div>
-    </section>
-
-    <section><h2>Executive summary</h2><div id="summary"></div>
-      <p class="help">Estimates only. Fee scale: Biddit Brussels sale conditions; check the allowance, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</p>
     </section>`;
+  const loan = `
+    <section><h2>Your finances</h2><p class="muted">Shared by all homes</p>
+      ${simFields(s, LOAN_FIELDS)}</section>`;
+  const returns = `
+    <section><h2>Rent & running costs</h2>${simFields(s, RENT_FIELDS)}</section>
+    <section><h2>Growth</h2><p class="muted">Shared by all homes</p>
+      ${simFields(s, GROWTH_FIELDS)}</section>`;
+  const years = `<p class="help">You can change the growth and the rent in Returns.</p>`;
+
+  return `${linkedChoice(o, "Not linked · manual figures")}
+    <div class="payments" id="payments"></div>
+    ${partTabs(FINANCE_PARTS, financePart)}
+    ${part("costs", costs)}${part("loan", loan)}${part("returns", returns)}${part("years", years)}
+    <p class="help">Estimates only. Fee scale: Biddit Brussels sale conditions; check the allowance, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</p>`;
+}
+
+// Open another part of the page, and start at its top
+function openFinancePart(id) {
+  financePart = id;
+  for (const [name] of FINANCE_PARTS) $(name).hidden = name !== id;
+  $("finance")
+    .querySelectorAll(".partTabs button")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.part === id));
+  scrollTo({ top: 0 });
 }
 
 // Another home was chosen in the list, or none. Finance and Works always show the same home.
@@ -102,38 +118,116 @@ function signedMoney(amount) {
   return `<span class="in">${amount > 0.5 ? "+" + eurF(amount) : "€0"}</span>`;
 }
 
-// The black "Monthly payments" card, pinned at the top while you scroll
+// The black "Monthly payments" card, pinned at the top while you scroll.
+// Two blocks, without and with rent. The names Bank, Family and Costs are above the first one only.
 function paymentsHtml(c) {
-  const line = (title, total, amounts) => `<div class="payLine">
-    <span>${title}<b>${signedMoney(total)}</b></span>${amounts.map(signedMoney).join("")}</div>`;
+  const names = ["Bank", "Family", "Costs"];
+  const block = (title, total, amounts, hasNames) => {
+    const columns = amounts.map(
+      (amount, i) =>
+        `<span>${hasNames ? `<small>${names[i]}</small>` : ""}<b>${signedMoney(amount)}</b></span>`,
+    );
+    return `<div class="payBlock"><p>${title}<b>${signedMoney(total)}</b></p>
+      <div>${columns.join("")}</div></div>`;
+  };
   const roi = c.r10Tot == null ? "–" : c.r10Tot.toFixed(1) + "% /y";
-  return `<div class="payLine payTitles"><b>Monthly payments</b><span>Bank</span><span>Family</span><span>Costs</span></div>
-    ${line("No rent", -c.y1, [-c.pay, -c.famPay, c.ncNo])}
-    ${line("With rent", -c.after, [c.rb, c.rf, c.rc])}
+  return `${block("Monthly payments, no rent", -c.y1, [-c.pay, -c.famPay, c.ncNo], true)}
+    ${block("With rent", -c.after, [c.rb, c.rf, c.rc], false)}
     <div class="payRoi"><i>* Yearly ROI on cash</i><b class="${(c.r10Tot ?? 0) < 0 ? "out" : "in"}">${roi}</b></div>`;
 }
 
-// Boxes with a title and a figure. A box with an explanation gets an ⓘ button.
-const boxesHtml = (boxes) =>
-  boxes
-    .map(([title, value]) => {
-      const info = SIM_TIPS[title]
-        ? `<button class="info" data-tip="${esc(title)}" aria-label="What is ${esc(title)}?">i</button>`
-        : "";
-      return `<div class="box"><span>${esc(title)}</span><b>${esc(value)}</b>${info}</div>`;
-    })
-    .join("");
+// The figures of each part, by the start of their title in simGroups and simBoxes.
+// Why the start: some titles contain a figure, such as "Contingency 15%".
+const COST_LINES = [
+  "Bid / price",
+  "Registration duties",
+  "Notary & fees",
+  "Works, all-in",
+  "Mortgage deed costs",
+];
+const PAID_WITH_LINES = ["Own cash in", "Family loan", "Bank loan"];
+const COST_DETAILS = [
+  "Price + costs",
+  "Maximum bid",
+  "Works budget",
+  "Contingency",
+  "Grants",
+  "Duration",
+  "Costs during works",
+];
+const LOAN_LINES = [
+  "Bank / month",
+  "Family / month",
+  "Bank vs your limit",
+  "Bank interest",
+  "Own cash in",
+  "Family loan",
+  "Mortgage deed costs",
+];
+const RETURN_LINES = [
+  "ROI 10 years",
+  "Yearly ROI on my cash",
+  "Stocks at",
+  "Net rental yield",
+  "Value growth",
+  "Cash in, 10 years",
+  "Cash after 10 years",
+  "Gain, 10 years",
+  "My cash in, 10 years",
+  "My gain, 10 years",
+];
+const RENT_LINES = [
+  "Rent / month",
+  "Rent / year",
+  "Vacancy",
+  "Tax & insurance",
+  "Net rent",
+  "Rent covers",
+  "You pay / year",
+];
 
-// The executive summary: the warnings, four blocks of figures, then the 20-year table
-function summaryHtml(s, c) {
-  const warnings = simWarnings(s, c).map((text) => `<p class="warning">${text}</p>`);
+// The ⓘ button of a figure, if it has an explanation
+const infoButton = (title) =>
+  SIM_TIPS[title]
+    ? `<button class="info" data-tip="${esc(title)}" aria-label="What is ${esc(title)}?">i</button>`
+    : "";
+
+// The four parts, as text for the page. In: your inputs s, the results c, and the linked home or null.
+function partsHtml(s, c, o = null) {
   const groups = simGroups(s, c, s.bid, maxBid(s), eurF, false);
-  const blocks = groups.map(
-    ([title, boxes], i) =>
-      `<h3>${i + 1}. ${esc(title)}</h3><div class="boxes">${boxesHtml(boxes)}</div>`,
-  );
-  return `${warnings.join("")}${blocks.join("")}
-    <h3>${groups.length + 1}. 20-year view</h3>${simTenYears(s, s.bid, c)}`;
+  const figures = [...simBoxes(c), ...groups.flatMap(([, boxes]) => boxes)];
+  const find = (start) => figures.find(([title]) => title.startsWith(start));
+
+  // One large figure, then lines with a title and an amount
+  const large = (start) => {
+    const [title, value] = find(start);
+    return `<div class="large"><small>${esc(title)}</small>${infoButton(title)}<b>${esc(value)}</b></div>`;
+  };
+  const lines = (starts, look = "") => {
+    const rows = starts
+      .map(find)
+      .map(
+        ([title, value]) =>
+          `<div><dt>${esc(title)}${infoButton(title)}</dt><dd>${esc(value)}</dd></div>`,
+      );
+    return `<dl class="lines ${look}">${rows.join("")}</dl>`;
+  };
+
+  // The warnings are in every part: they are about the whole project
+  const warnings = simWarnings(s, c)
+    .map((text) => `<p class="warning">${text}</p>`)
+    .join("");
+  return {
+    costs: `${large("Total project cost")}${lines(COST_LINES)}${lines(PAID_WITH_LINES, "strong")}
+      ${warnings}<div id="worksNote"></div>
+      <button class="btn" data-works>Plan the works budget</button>
+      ${o ? `<button class="btn ghost" id="openLinked">Open listing</button>` : ""}
+      <h3>Details</h3>${lines(COST_DETAILS)}`,
+    loan: `${large("Bank loan")}${lines(LOAN_LINES)}${warnings}`,
+    returns: `${large("Yearly ROI on cash")}${lines(RETURN_LINES)}${warnings}
+      <h3>Rent</h3>${lines(RENT_LINES)}`,
+    years: `${simTenYears(s, s.bid, c)}${warnings}`,
+  };
 }
 
 // The notary field. Biddit and a private sale each have their own, so it changes with the type of sale.
@@ -151,19 +245,27 @@ function drawNotary(s) {
     : "Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.";
 }
 
-// Recalculate everything and refresh the results. The fields stay as they are.
+// Recalculate everything and refresh the figures. The fields stay as they are.
 function drawResults(s, o) {
   const c = simFull(s, s.bid);
   simLast = c; // for the texts of the ⓘ buttons
+
+  // Where is the field you are typing in? A new warning above it would push it down.
+  const field = $("finance").contains(document.activeElement) ? document.activeElement : null;
+  const before = field?.getBoundingClientRect().top;
+
   $("payments").innerHTML = paymentsHtml(c);
-  $("returns").innerHTML = boxesHtml(simBoxes(c));
-  $("summary").innerHTML = summaryHtml(s, c);
+  const parts = partsHtml(s, c, o);
+  for (const id in parts) $(id).querySelector(".results").innerHTML = parts[id];
   $("saleType")
     .querySelectorAll("button")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.sale === s.sale));
   $("worksNote").innerHTML = worksNote(o);
   $("allowance").setAttribute("aria-checked", Boolean(s.abat));
   drawNotary(s);
+
+  // Move the page by the same distance, so that the field stays under your finger
+  if (field) scrollBy(0, field.getBoundingClientRect().top - before);
 }
 
 // ---------- The page ----------
@@ -203,11 +305,14 @@ function bindFinance(s, o) {
     const info = e.target.closest("[data-tip]");
     if (info) simTip(info.dataset.tip);
     if (e.target.closest("[data-works]")) openPage("works");
+    if (e.target.closest("#openLinked")) openHome(o.id);
+    const part = e.target.closest("[data-part]");
+    if (part) openFinancePart(part.dataset.part);
   };
 
   $("linkedHome").onchange = linkHome;
-  if (o) $("openLinked").onclick = () => openHome(o.id);
 
+  // The button is at the top of the page, in index.html.
   // Open the empty tab right at the tap: the browser would block it if we waited for the PDF
   $("openPdf").onclick = () => {
     const win = isStandalone() ? null : window.open("", "_blank");

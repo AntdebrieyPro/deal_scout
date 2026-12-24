@@ -23,6 +23,7 @@ for (const file of [
   "./needs.js",
   "./home-page.js",
   "./finance.js",
+  "./quotes.js",
   "./works.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
@@ -76,7 +77,6 @@ test("Adding, changing and removing a line. The hearts stay.", () => {
   assert.equal(result.lines[0].source, "guess"); // until you say it comes from a professional
 });
 
-// Why: after buying, a line will also get its quote and what was paid
 test("Changing a line keeps what this version does not know", () => {
   const reviews = { "dream:h1": { works: [{ ...lines[0], quote: 28000 }] } };
   const [line] = run(`(changeLine("h1", "a", { amount: 1 }), worksLines("h1"))`, reviews);

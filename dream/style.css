@@ -644,6 +644,22 @@ select {
   -webkit-appearance: none;
   appearance: none;
 }
+/* The linked home, under the title of the page. The text is at the top of the field: the rest of
+   its 44px is only there for the finger. */
+select.homeChoice {
+  height: 44px;
+  margin: -20px 0 -4px;
+  padding: 0 24px 12px 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: right 2px top 13px;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 #finance section,
 #works section {
   margin: 32px 0 0;
@@ -671,13 +687,77 @@ select {
   color: var(--muted);
 }
 
+/* The names of the parts, in Finance and Works */
+.partTabs {
+  display: flex;
+  gap: 22px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.partTabs button {
+  height: 44px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.partTabs button[aria-pressed="true"] {
+  border-color: var(--ink);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* One large figure, then lines with a title and an amount */
+.large {
+  padding: 14px 0 10px;
+}
+.large small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.large .info {
+  margin-left: 8px;
+}
+.large b {
+  display: block;
+  font-size: 38px;
+  line-height: 46px;
+  font-weight: 650;
+  letter-spacing: -1.4px;
+}
+.lines {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  line-height: 22px;
+  border-top: 1px solid var(--line);
+}
+.lines dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.lines .info {
+  margin-left: 8px;
+}
+.lines.strong {
+  font-weight: 650;
+}
+.results .warning {
+  margin-top: 8px !important;
+}
+
 /* Monthly payments: stays at the top while you scroll */
 .payments {
   position: sticky;
   top: calc(var(--safe-t) + 8px);
   z-index: 5;
-  margin-top: 14px;
-  padding: 10px 14px 8px;
+  padding: 14px 18px 10px;
   border-radius: 20px;
   background: var(--ink);
   color: #ffffff;
@@ -693,37 +773,39 @@ select {
   height: 8px;
   background: #ffffff;
 }
-.payLine {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr 1fr 1fr;
-  white-space: nowrap;
-  align-items: center;
-  text-align: right;
-  font-size: 13.5px;
-  line-height: 18px;
-  padding: 4px 0;
+.payBlock {
+  padding-bottom: 6px;
+  margin-bottom: 8px;
   border-bottom: 1px solid #333333;
 }
-.payLine > :first-child {
-  text-align: left;
-}
-.payLine > span:first-child b {
-  display: block;
-  font-size: 16px;
+.payBlock p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-size: 14px;
   line-height: 20px;
+  font-weight: 500;
 }
-.payTitles {
-  padding-top: 0;
+.payBlock div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.payBlock small {
+  display: block;
   font-size: 13px;
+  line-height: 17px;
   color: #bdbdba;
 }
-.payTitles b {
-  color: #ffffff;
+.payBlock div b {
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
 }
 .payRoi {
   display: flex;
   justify-content: space-between;
-  padding-top: 5px;
   font-size: 14px;
   line-height: 18px;
 }
@@ -739,39 +821,6 @@ select {
 }
 .pair .btn {
   min-height: 44px;
-}
-
-/* Boxes: a title and a figure, two next to each other */
-.boxes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-#returns {
-  margin-top: 16px;
-}
-.box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--soft);
-}
-.box span {
-  font-size: 13px;
-  line-height: 17px;
-  color: var(--muted);
-}
-.box:has(.info) span {
-  padding-right: 20px;
-}
-.box b {
-  font-size: 17px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
 }
 
 /* The ⓘ button. It looks small, but a larger area around it reacts to the finger. */
@@ -791,12 +840,6 @@ select {
   position: absolute;
   inset: -13px;
 }
-.box .info {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-}
-
 /* A switch: on or off */
 .onOff {
   display: flex;
@@ -867,35 +910,192 @@ select {
 }
 
 /* ---------- Works ---------- */
-.workLine {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 60px;
-  padding: 10px 0;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.workLine span {
-  flex: 1;
-  min-width: 0;
-}
-.workLine b {
-  font-weight: 650;
+/* Three amounts in a gray card. The dots have the colours of the bars. */
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.workLine span b,
-.workLine small {
+.amounts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.amounts i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.amounts b {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+.amounts .dark,
+.budgetBar .dark {
+  background: var(--ink);
+}
+.amounts .gray {
+  background: #a9a9a6;
+}
+.amounts .pale {
+  background: #d4d4d1;
+}
+.amounts .orange {
+  background: var(--warn);
+}
+
+/* One line of the budget: two rows of text, then the bar */
+.workLine {
   display: block;
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+}
+.workLine span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workLine b {
+  font-weight: 550;
+  line-height: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.workLine small {
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+/* A long name or note is cut, the amount never is */
+.workLine span :first-child {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.workLine small {
+.workLine span :last-child {
+  flex: none;
+}
+.budgetBar {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+.budgetBar u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: #a9a9a6;
+}
+.workLine .under {
+  color: #1f6b4a;
+  font-weight: 500;
+}
+.workLine .over,
+.forecast .over,
+.partLine .over,
+.totals .over {
+  color: var(--warn);
+}
+.forecast {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink);
+}
+.forecast b {
+  font-weight: 650;
+}
+.forecast small {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+/* One quote or payment */
+.partLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.partLine span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.partLine small {
+  display: block;
   font-size: 13px;
   color: var(--muted);
 }
+.partLine b {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.partLine .signed {
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  font-style: normal;
+}
+.addPart {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lineTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.lineTitle h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.lineTitle small {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+#works section.quotes {
+  margin-top: 20px;
+}
+/* An iPhone draws a date field in its own way: this keeps it as wide and tall as the others */
+.unit input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
 .totals {
   margin: 16px 0 12px;
   padding: 14px 16px;

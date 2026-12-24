@@ -50,7 +50,7 @@ const figures = `{ ...SIM0, bid: 300000, reg: 0, notary: 0, own: 0, fam: 0, deed
   years: 20, tax: 1200, ins: 1200, util: 100, coloc: 2000, vac: 0 }`;
 test("Monthly payments: what you pay without rent, and what is left with rent", () => {
   const html = run(`paymentsHtml(simFull(${figures}, 300000))`);
-  assert.match(html, /No rent.*−€1,550/s);
+  assert.match(html, /no rent.*−€1,550/s);
   assert.match(html, /With rent.*\+€550/s);
   for (const word of ["Monthly payments", "Bank", "Family", "Costs", "* Yearly ROI on cash"])
     assert.ok(html.includes(word), word);
@@ -74,13 +74,16 @@ test("Every field of the simulator is on the page exactly once", () => {
 test("The page follows the order we agreed on", () => {
   const html = run("financeHtml(simLinked())", homes);
   const order = [
-    "Linked listing",
+    'id="linkedHome"',
     'id="payments"',
-    "Open PDF",
-    "The property",
-    "Works & running costs",
-    "Your finances",
-    "Executive summary",
+    'data-part="costs"',
+    'data-part="loan"',
+    'data-part="returns"',
+    'data-part="years"',
+    'id="costs"',
+    'id="loan"',
+    'id="returns"',
+    'id="years"',
   ];
   const places = order.map((text) => html.indexOf(text));
   assert.ok(!places.includes(-1), String(places));
@@ -92,20 +95,41 @@ test("The page follows the order we agreed on", () => {
 
 test("A linked home: its own title, and a button to open it", () => {
   const linked = run("financeHtml(simLinked())", homes, { _sim: { linked: "h1" } });
-  assert.ok(linked.includes("This property") && linked.includes('id="openLinked"'));
-  assert.ok(!run("financeHtml(simLinked())", homes).includes('id="openLinked"'));
+  assert.ok(linked.includes("This property"));
+  const costs = (home) =>
+    run(`partsHtml(${figures}, simFull(${figures}, 300000), ${home}).costs`, homes);
+  assert.ok(costs("props[0]").includes('id="openLinked"'));
+  assert.ok(!costs("null").includes('id="openLinked"'));
 });
 
-test("The summary has its five numbered parts", () => {
-  const html = run(`summaryHtml(${figures}, simFull(${figures}, 300000))`);
-  const titles = [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(titles, [
-    "1. Acquisition costs",
-    "2. Works",
-    "3. Rent &amp; returns",
-    "4. Financing",
-    "5. 20-year view",
-  ]);
+// By hand: 300,000 + works 80,000 and 15% more (92,000) = 392,000. No fees, no cash: all borrowed.
+test("Each part starts with its large figure", () => {
+  const parts = run(
+    `(() => { const s = { ...${figures}, works: 80000, cont: 15, grant: 0 }; return partsHtml(s, simFull(s, 300000)); })()`,
+  );
+  const large = (html) => html.match(/<small>(.*?)<.*?<b>(.*?)<\/b>/s).slice(1);
+  assert.deepEqual(large(parts.costs), ["Total project cost", "€392,000"]);
+  assert.deepEqual(large(parts.loan), ["Bank loan", "€392,000"]);
+  assert.equal(large(parts.returns)[0], "Yearly ROI on cash");
+  assert.match(parts.years, /End of year.*20<\/th>/s);
+});
+
+// Why: the page was rebuilt. A figure of the simulator that is on no page would be lost silently.
+test("Every figure of the simulator is still somewhere, with its value", () => {
+  const { all, page } = run(`(() => {
+    const s = { ...SIM0, bid: 450000, works: 70000, grant: 5000, coloc: 1900 };
+    const c = simFull(s, s.bid);
+    const groups = simGroups(s, c, s.bid, maxBid(s), eurF, false).flatMap(([, boxes]) => boxes);
+    return { all: [...groups, ...simBoxes(c)], page: Object.values(partsHtml(s, c)).join("") };
+  })()`);
+  assert.ok(all.length > 30);
+  for (const [title, value] of all) assert.ok(page.includes(value), `${title}: ${value}`);
+});
+
+test("The warnings are in every part", () => {
+  const s = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
+  const parts = run(`partsHtml(${s}, simFull(${s}, 450000))`);
+  for (const [name, html] of Object.entries(parts)) assert.match(html, /class="warning"/, name);
 });
 
 test("A title with < is shown as text, never run as code", () =>

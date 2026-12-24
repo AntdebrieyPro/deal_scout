@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Dream</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=14" />
+    <link rel="stylesheet" href="style.css?v=15" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -25,13 +25,23 @@
           <h1 id="pageTitle">Home</h1>
           <div class="muted" id="sub"></div>
         </div>
-        <button class="round" id="gear" aria-label="Settings">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-            <circle cx="15" cy="7" r="2" />
-            <circle cx="9" cy="17" r="2" />
-          </svg>
-        </button>
+        <div class="actions">
+          <!-- Only on Finance (js/finance.js) -->
+          <button class="btn small pdf" id="openPdf" hidden>Open PDF</button>
+          <!-- Only on Works (js/works.js) -->
+          <button class="round" id="addWork" aria-label="Add" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button class="round" id="gear" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+              <circle cx="15" cy="7" r="2" />
+              <circle cx="9" cy="17" r="2" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <!-- Empty when all is well. It shows a warning if loading or saving fails. -->
@@ -119,34 +129,35 @@
     <div class="toast" id="toast" role="status"></div>
 
     <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=14"></script>
-    <script src="../js/core/storage.js?v=14"></script>
-    <script src="../js/core/panel.js?v=14"></script>
-    <script src="../js/core/lock.js?v=14"></script>
-    <script src="../js/core/listings.js?v=14"></script>
-    <script src="../js/homes/homes.js?v=14"></script>
-    <script src="../js/homes/simulator-math.js?v=14"></script>
-    <script src="../js/homes/simulator-inputs.js?v=14"></script>
-    <script src="../js/homes/pdf.js?v=14"></script>
-    <script src="../js/homes/pdf-pages.js?v=14"></script>
-    <script src="../js/homes/brussels-map.js?v=14"></script>
-    <script src="../js/homes/places.js?v=14"></script>
-    <script src="../js/homes/gone-math.js?v=14"></script>
-    <script src="../js/homes/gone-pdf.js?v=14"></script>
+    <script src="../js/core/helpers.js?v=15"></script>
+    <script src="../js/core/storage.js?v=15"></script>
+    <script src="../js/core/panel.js?v=15"></script>
+    <script src="../js/core/lock.js?v=15"></script>
+    <script src="../js/core/listings.js?v=15"></script>
+    <script src="../js/homes/homes.js?v=15"></script>
+    <script src="../js/homes/simulator-math.js?v=15"></script>
+    <script src="../js/homes/simulator-inputs.js?v=15"></script>
+    <script src="../js/homes/pdf.js?v=15"></script>
+    <script src="../js/homes/pdf-pages.js?v=15"></script>
+    <script src="../js/homes/brussels-map.js?v=15"></script>
+    <script src="../js/homes/places.js?v=15"></script>
+    <script src="../js/homes/gone-math.js?v=15"></script>
+    <script src="../js/homes/gone-pdf.js?v=15"></script>
     <!-- Only for Dream. pages.js must load after listings.js. -->
-    <script src="js/score.js?v=14"></script>
-    <script src="js/find.js?v=14"></script>
-    <script src="js/needs.js?v=14"></script>
-    <script src="js/my-search.js?v=14"></script>
-    <script src="js/map.js?v=14"></script>
-    <script src="js/home-map.js?v=14"></script>
-    <script src="js/home-page.js?v=14"></script>
-    <script src="js/overview.js?v=14"></script>
-    <script src="js/finance.js?v=14"></script>
-    <script src="js/works.js?v=14"></script>
-    <script src="js/compare.js?v=14"></script>
-    <script src="js/share.js?v=14"></script>
-    <script src="js/pages.js?v=14"></script>
-    <script src="js/main.js?v=14"></script>
+    <script src="js/score.js?v=15"></script>
+    <script src="js/find.js?v=15"></script>
+    <script src="js/needs.js?v=15"></script>
+    <script src="js/my-search.js?v=15"></script>
+    <script src="js/map.js?v=15"></script>
+    <script src="js/home-map.js?v=15"></script>
+    <script src="js/home-page.js?v=15"></script>
+    <script src="js/overview.js?v=15"></script>
+    <script src="js/finance.js?v=15"></script>
+    <script src="js/quotes.js?v=15"></script>
+    <script src="js/works.js?v=15"></script>
+    <script src="js/compare.js?v=15"></script>
+    <script src="js/share.js?v=15"></script>
+    <script src="js/pages.js?v=15"></script>
+    <script src="js/main.js?v=15"></script>
   </body>
 </html>
