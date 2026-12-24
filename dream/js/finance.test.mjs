@@ -102,7 +102,7 @@ const part = (name, isLong = false, inputs = figures, home = "null") =>
       return partHtml(s, simFull(s, s.bid), ${home}); })()`,
     homes,
   );
-const PARTS = ["costs", "cash", "loan", "rent", "index", "return"];
+const PARTS = ["costs", "cash", "bank", "rent", "index", "return"];
 
 // Antoine's choice
 test("The six parts, in their order", () =>
@@ -128,7 +128,7 @@ test("Each part starts with its large figure", () => {
   const large = (name) =>
     part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)</s); // without the arrow
   assert.deepEqual(large("costs").slice(1), ["Total project cost", "€392,000"]);
-  assert.deepEqual(large("loan").slice(1), ["Total to pay back", "€392,000"]); // rate 0%
+  assert.deepEqual(large("bank").slice(1), ["Total to pay back", "€392,000"]); // rate 0%
   assert.deepEqual(large("cash").slice(1), ["Total cash", "€0"]);
   assert.deepEqual(large("rent").slice(1), ["Rent / month", "€2,000"]);
   assert.equal(large("return")[1], "Yearly ROI on cash");
@@ -165,9 +165,9 @@ test("Cash: only your cash and the family's, with their total", () => {
 // By hand: 300,000 borrowed over 20 years at 3% is about 1,660 a month (a usual loan table gives
 // between 1,655 and 1,664), so about 398,400 in total: 300,000 and 98,400 of interest.
 // The deed costs 2% of the loan, here on top of it: they are borrowed too, so nothing is added.
-test("Loan: what you pay back in total, then the amount, the rate, the interest and the deed", () => {
+test("Bank: what you pay back in total, then the amount, the rate, the interest and the deed", () => {
   const inputs = `{ ...${figures}, rate: 3 }`;
-  const html = part("loan", false, inputs);
+  const html = part("bank", false, inputs);
   const lines = linesOf(html);
   assert.deepEqual(Object.keys(lines), [
     "Amount borrowed",
@@ -204,12 +204,12 @@ test("Index: a rate you did not fill in shows a dash, also when the rent is know
 
 test("Total cash needs both amounts, and the total to pay back needs the loan", () => {
   assert.match(part("cash", false, `{ ...${figures}, fam: null }`), /Total cash<.*?<b>–/s);
-  assert.match(part("loan", false, `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
+  assert.match(part("bank", false, `{ ...${figures}, rate: null }`), /Total to pay back<.*?<b>–/s);
 });
 
 test("The next 20 years are at the bottom of Return, without opening More details", () => {
   assert.match(part("return"), /data-more.*Next 20 years.*End of year.*20<\/th>/s);
-  for (const name of ["costs", "cash", "loan", "rent", "index"])
+  for (const name of ["costs", "cash", "bank", "rent", "index"])
     assert.ok(!part(name).includes("End of year"), name);
 });
 
@@ -321,10 +321,10 @@ test("Works linked to the home: their name and amount, and no field to type anot
   assert.match(run(code, homes)[0], /data-k="works"/);
 });
 
-// Antoine's choice: the page says if you can afford it only in Loan
-test("The warnings about the loan are in Loan only", () => {
+// Antoine's choice: the page says if you can afford it only in Bank
+test("The warnings about the loan are in Bank only", () => {
   const inputs = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
-  assert.match(part("loan", false, inputs), /class="warning"/);
+  assert.match(part("bank", false, inputs), /class="warning"/);
   for (const name of ["costs", "cash", "rent", "index", "return"])
     assert.ok(!part(name, false, inputs).includes('class="warning"'), name);
 });
@@ -333,13 +333,13 @@ test("The warnings about the loan are in Loan only", () => {
 test("The warning about the lost allowance is in Costs", () => {
   const inputs = `{ ...SIM0, bid: 605000, own: 600000 }`;
   assert.match(part("costs", false, inputs), /Allowance cliff/);
-  assert.ok(!part("loan", false, inputs).includes("Allowance cliff"));
+  assert.ok(!part("bank", false, inputs).includes("Allowance cliff"));
 });
 
-test("Bank above your limit: said in Loan, in another colour", () => {
-  const over = part("loan", false, `{ ...SIM0, bid: 900000, cap: 1000 }`);
+test("Bank above your limit: said in Bank, in another colour", () => {
+  const over = part("bank", false, `{ ...SIM0, bid: 900000, cap: 1000 }`);
   assert.match(over, /class="over">Over €1,000/);
-  assert.ok(!part("loan").includes('class="over"'));
+  assert.ok(!part("bank").includes('class="over"'));
 });
 
 test("A linked home has a button to open it", () => {

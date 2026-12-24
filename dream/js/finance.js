@@ -24,7 +24,7 @@
 const FINANCE_PARTS = [
   ["costs", "Costs"],
   ["cash", "Cash"],
-  ["loan", "Loan"],
+  ["bank", "Bank"],
   ["rent", "Rent"],
   ["index", "Index"],
   ["return", "Return"],
@@ -59,7 +59,7 @@ const FINANCE_LINES = {
       ["Costs during works", "works"],
     ],
   },
-  // Only the cash: yours and the family's. What the bank lends is in Loan.
+  // Only the cash: yours and the family's. What the bank lends is in Bank.
   cash: {
     large: ["Total cash"],
     main: [
@@ -75,7 +75,7 @@ const FINANCE_LINES = {
   },
   // The deed costs are not in the total: they are part of the project cost, so already paid with
   // your cash and the amount borrowed.
-  loan: {
+  bank: {
     large: ["Total to pay back"],
     main: [
       ["Amount borrowed", "bank"],
@@ -303,7 +303,7 @@ function warningsHtml(s, c, name) {
   if (!isFilled(s, "bid", "own")) return ""; // too early to warn
   const isAboutCosts = (text) => text.includes("Allowance cliff");
   return simWarnings(forMath(s), c)
-    .filter((text) => name === (isAboutCosts(text) ? "costs" : "loan"))
+    .filter((text) => name === (isAboutCosts(text) ? "costs" : "bank"))
     .map((text) => `<p class="warning">${text}</p>`)
     .join("");
 }
