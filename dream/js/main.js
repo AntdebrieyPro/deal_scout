@@ -16,6 +16,14 @@ $("tabs").onclick = (e) => {
   scrollTo({ top: 0 });
 };
 
+// Tap on "Photos" or "Map"
+$("view").onclick = (e) => {
+  const b = e.target.closest("[data-v]");
+  if (!b) return;
+  findView = b.dataset.v;
+  render();
+};
+
 // Tap on "Best score" or "Newest"
 $("sort").onclick = (e) => {
   const b = e.target.closest("[data-s]");

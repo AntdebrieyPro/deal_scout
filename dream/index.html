@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Dream</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="style.css?v=6" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -60,13 +60,24 @@
           <!-- The tabs stay at the top while scrolling. js/find.js fills them. -->
           <div class="tabs" id="tabs"></div>
           <div class="row">
-            <span id="count"></span>
+            <span class="switch" id="view">
+              <button data-v="photos">Photos</button>
+              <button data-v="map">Map</button>
+            </span>
             <span class="sort" id="sort">
               <button data-s="score">Best score</button>
               <button data-s="new">Newest</button>
             </span>
           </div>
+          <p class="count" id="count"></p>
           <div id="list"></div>
+
+          <!-- The map, its message, and the card of the pin you tapped (js/map.js) -->
+          <div class="mapBox" id="mapBox" hidden>
+            <div id="map"></div>
+            <p id="mapNote" role="status"></p>
+            <div id="mapCard"></div>
+          </div>
         </div>
       </main>
     </div>
@@ -80,17 +91,20 @@
     <div class="toast" id="toast" role="status"></div>
 
     <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=5"></script>
-    <script src="../js/core/storage.js?v=5"></script>
-    <script src="../js/core/panel.js?v=5"></script>
-    <script src="../js/core/lock.js?v=5"></script>
-    <script src="../js/core/listings.js?v=5"></script>
-    <script src="../js/homes/homes.js?v=5"></script>
+    <script src="../js/core/helpers.js?v=6"></script>
+    <script src="../js/core/storage.js?v=6"></script>
+    <script src="../js/core/panel.js?v=6"></script>
+    <script src="../js/core/lock.js?v=6"></script>
+    <script src="../js/core/listings.js?v=6"></script>
+    <script src="../js/homes/homes.js?v=6"></script>
+    <script src="../js/homes/brussels-map.js?v=6"></script>
+    <script src="../js/homes/places.js?v=6"></script>
     <!-- Only for Dream. pages.js must load after listings.js. -->
-    <script src="js/find.js?v=5"></script>
-    <script src="js/home-page.js?v=5"></script>
-    <script src="js/overview.js?v=5"></script>
-    <script src="js/pages.js?v=5"></script>
-    <script src="js/main.js?v=5"></script>
+    <script src="js/find.js?v=6"></script>
+    <script src="js/map.js?v=6"></script>
+    <script src="js/home-page.js?v=6"></script>
+    <script src="js/overview.js?v=6"></script>
+    <script src="js/pages.js?v=6"></script>
+    <script src="js/main.js?v=6"></script>
   </body>
 </html>

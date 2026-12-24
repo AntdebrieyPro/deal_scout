@@ -1,5 +1,6 @@
 /*
   FIND: the page with all your homes: search, tabs, sorting, and two columns of photos.
+  The other way to see them, on a map, is in map.js.
 
   Uses the shared files of the current app (folder js/ at the top of the project):
     core/helpers.js   the app's memory, scores, statuses and small tools
@@ -11,6 +12,9 @@
 
 // What is typed in the search field
 let searchText = "";
+
+// How the homes are shown: "photos" or "map"
+let findView = "photos";
 
 // Photo heights in pixels, used in turn. Why different: the page looks like a gallery, not a table.
 const PHOTO_HEIGHTS = [210, 160, 160, 210];
@@ -99,6 +103,13 @@ function homeCard(o, i) {
   </button>`;
 }
 
+// The number of homes shown. missing = those that cannot be put on the map.
+// Example: "5 homes · 1 without a location"
+function countText(total, missing) {
+  const homes = total + (total === 1 ? " home" : " homes");
+  return missing ? `${homes} · ${missing} without a location` : homes;
+}
+
 // The text when there is nothing to show
 function emptyText() {
   if (searchText.trim()) return "No home matches your search in this tab.";
@@ -115,14 +126,30 @@ function drawFind() {
     return `<button data-t="${id}" aria-pressed="${tab === id}">${name} <i>${count}</i></button>`;
   }).join("");
 
+  // Photos or Map. On the map the order means nothing, so the sorting buttons go away.
+  const onMap = findView === "map";
+  $("view")
+    .querySelectorAll("button")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === findView));
+  $("sort").hidden = onMap;
+  $("mapBox").hidden = !onMap;
+  $("list").hidden = onMap;
+
   // The two sorting buttons
   $("sort")
     .querySelectorAll("button")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === sort));
 
-  // The homes. Each one keeps its position i in the whole list, to choose its photo height.
+  // The same homes on both. On Map, the pins replace the photos.
   const list = homesToShow(searchText);
-  $("count").textContent = list.length + (list.length === 1 ? " home" : " homes");
+  if (onMap) {
+    const { pins, missing } = pinsOf(list);
+    $("count").textContent = countText(list.length, missing);
+    return drawMap(pins);
+  }
+
+  // The photos. Each home keeps its position i in the whole list, to choose its photo height.
+  $("count").textContent = countText(list.length, 0);
   const cards = list.map((o, i) => homeCard(o, i));
   const columns = intoColumns(cards).map((column) => `<div>${column.join("")}</div>`);
   $("list").innerHTML = list.length

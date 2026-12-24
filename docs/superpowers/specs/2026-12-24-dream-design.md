@@ -79,7 +79,8 @@ The page that opens first. It answers "where am I, and what should I do next?"
 - The pin shows the price. Shortlisted homes are black, homes to review are white, passed and gone homes are gray.
 - Tapping a pin shows a small card with the photo, price and score. Tapping the card opens the home.
 - **Exact or approximate:** many listings hide the address. The home is then placed in its neighbourhood or commune with the existing `placeOf` rule, and the pin has a dashed border and the text "Approximate place".
-- Homes at the same place move slightly apart, so each one can be tapped. A home that cannot be placed is counted under the map: "1 home without a location".
+- Homes at the same place move slightly apart, so each one can be tapped. A home that cannot be placed is counted above the map: "14 homes · 1 without a location".
+- "See on the map" on the page of a home opens the map with that home in the middle.
 - Once My search exists (step 5), its chosen communes are lightly outlined. Chosen neighbourhoods get a small label, because the app knows their centre but not their borders.
 
 ### One home
@@ -166,7 +167,7 @@ In this release the screen does not change what the scout looks for, and it says
 ## If something goes wrong
 
 - Loading or saving fails: the same warning as today, always visible.
-- The street map does not load (no internet): the commune borders already in the app are drawn instead, with the pins.
+- The street map does not load (no internet): the commune borders already in the app are drawn instead, with the pins. If the map tool itself cannot load, a message says so, and tapping Map tries again.
 - A photo does not load: the plain tile replaces it.
 - A compared home is gone: it stays visible, marked "Gone".
 - The phone cannot open the share sheet: a "Copy text" button is shown.

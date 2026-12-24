@@ -178,6 +178,143 @@ header .muted {
   font-weight: 650;
 }
 
+[hidden] {
+  display: none !important;
+}
+.count {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Photos / Map: two buttons in one pill, the chosen one in white */
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 22px;
+  background: var(--soft);
+}
+.switch button {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  font-weight: 500;
+}
+.switch button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* ---------- Map ---------- */
+/* isolation keeps the many layers of the map inside its box, under the bar and the panel */
+.mapBox {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+}
+/* The height that is left between the top of the page and the bar: 296px is used above the map.
+   z-index 0 keeps the streets and pins together, under the message and the card. */
+#map {
+  z-index: 0;
+  height: calc(100vh - 2 * var(--safe-t) - var(--safe-b) - var(--bar) - 296px);
+  height: calc(100dvh - 2 * var(--safe-t) - var(--safe-b) - var(--bar) - 296px);
+  min-height: 260px;
+  background: var(--soft);
+  font: inherit;
+}
+/* Pale gray streets, so that the pins stand out */
+#map .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.7) brightness(1.18);
+}
+#map .leaflet-control-zoom {
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+#map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--ink);
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #ffffff;
+  color: var(--ink);
+}
+/* A larger area around the pin reacts to the finger */
+.pin::after {
+  content: "";
+  position: absolute;
+  inset: -7px -2px;
+}
+.pin.short {
+  background: var(--ink);
+  color: #ffffff;
+}
+.pin.closed,
+.pin.gone {
+  background: #dededb;
+  border-color: #8a8a87;
+}
+.pin.approximate {
+  border-style: dashed;
+}
+.pin.short.approximate {
+  border-color: #ffffff;
+}
+.pin.selected {
+  outline: 3px solid var(--heart);
+  outline-offset: 1px;
+}
+.commune span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#mapNote {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  right: 68px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  font-size: 14px;
+}
+#mapNote:empty {
+  display: none;
+}
+/* 28px from the bottom: the credit line of OpenStreetMap must stay visible under the card */
+#mapCard {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  right: 10px;
+  bottom: 28px;
+}
+#mapCard .line {
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.16);
+}
+
 /* ---------- Homes ---------- */
 .gallery {
   display: grid;

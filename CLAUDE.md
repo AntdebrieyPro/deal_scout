@@ -53,9 +53,10 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/pages.js` | The bar at the bottom, the open page, and `render()` |
   | `dream/js/overview.js` | The Home tab: auctions ending soon (always first), shortlist, new homes |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
+  | `dream/js/map.js` | The map in Find: pins, street map, card of a pin, "See on the map" |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -115,6 +116,8 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **The folder `next/`** only sends the old address to `dream/`. The first hearts were saved under `next:<home id>`, so `heartsOf` still reads them.
 - **`render()` exists twice:** `dream/js/pages.js` replaces the one of `js/core/listings.js` because it loads later.
 - **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.
+- **The map:** Photos and Map always show the same homes (`homesToShow`). Leaflet is loaded only when the map opens, with a fixed version and its fingerprint (`integrity`): change both together. The line "© OpenStreetMap contributors" must stay visible, and nothing about the homes may be sent to the map service.
+- **Never load `js/homes/gone-math.js` in Dream as it is:** it has its own `daysBetween`, which would clash with the one of `overview.js`.
 - **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
 - **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.
 - The rules below about screens and colours are for the current app. The calculation rules are for both.
@@ -179,7 +182,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 - **Two groups:** Shortlisted / gone (Shortlisted, Visit planned, Offer made) and Passed / gone (all the others, also without a decision).
 - **List of gone homes:** grouped by commune from A to Z, the most expensive first. The numbers on the map follow this order.
 - **Landmarks on the map:** Cinquantenaire, Grand-Place, Palais de Justice, Place du Châtelain, the ponds of Ixelles (instead of Place Flagey), Square Ambiorix, Place Stéphanie, Place Saint-Antoine, Square Plasky, Place Brugmann, Place Saint-Boniface and the ULB (Solbosch), each drawn with its real shape in its own colour (small ones are enlarged) and explained in a legend under the map. No names on the map, no plain squares.
-- **Every gone home is on the map.** Without `lat` and `lng`, it goes to the neighbourhood named in `area` or the title (list in `brussels-map.js`), otherwise to its commune, with a hollow dot ("Approximate place"). Dots that cover each other move slightly apart, and the map grows if a home is further out.
+- **Every gone home is on the map.** Without `lat` and `lng`, it goes to the neighbourhood named in `area` or the title (rule in `places.js`, list in `brussels-map.js`), otherwise to its commune, with a hollow dot ("Approximate place"). Dots that cover each other move slightly apart, and the map grows if a home is further out.
 - **Fewer than 5 homes** = pale or gray: too few to conclude.
 - **Left out on purpose:** rental yield (too few rents), negotiation margin (always 0% with the assumption).
 - **Data written by the scout for this report:** `gone_on`, `gone_reason`, `lat`, `lng`. In the tables, a missing value is shown as a dash, never guessed.

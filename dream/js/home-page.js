@@ -109,6 +109,7 @@ function openHome(id) {
     <div class="statuses">${statuses}</div>
     <h3 id="notesTitle">My notes</h3>
     ${notesField(id)}
+    ${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
     <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
 
   // Tap on a status or a heart: save it, then show it as chosen
@@ -124,6 +125,9 @@ function openHome(id) {
     chooseHearts(id, Number(b.dataset.heart));
     refreshHome(o);
   };
+
+  // A home without any known place has no map button
+  if ($("seeMap")) $("seeMap").onclick = () => showOnMap(o);
 
   // Typing a note: save it without the "Saved" message, which would show at every pause
   $("notes").oninput = (e) => setReview(id, { notes: e.target.value }, true);
