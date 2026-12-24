@@ -902,6 +902,21 @@ select {
   text-underline-offset: 2px;
 }
 
+/* ---------- Share ---------- */
+.sheet .muted + .field {
+  margin-top: 16px;
+}
+/* The message, with its own line breaks. It can be selected with a long press. */
+.message {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* The 20-year table */
 .tbl {
   width: 100%;

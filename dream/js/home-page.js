@@ -116,7 +116,8 @@ function openHome(id) {
     <div class="pair"><button class="btn ghost" id="toFinance">Finance</button>
       <button class="btn ghost" id="toWorks">Works</button></div>
     ${placeOf(o).lat != null ? `<button class="btn ghost" id="seeMap">See on the map</button>` : ""}
-    <button class="btn ghost" id="toCompare">Compare</button>
+    <div class="pair"><button class="btn ghost" id="toCompare">Compare</button>
+      <button class="btn ghost" id="toShare">Share</button></div>
     <a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Open on ${esc(site(o))}</a>`);
 
   // Tap on a status or a heart: save it, then show it as chosen
@@ -143,6 +144,8 @@ function openHome(id) {
     addToCompare(id);
     openCompare();
   };
+
+  $("toShare").onclick = () => openShare(o);
 
   // Typing a note: save it without the "Saved" message, which would show at every pause
   $("notes").oninput = (e) => setReview(id, { notes: e.target.value }, true);

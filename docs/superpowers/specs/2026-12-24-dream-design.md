@@ -140,6 +140,7 @@ In this release the screen does not change what the scout looks for, and it says
 - A message with the address, price, area, bedrooms, "why it fits" and an optional comment, with the listing link. The iPhone share sheet sends it by WhatsApp or another app.
 - Before sending, a preview shows exactly what leaves the phone. Finances, scores, private notes and status are never included.
 - **Photo:** we first test whether the listing sites allow the app to copy a photo. If not, the message relies on the link, for which WhatsApp often shows a photo itself.
+  - Result on 24 December 2026: the one picture tested (Immoweb) does not allow copying, and two other sites refuse automated visits. The message therefore relies on the link.
 
 ## How it is built
 
