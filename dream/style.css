@@ -64,6 +64,69 @@ svg {
   font-size: 14px;
 }
 
+/* ---------- Shapes used on several pages ---------- */
+/* What you type in. 16px text: with less, an iPhone zooms in when you tap the field. */
+select,
+textarea,
+#mySearch input,
+.setup input {
+  width: 100%;
+  background: var(--soft);
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* A field inside a gray box: the box has the colour and the shape */
+.search input,
+.unit input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  outline: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* A round button */
+.round,
+.x {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+
+/* Tabs: the chosen one has a line under it */
+.tabs button,
+.partTabs button {
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.tabs button[aria-pressed="true"],
+.partTabs button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 650;
+  border-color: var(--ink);
+}
+
+/* Two buttons in one pill: the chosen one is white */
+.switch button[aria-pressed="true"],
+.rentSwitch button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 650;
+}
+
 /* ---------- Top of the page ---------- */
 header {
   display: flex;
@@ -80,14 +143,6 @@ h1 {
 }
 header .muted {
   min-height: 20px;
-}
-.round {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--soft);
-  display: grid;
-  place-items: center;
 }
 .sync {
   color: var(--warn);
@@ -122,7 +177,7 @@ header .muted {
   color: #ffffff;
 }
 
-/* Search field. 16px text: with less, an iPhone zooms in when you tap the field. */
+/* Search field */
 .search {
   flex: 1;
   min-width: 0;
@@ -139,15 +194,6 @@ header .muted {
   outline: 2px solid var(--ink);
 }
 .search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  background: none;
-  font: inherit;
-  font-size: 16px;
-  color: var(--ink);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -170,17 +216,7 @@ header .muted {
   border-bottom: 1px solid var(--line);
 }
 .tabs button {
-  height: 44px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
   white-space: nowrap;
-}
-.tabs button[aria-pressed="true"] {
-  color: var(--ink);
-  font-weight: 650;
-  border-color: var(--ink);
 }
 .tabs i {
   font-style: normal;
@@ -227,11 +263,6 @@ header .muted {
   padding: 0 16px;
   border-radius: 19px;
   font-weight: 500;
-}
-.switch button[aria-pressed="true"] {
-  background: #ffffff;
-  color: var(--ink);
-  font-weight: 650;
 }
 
 /* ---------- Map ---------- */
@@ -582,7 +613,7 @@ section p {
 }
 
 /* ---------- Finance ---------- */
-/* Fields: a title, then what you type with its unit. 16px text avoids the zoom of the iPhone. */
+/* Fields: a title, then what you type with its unit */
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -611,16 +642,7 @@ section p {
   outline: 2px solid var(--ink);
 }
 .unit input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
   padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
   font-weight: 600;
 }
 .unit input::placeholder {
@@ -633,19 +655,14 @@ section p {
   color: var(--muted);
 }
 select {
-  width: 100%;
   height: 48px;
   padding: 0 42px 0 16px;
-  border: 0;
   border-radius: 24px;
 
   /* The small arrow at the right: it shows that there is a list to choose from */
   background: var(--soft)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%23111' stroke-width='1.7'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 18px center;
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
   text-overflow: ellipsis;
   -webkit-appearance: none;
   appearance: none;
@@ -689,17 +706,7 @@ select.homeChoice {
   border-bottom: 1px solid var(--line);
 }
 .partTabs button {
-  height: 44px;
   margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.partTabs button[aria-pressed="true"] {
-  border-color: var(--ink);
-  font-weight: 650;
-  color: var(--ink);
 }
 
 /* One large figure, then lines with a title and an amount. A line you can change is a button. */
@@ -831,11 +838,6 @@ select.homeChoice {
   content: "";
   position: absolute;
   inset: -7px 0;
-}
-.rentSwitch button[aria-pressed="true"] {
-  background: #ffffff;
-  color: var(--ink);
-  font-weight: 650;
 }
 .payColumns {
   display: grid;
@@ -1501,12 +1503,6 @@ select.homeChoice {
   position: absolute;
   right: -6px;
   top: 6px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--soft);
-  display: grid;
-  place-items: center;
 }
 .sheet h2 {
   font-size: 24px;
@@ -1568,9 +1564,6 @@ select.homeChoice {
   border-radius: 20px;
   background: var(--ink);
   color: #ffffff;
-}
-.step[hidden] {
-  display: none;
 }
 .step span {
   font-size: 13px;
@@ -1652,32 +1645,20 @@ select.homeChoice {
   font-weight: 650;
 }
 #mySearch input {
-  width: 100%;
   height: 48px;
   padding: 0 16px;
-  border: 0;
   border-radius: 24px;
-  background: var(--soft);
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
 }
 #mySearch h3 + p {
   margin-bottom: 10px;
 }
 
-/* Notes. 16px text: with less, an iPhone zooms in when you tap the field. */
+/* Notes */
 textarea {
   display: block;
-  width: 100%;
   min-height: 120px;
   padding: 14px 16px;
-  border: 0;
   border-radius: 20px;
-  background: var(--soft);
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
   resize: vertical;
 }
 textarea::placeholder {
@@ -1784,9 +1765,6 @@ html.locked .app {
   align-items: center;
   padding: calc(var(--safe-t) + 15vh) 24px calc(var(--safe-b) + 24px);
 }
-.lock[hidden] {
-  display: none;
-}
 .lock .sub {
   color: var(--muted);
   text-align: center;
@@ -1872,15 +1850,9 @@ html.locked .app {
   margin: 16px 0 6px;
 }
 .setup input {
-  width: 100%;
   height: 48px;
   padding: 0 16px;
-  border: 0;
   border-radius: 14px;
-  background: var(--soft);
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
 }
 
 /* For people who ask their phone for less movement */
