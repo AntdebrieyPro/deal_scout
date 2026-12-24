@@ -51,40 +51,6 @@ let token = null; // GitHub key, only known once the PIN is entered
 let updated = null; // last update of the companies file
 let propsUpdated = null; // last update of the homes file
 
-// Read a value saved on this phone. Gives d (the default) if there is nothing.
-// It is needed here because the full "store" tool is only created further down.
-const store0 = (k, d) => {
-  try {
-    return JSON.parse(localStorage.getItem(k)) ?? d;
-  } catch (e) {
-    return d;
-  }
-};
-
-// Status chosen as a filter in the Shortlist tab (null = no filter)
-let stFilter = null;
-
-// The section to open: the last one used on this phone, otherwise Homes
-let mode = ["home", "sim", "biz"].includes(store0("ds_mode", "home"))
-  ? store0("ds_mode", "home")
-  : "home";
-
-// The listing the Simulator page was last built for (null = not built)
-let simBuilt = null;
-
-// Settings of the current section
-const M = () => MODES[mode];
-
-// Listings of the current section
-const items = () => (mode === "home" ? props : opps);
-
-// Name of the app on screen: the title of the page (<title> in index.html).
-// Why: these files are shared by two apps, Deal Scout and Dream. Each one shows its own name.
-const appName = () => document.title || "Deal Scout";
-
-// Find an element of the page by its id
-const $ = (id) => document.getElementById(id);
-
 // Small values kept on this phone: get = read, set = save, del = delete.
 // "try ... catch" means: if it fails, carry on instead of crashing.
 const store = {
@@ -106,7 +72,32 @@ const store = {
     } catch (e) {}
   },
 };
-let vault = store.get("ds_vault", null); // {owner, repo, salt, iv, data} : token encrypted with the PIN
+
+// Status chosen as a filter in the Shortlist tab (null = no filter)
+let stFilter = null;
+
+// The section to open: the last one used on this phone, otherwise Homes
+let mode = store.get("ds_mode", "home");
+if (!["home", "sim", "biz"].includes(mode)) mode = "home";
+
+// The listing the Simulator page was last built for (null = not built)
+let simBuilt = null;
+
+// Settings of the current section
+const M = () => MODES[mode];
+
+// Listings of the current section
+const items = () => (mode === "home" ? props : opps);
+
+// Name of the app on screen: the title of the page (<title> in index.html).
+// Why: these files are shared by two apps, Deal Scout and Dream. Each one shows its own name.
+const appName = () => document.title || "Deal Scout";
+
+// Find an element of the page by its id
+const $ = (id) => document.getElementById(id);
+
+// Your GitHub token, encrypted with the PIN: { owner, repo, salt, iv, data }
+let vault = store.get("ds_vault", null);
 
 // Make a text safe to put in the page. Without this, a listing title containing
 // "<" could be read as HTML code.
@@ -122,6 +113,9 @@ const score = (o) => {
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
 };
 
+// Sort homes or companies: best score first. Without a score: at the end.
+const byBestScore = (a, b) => (score(b) ?? 0) - (score(a) ?? 0);
+
 // Colour of a score: green from 4, amber from 3, red below, gray if there is no score
 const col = (s) =>
   s == null ? "var(--gray)" : s >= 4 ? "var(--green)" : s >= 3 ? "var(--amber)" : "var(--red)";
@@ -129,38 +123,32 @@ const col = (s) =>
 // Your review of a listing, or an empty one if you have not touched it yet
 const rv = (id) => reviews[id] || {};
 
+// The websites we know: [how to recognise the link, name on screen]
+const SITES = [
+  [/biddit/, "Biddit"],
+  [/zimmo/, "Zimmo"],
+  [/dewaele/, "Dewaele"],
+  [/latouretpetit/, "Latour & Petit"],
+  [/immoweb/, "Immoweb"],
+  [/immovlan/, "Immovlan"],
+  [/cessionpro/, "CessionPro"],
+  [/wallonie-entreprendre/, "WE Transmission"],
+  [/fusacq/, "Fusacq"],
+  [/overnamemarkt|plateformedetransmission/, "Overnamemarkt"],
+];
+
 // Name of the website a listing comes from, found by looking at its link.
-// Unknown website: show its address. No usable link: show "web".
-const site = (o) => {
-  const l = o.link || "";
-  return /biddit/.test(l)
-    ? "Biddit"
-    : /zimmo/.test(l)
-      ? "Zimmo"
-      : /dewaele/.test(l)
-        ? "Dewaele"
-        : /latouretpetit/.test(l)
-          ? "Latour & Petit"
-          : /immoweb/.test(l)
-            ? "Immoweb"
-            : /immovlan/.test(l)
-              ? "Immovlan"
-              : /cessionpro/.test(l)
-                ? "CessionPro"
-                : /wallonie-entreprendre/.test(l)
-                  ? "WE Transmission"
-                  : /fusacq/.test(l)
-                    ? "Fusacq"
-                    : /overnamemarkt|plateformedetransmission/.test(l)
-                      ? "Overnamemarkt"
-                      : (() => {
-                          try {
-                            return new URL(l).hostname.replace(/^www\./, "");
-                          } catch (e) {
-                            return "web";
-                          }
-                        })();
-};
+// Unknown website: its address. No usable link: "web".
+function site(o) {
+  const link = o.link || "";
+  const known = SITES.find(([pattern]) => pattern.test(link));
+  if (known) return known[1];
+  try {
+    return new URL(link).hostname.replace(/^www\./, "");
+  } catch (e) {
+    return "web";
+  }
+}
 
 // Status of a listing: yours first, otherwise what the scout found, otherwise "New"
 const statusOf = (o) =>
@@ -187,25 +175,24 @@ const auctionEnded = (o, today = todayText()) =>
 const isGone = (o, today = todayText()) =>
   !!o.gone || statusOf(o) === "Sold / gone" || auctionEnded(o, today);
 
-// Colour of a status, found in the lists of companies and homes
-const stColor = (s) =>
-  s === "Unverified"
-    ? "var(--amber)"
-    : ([...MODES.biz.statuses, ...MODES.home.statuses].find((x) => x[0] === s) || [
-        0,
-        "var(--gray)",
-      ])[1];
+// Colour of a status, found in the statuses of all the sections
+function stColor(status) {
+  if (status === "Unverified") return "var(--amber)";
+  const all = Object.values(MODES).flatMap((section) => section.statuses);
+  return all.find(([name]) => name === status)?.[1] || "var(--gray)";
+}
+
+// Number of days from one date to another. Example: "2026-03-05" to "2026-03-08" -> 3
+// Why noon and Math.round: when the clock changes, a day has 23 or 25 hours instead of 24.
+function daysUntil(from, to) {
+  const start = new Date(from.slice(0, 10) + "T12:00");
+  const end = new Date(to.slice(0, 10) + "T12:00");
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((end - start) / millisecondsPerDay);
+}
 
 // Days since the scout added a listing, or null if the date is unknown
-const ageDays = (o) => {
-  if (!o.added_on) return null;
-  const a = new Date(String(o.added_on).slice(0, 10) + "T12:00");
-  const n = new Date();
-  n.setHours(12, 0, 0, 0);
-
-  // 864e5 = 86,400,000 = the number of milliseconds in a day
-  return Math.round((n - a) / 864e5);
-};
+const ageDays = (o) => (o.added_on ? daysUntil(o.added_on, todayText()) : null);
 
 // Colour of the dot on a listing: green under 3 days, orange up to 10, red after
 const ageColor = (d) =>
@@ -227,4 +214,23 @@ function toast(t) {
   $("toast").classList.add("on");
   clearTimeout(toast.t);
   toast.t = setTimeout(() => $("toast").classList.remove("on"), 2200);
+}
+
+// Load a tool from the internet, only once. If it fails, the next call tries again.
+// In: its name for the message, the tag ("script" or "link"), and the settings of that tag.
+// Out: a promise, kept when the tool is ready.
+const loadedTools = {};
+function loadTool(name, tag, settings) {
+  const address = settings.src || settings.href;
+  loadedTools[address] ??= new Promise((done, failed) => {
+    const element = document.createElement(tag);
+    const onerror = () => {
+      delete loadedTools[address];
+      element.remove();
+      failed(new Error(name + " could not load"));
+    };
+    Object.assign(element, settings, { onload: done, onerror });
+    document.head.appendChild(element);
+  });
+  return loadedTools[address];
 }

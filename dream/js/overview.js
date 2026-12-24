@@ -19,9 +19,6 @@ const NEW_HOMES_SHOWN = 3;
 // How far you are with a home: a higher number is closer to buying, and comes first
 const PROGRESS = { Shortlisted: 1, "Visit planned": 2, "Offer made": 3 };
 
-// Best score first. A home without a score comes last.
-const byBestScore = (a, b) => (score(b) ?? 0) - (score(a) ?? 0);
-
 // Your shortlisted homes: the most advanced first, then the best score
 function shortlist() {
   const list = props.filter((o) => inTab(o, "short"));
@@ -31,15 +28,6 @@ function shortlist() {
 
 // ---------- Auctions ending soon ----------
 //
-// Number of days from one date to another. Example: "2026-03-05" to "2026-03-08" -> 3
-// Why noon and Math.round: when the clock changes, a day has 23 or 25 hours instead of 24.
-function daysUntil(from, to) {
-  const start = new Date(from + "T12:00");
-  const end = new Date(to + "T12:00");
-  const millisecondsPerDay = 24 * 60 * 60 * 1000;
-  return Math.round((end - start) / millisecondsPerDay);
-}
-
 // Your shortlisted auctions that end from today up to SOON_DAYS days, the first to end on top.
 // The last day itself still counts, because you can still bid.
 function endingSoon(today = todayText()) {

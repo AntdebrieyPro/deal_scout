@@ -1,34 +1,15 @@
 /*
   GONE PDF: draws the report on homes that are gone. It opens from the Gone tab.
   The figures come from gone-math.js, the borders and places of the map from brussels-map.js.
-  jsPDF, the viewer and the idea of drawing with x and y are explained in pdf.js.
+  The drawing tools (t), the viewer and the idea of drawing with x and y are explained in pdf.js.
 
   Page 1: key figures, your decisions, price per m². Page 2: map, your shortlist, list of homes.
   If the list is long, it continues on more pages.
 */
 
-// The page: an A4 is 595 x 842 points. left and right are the edges of the content.
-const GONE_PAGE = { width: 595, height: 842, left: 36, right: 559, bottom: 800 };
-
-// Colours, as [red, green, blue] from 0 to 255
-const GONE_COLORS = {
-  navy: [15, 27, 45],
-  ink: [20, 32, 46],
-  muted: [107, 114, 128],
-  line: [230, 224, 212],
-  beige: [244, 241, 234],
-  card: [255, 253, 248],
-  accent: [200, 116, 58],
-  pale: [236, 208, 186],
-  peach: [240, 178, 122],
-  gray: [138, 143, 152],
-  blue: [59, 108, 168],
-  green: [47, 125, 91],
-  red: [181, 71, 58],
-  land: [250, 247, 240],
-  border: [190, 182, 168],
-  white: [255, 255, 255],
-};
+// The small print on every page
+const GONE_NOTE =
+  "Assumption: homes were sold at the last asking price (auctions: last bid seen). Real sale prices may differ.";
 
 // The columns of the list of homes: [title, position, "right" if the text ends there]
 const GONE_COLUMNS = [
@@ -50,78 +31,21 @@ const goneEuro = (v) => (v == null ? "–" : "€" + Math.round(v).toLocaleStrin
 const goneWhole = (v) => (v == null ? "–" : String(Math.round(v)));
 const goneScore = (v) => (v == null ? "–" : v.toFixed(1));
 
-// Drawing tools shared by all the blocks. In: the jsPDF document.
-function goneTools(doc) {
-  const C = GONE_COLORS;
-  const P = GONE_PAGE;
-
-  // Write a text. size, colour, bold and align can be left out.
-  const text = (value, x, y, { size = 9, color = C.ink, bold = false, align = "left" } = {}) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal");
-    doc.setFontSize(size);
-    doc.setTextColor(...color);
-    doc.text(String(value), x, y, { align });
-  };
-
-  // Shorten a text that is too wide for its column. Example: "Avenue Louis Berta…"
-  const fit = (value, width, size) => {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(size);
-    let short = String(value);
-    if (doc.getTextWidth(short) <= width) return short;
-    while (short && doc.getTextWidth(short + "...") > width) short = short.slice(0, -1);
-    return short.trim() + "...";
-  };
-
-  // A white box with round corners
-  const card = (x, y, width, height) => {
-    doc.setFillColor(...C.card);
-    doc.setDrawColor(...C.line);
-    doc.setLineWidth(0.8);
-    doc.roundedRect(x, y, width, height, 10, 10, "FD");
-  };
-
-  // A thin line from left to right
-  const line = (x1, x2, y) => {
-    doc.setDrawColor(...C.line);
-    doc.setLineWidth(0.8);
-    doc.line(x1, y, x2, y);
-  };
-
-  // A numbered circle and the title of a block
-  const title = (number, label, x, y) => {
-    doc.setFillColor(...C.accent);
-    doc.circle(x + 8, y - 3.5, 7.5, "F");
-    text(number, x + 8, y - 0.3, { color: C.white, bold: true, align: "center" });
-    text(label, x + 22, y, { size: 10.5, bold: true });
-  };
-
-  // The background and the small print of a page
-  const page = (number) => {
-    doc.setFillColor(...C.beige);
-    doc.rect(0, 0, P.width, P.height, "F");
-    const note =
-      "Assumption: homes were sold at the last asking price (auctions: last bid seen). Real sale prices may differ.";
-    text(note, P.left, P.height - 22, { size: 7.5, color: C.muted });
-    const label = appName() + " · page " + number;
-    text(label, P.right, P.height - 22, { size: 7.5, color: C.muted, align: "right" });
-  };
-  return { doc, C, P, text, fit, card, line, title, page };
-}
+// Start a page of the report: its background, its number and the small print
+const gonePage = (t, number) => t.page(number, GONE_NOTE, PDF_PAGE.height - 22);
 
 // The blue band and the four key figures. Out: the y where the next block starts.
 function drawGoneHeader(t, report) {
-  const { doc, C, P, text, card } = t;
+  const { C, P, text, box, card } = t;
   const dates = report.gone.map((r) => r.goneOn).filter(Boolean);
   const since = dates.length ? "gone since " + fmtDate(dates.sort()[0]) : "";
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(P.left, 28, P.right - P.left, 64, 10, 10, "F");
+  box(P.left, 28, P.right - P.left, 64, C.navy);
   const label = appName().toUpperCase() + "  ·  SOLD / GONE ANALYSIS";
   text(label, P.left + 14, 46, { size: 7.5, color: C.peach, bold: true });
   const name = "Brussels homes that left the market";
   text(name, P.left + 14, 66, { size: 16, color: C.beige, bold: true });
   const details = ["Report of " + fmtDate(todayText()), since].filter(Boolean).join("  ·  ");
-  text(details, P.left + 14, 81, { size: 8.5, color: [180, 186, 196] });
+  text(details, P.left + 14, 81, { size: 8.5, color: C.faded });
 
   const all = groupFigures(report.gone);
   const boxes = [
@@ -374,7 +298,7 @@ function drawGoneShortlist(t, report, x, y, height) {
 
 // Block 5: the list of all gone homes, by commune. It adds pages when needed.
 function drawGoneList(t, report, startY) {
-  const { doc, C, P, text, card, title, page } = t;
+  const { doc, C, P, text, card, title } = t;
   const rowHeight = 16.5;
   const nextY = 30; // where the list starts on the other pages
 
@@ -385,9 +309,7 @@ function drawGoneList(t, report, startY) {
     const y = pageIndex ? nextY : startY;
     if (pageIndex) {
       doc.addPage();
-
-      // The list starts on page 2
-      page(pageIndex + 2);
+      gonePage(t, pageIndex + 2); // the list starts on page 2
     }
     card(P.left, y, P.right - P.left, 46 + lines.length * rowHeight);
     title(5, pageIndex ? "All gone homes (continued)" : "All gone homes", P.left + 14, y + 20);
@@ -443,24 +365,17 @@ function drawGoneHome(t, r, number, lineY) {
 
 // Build the report and show it. win = the empty tab opened in advance (or null).
 async function gonePDF(win) {
-  let JsPDF;
-  try {
-    JsPDF = await loadJsPDF();
-  } catch (error) {
-    if (win) win.close();
-    toast("Check your connection: " + error.message);
-    return;
-  }
+  const doc = await newPdf(win);
+  if (!doc) return;
   const report = goneReport();
-  const doc = new JsPDF({ unit: "pt", format: "a4" });
-  const t = goneTools(doc);
-  t.page(1);
+  const t = pdfTools(doc, 0.8);
+  gonePage(t, 1);
   const groupsY = drawGoneHeader(t, report);
   const barsY = drawGoneGroups(t, report, groupsY);
   drawGonePerM2(t, report, barsY);
 
   doc.addPage();
-  t.page(2);
+  gonePage(t, 2);
   drawGoneMap(t, report, 30, 300, 342);
   drawGoneShortlist(t, report, 346, 30, 342);
   drawGoneList(t, report, 382);

@@ -25,16 +25,9 @@ function median(values) {
   return (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-// Number of days between two dates, or null if one is unknown.
+// Number of days between two dates, never below 0, or null if one is unknown.
 // Example: "2026-03-01" to "2026-03-15" -> 14
-function daysBetween(from, to) {
-  if (!from || !to) return null;
-
-  // 864e5 = the number of milliseconds in a day. Noon avoids time zone mistakes.
-  const start = new Date(from.slice(0, 10) + "T12:00");
-  const end = new Date(to.slice(0, 10) + "T12:00");
-  return Math.max(0, Math.round((end - start) / 864e5));
-}
+const daysBetween = (from, to) => (from && to ? Math.max(0, daysUntil(from, to)) : null);
 
 // Turn a home into a row of the report, with everything the tables need
 function goneRow(o, today) {

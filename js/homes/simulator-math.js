@@ -9,10 +9,13 @@
     c  the results calculated by simCalc or simFull
 
   The functions, from small to big:
-    pmt         monthly payment of one loan
-    simCalc     costs, loans and monthly payments
-    simProject  month by month over several years
-    simFull     simCalc + the 10-year returns (this is what the app shows)
+    pmt            monthly payment of one loan
+    purchaseCosts  duties and notary
+    bankLoan       what is left to borrow
+    simCalc        costs, loans and monthly payments
+    yearlyReturn   one yearly rate for money that goes in and out at different moments
+    simProject     month by month over several years
+    simFull        simCalc + the 10-year returns (this is what the app shows)
 
   DO NOT RENAME the inputs in SIM0: your saved simulations use the same names.
   Taxes, allowances and bank rules can change: check them with the notary and the bank.
@@ -108,6 +111,12 @@ const SIM0 = {
 // Write an amount in full. Example: 1250 -> "€1,250"
 const eurF = (v) => (v < 0 ? "−" : "") + "€" + Math.round(Math.abs(v)).toLocaleString("en-GB");
 
+// Write a return. A return that cannot be calculated is a dash.
+// Examples: gainText(48.2) -> "+48%" (in total), rateText(4.13) -> "4.1%", yearText -> "4.1% /y"
+const gainText = (v) => (v == null ? "–" : (v > 0 ? "+" : "") + v.toFixed(0) + "%");
+const rateText = (v) => (v == null ? "–" : v.toFixed(1) + "%");
+const yearText = (v) => (v == null ? "–" : rateText(v) + " /y");
+
 // Inputs for one home: the starting values, then your shared finances, then this home's own.
 // The last one wins. First time for this home: take the price and type of sale from the listing.
 function simState(o) {
@@ -142,106 +151,95 @@ function pmt(amount, ratePct, years) {
   return i ? (amount * i) / (1 - Math.pow(1 + i, -n)) : amount / n;
 }
 
+// Duties and notary for price P
+function purchaseCosts(s, P) {
+  const hasAllowance = s.abat && P <= ABAT_CAP;
+  const taxed = Math.max(0, P - (hasAllowance ? ABAT_BASE : 0)); // the part of the price with duties
+  const duties = ((s.reg ?? 12.5) / 100) * taxed;
+  const notaryPct = s.sale === "auction" ? (s.notaryA ?? bidditNotary(P)) : s.notary;
+  const notary = (P * notaryPct) / 100;
+  return { hasAllowance, duties, notaryPct, notary, fees: duties + notary };
+}
+
+// Works, all-in: works + contingency - grants
+const worksAllIn = (s) => s.works * (1 + s.cont / 100) - s.grant;
+
+// The bank loan for price P: what is left to pay after your cash and the family loan.
+// The deed costs are a % of the loan and are borrowed too, so the loan must cover its own costs.
+// That is why we divide. Example with 2%: to have €98,000 to spend, borrow €100,000.
+function bankLoan(s, P) {
+  const toPay = P + purchaseCosts(s, P).fees + worksAllIn(s);
+  return Math.max(0, (toPay - s.own - s.fam) / (1 - s.deed / 100));
+}
+
+// Is this bank payment within your limit? (with a margin of 50 cents)
+const isWithinLimit = (s, payment) => payment <= s.cap + 0.5;
+
 // The main calculation: costs, loans and monthly payments for price P.
 // In: your inputs and the price. Out: a list of results, explained at the end of the function.
 function simCalc(s, P) {
-  // 1. Purchase costs: duties + notary
-  const ab = s.abat && P <= ABAT_CAP; // true if you get the allowance
-  const regPct = s.reg ?? 12.5;
-  const regC = (regPct / 100) * Math.max(0, P - (ab ? ABAT_BASE : 0));
-  const notPct =
-    s.sale === "auction" ? (s.notaryA != null ? s.notaryA : bidditNotary(P)) : s.notary;
-  const notC = (P * notPct) / 100;
-  const fees = regC + notC;
+  // 1. What it costs, and the bank loan
+  const { hasAllowance, duties, notaryPct, notary, fees } = purchaseCosts(s, P);
+  const works = worksAllIn(s);
+  const bank = bankLoan(s, P);
+  const deed = (bank * s.deed) / 100;
+  const total = P + fees + works + deed;
 
-  // 2. Works, all-in: works + contingency - grants
-  const worksT = s.works * (1 + s.cont / 100) - s.grant;
-
-  // Tax, insurance and energy during the works. You pay these monthly: they are not borrowed.
-  const wm = Math.max(0, s.wm);
-  const carry = ((s.tax + s.ins) * wm) / 12 + s.util * wm; // paid monthly, not financed
-
-  // 3. Bank loan: what is left to pay after your cash and the family loan.
-  // The deed costs are a % of the loan and are borrowed too, so the loan must cover its own costs.
-  // That is why we divide. Example with 2%: to have €98,000 to spend, borrow €100,000.
-  const need = P + fees + worksT;
-  const bank = Math.max(0, (need - s.own - s.fam) / (1 - s.deed / 100));
-  const deedC = (bank * s.deed) / 100;
-
-  // 4. Monthly payments of both loans
-  const n = s.years * 12;
+  // 2. What you pay per month: both loans, and the running costs (tax and insurance)
   const pay = pmt(bank, s.rate, s.years);
-  const fi = (s.famRate || 0) / 1200;
-  const fn = (s.famY || 0) * 12;
   const famPay = pmt(s.fam, s.famRate || 0, s.famY || 0);
-
-  // Interest on the family loan during the first year
-  let fb = s.fam;
-  let famInt1 = 0;
-  for (let k = 0; k < 12 && fb > 0 && fn; k++) {
-    const it = fb * fi;
-    famInt1 += it;
-    fb -= famPay - it;
-  }
-
-  // 5. Total project cost, and the fixed costs per month
-  const total = need + deedC;
   const running = (s.tax + s.ins) / 12;
-  const rentEff = s.coloc * (1 - (s.vac || 0) / 100); // rent after vacancy (vide locatif)
 
-  // What you pay per month: y1 = without rent (during the works), after = with rent
-  const y1 = pay + famPay + running + s.util;
-  const after = pay + famPay + running - rentEff;
+  // Tax, insurance and energy during all the works. You pay these monthly: they are not borrowed.
+  const worksMonths = Math.max(0, s.wm);
+  const carry = ((s.tax + s.ins) * worksMonths) / 12 + s.util * worksMonths;
 
-  // 6. Who does the rent pay? The full rent pays the bank first, then the family loan,
+  // 3. Who does the rent pay? The full rent pays the bank first, then the family loan,
   // then the costs (tax, insurance and vacancy).
-  // r1 = rent left after the bank, r2 = rent left after the family loan.
-  const vacM = s.coloc - rentEff;
-  const r1 = Math.max(0, s.coloc - pay);
-  const r2 = Math.max(0, r1 - famPay);
+  const rentEff = s.coloc * (1 - (s.vac || 0) / 100); // rent after vacancy (vide locatif)
+  const vacancy = s.coloc - rentEff;
+  const afterBank = Math.max(0, s.coloc - pay);
+  const afterFamily = Math.max(0, afterBank - famPay);
 
-  // The amounts shown at the top of the page. Negative = you pay, positive = rent left over.
-  const rb = -Math.max(0, pay - s.coloc); // bank
-  const rf = -Math.max(0, famPay - r1); // family
-  const rc = r2 - running - vacM; // costs
-  const ncNo = -(running + s.util); // signed: negative = you pay, positive = rent left over
+  // 4. The return on the whole project, from the rent only
+  const netRent = rentEff * 12 - running * 12;
 
   // The results
   return {
     fees, // duties + notary
-    regC, // registration duties
-    notC, // notary and fees, €
-    notPct, // notary and fees, %
-    ab, // allowance: yes or no
-    worksT, // works, all-in
+    regC: duties, // registration duties
+    notC: notary, // notary and fees, €
+    notPct: notaryPct, // notary and fees, %
+    ab: hasAllowance, // allowance: yes or no
+    worksT: works, // works, all-in
     carry, // tax, insurance and energy during all the works
     bank, // bank loan
-    deedC, // mortgage deed costs
+    deedC: deed, // mortgage deed costs
     total, // total project cost
-    pay, // bank, per month
-    famPay, // family loan, per month
-    running, // tax + insurance, per month
-    y1, // you pay per month without rent
-    after, // you pay per month with rent
-    rb,
-    rf,
-    rc,
-    ncNo, // costs per month without rent
-    interest: pay ? pay * n - bank : 0, // all the bank interest over the whole loan
-    ok: pay <= s.cap + 0.5, // is the bank payment within your limit? (50 cents of margin)
-    rentEff, // rent per month after vacancy
-    vacY: (s.coloc - rentEff) * 12, // rent lost to vacancy, per year
-    revY: s.coloc * 12, // full rent per year
-    yieldT: total ? ((s.coloc * 12) / total) * 100 : 0, // rent ÷ total cost, % (no longer shown)
-    cover: pay + famPay ? (rentEff / (pay + famPay)) * 100 : 0, // how much of the loan payments the rent covers, %
+    interest: pay ? pay * (s.years * 12) - bank : 0, // all the bank interest over the whole loan
+    ok: isWithinLimit(s, pay),
 
-    // Add the results of simReturns to this list
-    ...(() => {
-      const R = simReturns(s, P, worksT, total, bank, rentEff, running);
+    // Per month
+    pay, // bank
+    famPay, // family loan
+    running, // tax + insurance
+    rentEff, // rent after vacancy
+    y1: pay + famPay + running + s.util, // you pay without rent (during the works)
+    after: pay + famPay + running - rentEff, // you pay with rent
 
-      // all cash you put in: own cash + what you pay out of pocket during the works + the first rented year
-      return { ...R, famInt1 };
-    })(),
+    // The amounts of the summary, per month. Negative = you pay, positive = rent left over.
+    rb: -Math.max(0, pay - s.coloc), // bank, with rent
+    rf: -Math.max(0, famPay - afterBank), // family, with rent
+    rc: afterFamily - running - vacancy, // costs, with rent
+    ncNo: -(running + s.util), // costs, without rent
+
+    // Per year
+    revY: s.coloc * 12, // full rent
+    vacY: vacancy * 12, // rent lost to vacancy
+    netRent, // rent after vacancy, tax and insurance
+    growth: ((P + works) * (s.grow || 0)) / 100, // growth of the value
+    netYield: total ? (netRent / total) * 100 : 0, // net rental yield, %
+    cover: pay + famPay ? (rentEff / (pay + famPay)) * 100 : 0, // part of the loans the rent pays, %
   };
 }
 
@@ -284,27 +282,6 @@ function simTip(t) {
   b.classList.add("on");
 }
 
-// Yearly figures once rented: net rent, value growth and net rental yield.
-// Net rent = rent after vacancy - tax - insurance.
-function simReturns(s, P, worksT, total, bank, rentEff, running) {
-  const netRent = rentEff * 12 - running * 12;
-  const growth = ((P + worksT) * (s.grow || 0)) / 100;
-
-  // Bank interest during the first year, month by month
-  let bal = bank;
-  let int1 = 0;
-  const i = s.rate / 1200;
-  const pay = pmt(bank, s.rate, s.years);
-  for (let k = 0; k < 12 && bal > 0; k++) {
-    const it = bal * i;
-    int1 += it;
-    bal -= pay - it;
-  }
-
-  // netYield = net rental yield, in %
-  return { netRent, growth, int1, netYield: total ? (netRent / total) * 100 : 0 };
-}
-
 // The four blocks of figures in the executive summary. The app and the PDF both use them.
 // m = the function that writes amounts, mb = maximum bid, pdf = true when called for the PDF
 // (the PDF font cannot print ✓).
@@ -341,14 +318,11 @@ function simGroups(s, c, P, mb, m, pdf) {
         ["Vacancy " + +(s.vac || 0) + "% / year", m(-c.vacY)],
         ["Tax & insurance / year", m(-c.running * 12)],
         ["Net rent / year", m(c.revY - c.vacY - c.running * 12)],
-        ["Net rental yield", c.netYield.toFixed(1) + "%"],
+        ["Net rental yield", rateText(c.netYield)],
         ["Value growth " + +(s.grow || 0) + "% / year", m(c.growth)],
-        [
-          "ROI 10 years",
-          c.roi10 == null ? "–" : (c.roi10 > 0 ? "+" : "") + c.roi10.toFixed(0) + "%",
-        ],
-        ["Yearly ROI on cash", c.r10Tot == null ? "–" : c.r10Tot.toFixed(1) + "% /y"],
-        ["Yearly ROI on my cash", c.r10My == null ? "–" : c.r10My.toFixed(1) + "% /y"],
+        ["ROI 10 years", gainText(c.roi10)],
+        ["Yearly ROI on cash", yearText(c.r10Tot)],
+        ["Yearly ROI on my cash", yearText(c.r10My)],
         ["Rent covers", Math.round(c.cover) + "% of loans"],
         ["You pay / year once rented", m(c.after * 12)],
       ],
@@ -372,23 +346,20 @@ function simGroups(s, c, P, mb, m, pdf) {
 
 // The 12 boxes above the executive summary: [title, value]. Both apps show them.
 function simBoxes(c) {
-  // How to write a return: percent = with one decimal, total = with a + sign and no decimal
-  const percent = (v) => (v == null ? "–" : v.toFixed(1) + "%");
-  const total = (v) => (v == null ? "–" : (v > 0 ? "+" : "") + v.toFixed(0) + "%");
   const stocks = (Math.pow(1 + c.stock / 100, 10) - 1) * 100;
   return [
     ["Net rent / year", eurF(c.netRent)],
     ["Value growth / year", eurF(c.growth)],
-    ["Net rental yield", c.netYield.toFixed(1) + "%"],
+    ["Net rental yield", rateText(c.netYield)],
     ["Cash in, 10 years", eurF(c.p10.totCash)],
     ["Cash after 10 years", eurF(c.p10.ourEnd)],
     ["Gain, 10 years", eurF(c.p10.totGain)],
-    ["ROI 10 years", total(c.roi10)],
-    ["Yearly ROI on cash", percent(c.r10Tot) + " /y"],
-    ["Stocks at " + +c.stock + "%, 10 years", total(stocks)],
+    ["ROI 10 years", gainText(c.roi10)],
+    ["Yearly ROI on cash", yearText(c.r10Tot)],
+    ["Stocks at " + +c.stock + "%, 10 years", gainText(stocks)],
     ["My cash in, 10 years", eurF(c.p10.myCash)],
     ["My gain, 10 years", eurF(c.p10.gain)],
-    ["Yearly ROI on my cash", percent(c.r10My) + " /y"],
+    ["Yearly ROI on my cash", yearText(c.r10My)],
   ];
 }
 
@@ -421,197 +392,198 @@ function simWarnings(s, c) {
   return warnings;
 }
 
+// The yearly return, in % (called IRR): one yearly rate that also counts WHEN each euro went in or out.
+// In: the money of each month, starting with day 1. Negative = paid, positive = received.
+// Example: [-100, then 11 times 0, then 110] -> 10
+function yearlyReturn(flows) {
+  // What all this money is worth today, at this monthly rate. The rate we look for gives 0.
+  const worthAt = (rate) => {
+    let worth = 0;
+    let factor = 1;
+    const oneMonth = 1 / (1 + rate);
+    for (const amount of flows) {
+      worth += amount * factor;
+      factor *= oneMonth;
+    }
+    return worth;
+  };
+
+  // There is no direct formula, so we search between -20% and +20% per month.
+  // If the answer is not in there, give nothing.
+  let low = -0.2;
+  let high = 0.2;
+  let worthLow = worthAt(low);
+  const worthHigh = worthAt(high);
+  if (!isFinite(worthLow) || !isFinite(worthHigh) || worthLow * worthHigh > 0) return null;
+
+  // Try the middle, keep the half that contains the answer, and repeat 60 times
+  for (let i = 0; i < 60; i++) {
+    const middle = (low + high) / 2;
+    const worth = worthAt(middle);
+    if (worthLow * worth <= 0) high = middle;
+    else {
+      low = middle;
+      worthLow = worth;
+    }
+  }
+
+  // Monthly rate -> yearly rate, in %
+  return (Math.pow(1 + (low + high) / 2, 12) - 1) * 100;
+}
+
 // Play the project month by month: loans, value, cash put in and returns.
 // In: years = how far to go, at = the years for which we want the returns (they are slow to calculate).
 // Out: one set of results per year. Example: out[10] = the situation after 10 years.
 function simProject(s, P, c, years, at) {
-  const n = s.years * 12; // number of bank payments
-  const i = s.rate / 1200; // bank rate per month
-  const fn = (s.famY || 0) * 12; // number of family loan payments
-  const fi = (s.famRate || 0) / 1200; // family loan rate per month
-  const wm = Math.max(0, s.wm); // months of works
-  const g = (s.grow || 0) / 100; // value growth per year
+  const bankMonths = s.years * 12; // number of payments
+  const familyMonths = (s.famY || 0) * 12;
+  const bankRate = s.rate / 1200; // rates per month
+  const familyRate = (s.famRate || 0) / 1200;
+  const growth = (s.grow || 0) / 100; // per year
+  const indexation = (s.idx || 0) / 100; // of rent and costs, per year
+  const startValue = (P + c.worksT) * (s._vf || 1); // _vf = 0.9: test with a value 10% lower
 
   // Running totals, updated every month
   let bank = c.bank; // bank loan left
   let fam = s.fam || 0; // family loan left
   let myCash = s.own; // all the cash you put in
-  let totCash = s.own + (s.fam || 0); // all the cash the family put in
+  let totCash = s.own + fam; // all the cash the family put in
   let inWorks = 0; // paid by you during the works
   let inRented = 0; // paid by you once rented
-  let rentSum = 0; // rent received
-  let costSum = 0; // tax, insurance and energy paid
-  let intSum = 0; // bank interest paid
-  let totBack = 0; // rent left over, for the family as a whole
   let myBack = 0; // rent left over, for you
-  let out = {};
-  const ix = (s.idx || 0) / 100;
-  const vf = s._vf || 1; // value factor: 1 = normal, 0.9 = test with a value 10% lower
+  let totBack = 0; // rent left over, for the family as a whole
 
   // Money in and out each month, starting with day 1. Negative = paid, positive = received.
-  // my = you alone, tot = the whole family.
-  const my = [-s.own];
-  const tot = [-(s.own + (s.fam || 0))];
+  const myFlows = [-myCash];
+  const familyFlows = [-totCash];
+  const out = {};
   for (let m = 1; m <= years * 12; m++) {
-    // This month's payments: bp = bank, fp = family loan (0 once the loan is repaid)
-    const bp = m <= n && bank > 0.5 ? Math.min(c.pay, bank * (1 + i)) : 0;
-    const fp = m <= fn && fam > 0.5 ? Math.min(c.famPay, fam * (1 + fi)) : 0;
+    // This month's payments (0 once the loan is repaid). Then add one month of interest to
+    // each loan, and take off the payment.
+    const toBank = m <= bankMonths && bank > 0.5 ? Math.min(c.pay, bank * (1 + bankRate)) : 0;
+    const toFamily =
+      m <= familyMonths && fam > 0.5 ? Math.min(c.famPay, fam * (1 + familyRate)) : 0;
+    bank = bank * (1 + bankRate) - toBank;
+    fam = fam * (1 + familyRate) - toFamily;
 
-    // Add one month of interest to each loan, then take off the payment
-    intSum += bp ? bank * i : 0;
-    bank = bank * (1 + i) - bp;
-    fam = fam * (1 + fi) - fp;
-    const up = Math.pow(1 + ix, Math.floor((m - 1) / 12)); // rent and costs indexed once a year
-    const works = m <= wm;
-    const costs = (c.running + (works ? s.util : 0)) * up;
-    const rent = works ? 0 : c.rentEff * up;
-    const mine = bp + fp + costs - rent; // what leaves your pocket this month (negative = surplus)
+    // Rent and costs. They are indexed once a year. During the works: energy, and no rent.
+    const isWorks = m <= Math.max(0, s.wm);
+    const indexed = Math.pow(1 + indexation, Math.floor((m - 1) / 12));
+    const costs = (c.running + (isWorks ? s.util : 0)) * indexed;
+    const rent = isWorks ? 0 : c.rentEff * indexed;
+
+    // What leaves your pocket this month, and that of the family as a whole. For the family, the
+    // payments of the family loan stay inside. Negative = rent left over.
+    const mine = toBank + toFamily + costs - rent;
+    const ours = toBank + costs - rent;
 
     // Add this month to the totals. Math.max(0, ...) keeps only the positive part.
     myCash += Math.max(0, mine);
     myBack += Math.max(0, -mine);
-    if (works) inWorks += Math.max(0, mine);
+    if (isWorks) inWorks += Math.max(0, mine);
     else inRented += Math.max(0, mine);
-    totCash += Math.max(0, bp + costs - rent);
-    totBack += Math.max(0, rent - bp - costs);
-    rentSum += rent;
-    costSum += costs;
-    my.push(-mine);
-    tot.push(-(bp + costs - rent)); // the family as a whole: family-loan payments stay inside
+    totCash += Math.max(0, ours);
+    totBack += Math.max(0, -ours);
+    myFlows.push(-mine);
+    familyFlows.push(-ours);
+    if (m % 12) continue;
 
     // At the end of each year: write down the situation
-    if (m % 12 === 0) {
-      const y = m / 12;
-      const value = (P + c.worksT) * vf * Math.pow(1 + g, y);
-      const nw = value - bank - fam; // net worth: value - both loans
-      const want = !at || at.includes(y);
+    const y = m / 12;
+    const value = startValue * Math.pow(1 + growth, y);
+    const nw = value - bank - fam; // net worth: value - both loans
+    const ourEnd = value - bank + totBack; // what the family has: value - bank loan + rent left over
 
-      // Yearly return (called IRR): one yearly rate that also counts WHEN each euro went in or out.
-      // There is no direct formula, so we search: take a monthly rate in the middle of a range,
-      // see if it is too high or too low, keep the half that contains the answer, and repeat 60 times.
-      const irr = (cf) => {
-        if (!want) return null;
-
-        // Value today of all the money in and out, at monthly rate r. We look for the r that gives 0.
-        const f = (r) => {
-          let a = 0;
-          let d = 1;
-          const q = 1 / (1 + r);
-          for (let k = 0; k < cf.length; k++) {
-            a += cf[k] * d;
-            d *= q;
-          }
-          return a;
-        };
-
-        // Search between -20% and +20% per month. If there is no answer in there, show nothing.
-        let lo = -0.2;
-        let hi = 0.2;
-        let flo = f(lo);
-        const fhi = f(hi);
-        if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return null;
-        for (let k = 0; k < 60; k++) {
-          const mid = (lo + hi) / 2;
-          const fm = f(mid);
-          if (flo * fm <= 0) hi = mid;
-          else {
-            lo = mid;
-            flo = fm;
-          }
-        }
-
-        // Monthly rate -> yearly rate, in %
-        return (Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100;
-      };
-      const spent = c.total + intSum + costSum; // everything spent so far
-      const ourEnd = value - bank + totBack; // what the family has at the end: home value − bank loan left + rent left over received
-
-      // rMy and rTot are the returns as if everything stopped this year:
-      // add the value of the house, then take off the loans left (rMy: both loans, rTot: the bank loan only)
-      out[y] = {
-        value,
-        bank,
-        fam,
-        nw,
-        myCash,
-        totCash,
-        totBack,
-        ourEnd,
-        rentSum,
-        costSum,
-        intSum,
-        spent,
-        roi: totCash > 0 ? (ourEnd / totCash - 1) * 100 : null, // total % gained: this is "ROI 10 years" when y = 10
-        totGain: value - bank + totBack - totCash,
-        inWorks,
-        inRented,
-        myBack,
-        gain: nw + myBack - myCash, // what you own + rent left over - cash you put in
-        rMy: irr([...my.slice(0, -1), my[my.length - 1] + value - bank - fam]), // Yearly ROI on my cash
-        rTot: irr([...tot.slice(0, -1), tot[tot.length - 1] + value - bank]), // Yearly ROI on cash
-      };
-    }
+    // The return as if everything stopped this year: the last month also receives the value of
+    // the house, minus the loans left
+    const returnOf = (flows, end) => {
+      if (at && !at.includes(y)) return null;
+      return yearlyReturn([...flows.slice(0, -1), flows[flows.length - 1] + end]);
+    };
+    out[y] = {
+      value,
+      bank,
+      fam,
+      nw,
+      myCash,
+      totCash,
+      totBack,
+      inWorks,
+      inRented,
+      ourEnd,
+      totGain: ourEnd - totCash,
+      gain: nw + myBack - myCash, // what you own + rent left over - cash you put in
+      roi: totCash > 0 ? (ourEnd / totCash - 1) * 100 : null, // this is "ROI 10 years" when y = 10
+      rMy: returnOf(myFlows, nw), // Yearly ROI on my cash
+      rTot: returnOf(familyFlows, value - bank), // Yearly ROI on cash
+    };
   }
   return out;
 }
 
 // HTML of the 20-year table, with the situation after 1, 5, 10 and 20 years
 function simTenYears(s, P, c) {
-  // Write an amount in thousands. Example: 250000 -> "€250k"
-  const k = (v) =>
-    Math.abs(v) < 500
-      ? "€0"
-      : (v < 0 ? "−" : "") + "€" + Math.round(Math.abs(v) / 1000).toLocaleString("en-GB") + "k";
-  const pr = simProject(s, P, c, 20, [1, 5, 10, 20]);
-  const ys = [1, 5, 10, 20].filter((y) => pr[y]);
-  const pct = (v) => (v == null ? "–" : v.toFixed(1) + "%");
+  const years = [1, 5, 10, 20];
+  const at = simProject(s, P, c, 20, years);
 
-  // Each row: [title, how to get its value for year y, 1 = highlighted row]
+  // Write an amount in thousands. Example: 250000 -> "€250k"
+  const short = (v) => {
+    if (Math.abs(v) < 500) return "€0";
+    return (v < 0 ? "−" : "") + "€" + Math.round(Math.abs(v) / 1000).toLocaleString("en-GB") + "k";
+  };
+
+  // Each row: [title, its text for one year (p = the situation of that year), highlighted or not]
   const rows = [
-    ["Property value", (y) => k(pr[y].value)],
-    ["Bank loan left", (y) => k(-pr[y].bank)],
-    ["Family loan left", (y) => k(-pr[y].fam)],
-    ["Net worth", (y) => k(pr[y].nw), 1],
-    ["Own cash", (y) => k(s.own)],
-    ["Paid during works (no rent)", (y) => k(pr[y].inWorks)],
-    ["Rent shortfall after works", (y) => k(pr[y].inRented)],
-    ["Your cash in, total", (y) => k(pr[y].myCash), 1],
-    ["Your gain", (y) => k(pr[y].gain), 1],
-    ["Yearly ROI on cash", (y) => pct(pr[y].rTot)],
-    ["Yearly ROI on my cash", (y) => pct(pr[y].rMy)],
+    ["Property value", (p) => short(p.value)],
+    ["Bank loan left", (p) => short(-p.bank)],
+    ["Family loan left", (p) => short(-p.fam)],
+    ["Net worth", (p) => short(p.nw), true],
+    ["Own cash", () => short(s.own)],
+    ["Paid during works (no rent)", (p) => short(p.inWorks)],
+    ["Rent shortfall after works", (p) => short(p.inRented)],
+    ["Your cash in, total", (p) => short(p.myCash), true],
+    ["Your gain", (p) => short(p.gain), true],
+    ["Yearly ROI on cash", (p) => rateText(p.rTot)],
+    ["Yearly ROI on my cash", (p) => rateText(p.rMy)],
   ];
-  return `<table class="tbl ten"><tr><th>End of year</th>${ys.map((y) => `<th>${y}</th>`).join("")}</tr>${rows.map(([l, f, b]) => `<tr${b ? ' class="me"' : ""}><td>${l}${SIM_TIPS[l] ? ` <button class="info" data-tip="${l}" aria-label="What is ${l}?">i</button>` : ""}</td>${ys.map((y) => `<td>${f(y)}</td>`).join("")}</tr>`).join("")}</table>
-   <div class="help">Value grows ${+(s.grow || 0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth + rent left over received − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`;
+  const info = (title) =>
+    ` <button class="info" data-tip="${title}" aria-label="What is ${title}?">i</button>`;
+  const lines = rows.map(
+    ([title, write, isStrong]) => `<tr${isStrong ? ' class="me"' : ""}>
+      <td>${title}${SIM_TIPS[title] ? info(title) : ""}</td>
+      ${years.map((y) => `<td>${write(at[y])}</td>`).join("")}</tr>`,
+  );
+  return `<table class="tbl ten">
+      <tr><th>End of year</th>${years.map((y) => `<th>${y}</th>`).join("")}</tr>
+      ${lines.join("")}</table>
+    <div class="help">Value grows ${+(s.grow || 0)}%/year from price + works. Net worth = value − loans left. Your gain = net worth + rent left over received − all the cash you put in. Returns are per year, counting when each euro went in. Before selling costs.</div>`;
 }
 
 // Everything the app shows: simCalc + the situation after 10 years.
 // The second projection uses a value 10% lower, to show in the ⓘ how much the value matters.
 function simFull(s, P) {
   const c = simCalc(s, P);
-  const p = simProject(s, P, c, 10, [10])[10];
-  const lo = simProject({ ...s, _vf: 0.9 }, P, c, 10, [10])[10];
+  const p10 = simProject(s, P, c, 10, [10])[10];
+  const lower = simProject({ ...s, _vf: 0.9 }, P, c, 10, [10])[10];
   return {
     ...c,
-    p10: p,
-    r10My: p.rMy,
-    r10Tot: p.rTot,
-    roi10: p.roi,
+    p10,
+    r10My: p10.rMy,
+    r10Tot: p10.rTot,
+    roi10: p10.roi,
     stock: s.stock || 0,
-    vfImpact: {
-      nw: p.value - lo.value,
-      my: (p.rMy ?? 0) - (lo.rMy ?? 0),
-      tot: (p.rTot ?? 0) - (lo.rTot ?? 0),
-    },
+    vfImpact: { nw: p10.value - lower.value, my: (p10.rMy ?? 0) - (lower.rMy ?? 0) },
   };
 }
 
 // The latest results, kept for the texts of the ⓘ buttons
 let simLast = null;
 
-// Highest price where the bank payment stays within your limit.
-// It simply tries every price from €10,000 to €3 million, in steps of €1,000.
+// Highest price where the bank payment stays within your limit, or null if there is none.
+// It tries every price in steps of €1,000, from €3 million down to €10,000, and stops at the first
+// one that fits. Only the loan is calculated, because this runs at every key you type.
 function maxBid(s) {
-  let best = null;
-  for (let P = 10000; P <= 3e6; P += 1000) if (simCalc(s, P).ok) best = P;
-  return best;
+  for (let P = 3e6; P >= 10000; P -= 1000)
+    if (isWithinLimit(s, pmt(bankLoan(s, P), s.rate, s.years))) return P;
+  return null;
 }

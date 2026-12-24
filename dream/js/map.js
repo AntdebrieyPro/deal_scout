@@ -63,31 +63,21 @@ const LEAFLET_STYLE_PRINT =
 const LEAFLET_CODE_PRINT =
   "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH";
 
-// Add a file from the internet to the page. Out: a promise, kept when the file is loaded.
-function addFile(tag, settings) {
-  return new Promise((done, failed) => {
-    const element = document.createElement(tag);
-    Object.assign(element, settings, { crossOrigin: "anonymous", onload: done, onerror: failed });
-    document.head.append(element);
-  });
-}
-
-// Load Leaflet once. After a failure, the next call tries again.
-let leafletLoading = null;
-function loadLeaflet() {
-  leafletLoading ??= Promise.all([
-    addFile("link", {
+// Load Leaflet: its style and its code. crossOrigin lets the phone check the fingerprint.
+const loadLeaflet = () =>
+  Promise.all([
+    loadTool("Map", "link", {
       rel: "stylesheet",
       href: LEAFLET + "leaflet.css",
       integrity: LEAFLET_STYLE_PRINT,
+      crossOrigin: "anonymous",
     }),
-    addFile("script", { src: LEAFLET + "leaflet.js", integrity: LEAFLET_CODE_PRINT }),
-  ]).catch((error) => {
-    leafletLoading = null;
-    throw error;
-  });
-  return leafletLoading;
-}
+    loadTool("Map", "script", {
+      src: LEAFLET + "leaflet.js",
+      integrity: LEAFLET_CODE_PRINT,
+      crossOrigin: "anonymous",
+    }),
+  ]);
 
 // ---------- The street map ----------
 //

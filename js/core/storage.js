@@ -16,8 +16,10 @@
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-// Turn bytes into plain letters that can be saved (toB), and back (fromB)
-const toB = (a) => btoa(String.fromCharCode(...new Uint8Array(a)));
+// Turn bytes into plain letters that can be saved (toB), and back (fromB).
+// These letters are called base64. GitHub uses them too, for the content of a file.
+const toB = (bytes) =>
+  btoa(Array.from(new Uint8Array(bytes), (c) => String.fromCharCode(c)).join(""));
 const fromB = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 // Make an encryption key from the PIN.
@@ -62,7 +64,8 @@ async function unseal(pin, v) {
 // ---------- Talking to GitHub ----------
 //
 // Web address of a file in your private repository
-const api = (p) => `https://api.github.com/repos/${vault.owner}/${vault.repo}/contents/${p}`;
+const api = (path, owner = vault.owner, repo = vault.repo) =>
+  `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
 
 // Information sent with each request. The token proves you may read the data.
 const hdr = (t) => ({
@@ -70,22 +73,16 @@ const hdr = (t) => ({
   Accept: "application/vnd.github+json",
 });
 
-// GitHub sends and receives files in a coded form called base64:
-// b64d decodes it into text, b64e codes text into it
-const b64d = (s) => dec.decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
-const b64e = (s) => {
-  const b = enc.encode(s);
-  let x = "";
-  b.forEach((c) => (x += String.fromCharCode(c)));
-  return btoa(x);
-};
+// Text -> base64 for GitHub, and back. GitHub cuts its base64 into lines: the \n are removed first.
+const b64e = (text) => toB(enc.encode(text));
+const b64d = (letters) => dec.decode(fromB(letters.replace(/\n/g, "")));
 
 // Read one file from GitHub.
 // In: file path. The token, owner and repository are only given during setup.
 // Out: the content and its version code (sha), or null if the file does not exist.
 async function getFile(path, t, owner, repo) {
   // The time at the end of the address forces a fresh copy instead of an old saved one
-  const url = `https://api.github.com/repos/${owner || vault.owner}/${repo || vault.repo}/contents/${path}?t=${Date.now()}`;
+  const url = api(path, owner, repo) + "?t=" + Date.now();
   const r = await fetch(url, { headers: hdr(t) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(r.status === 401 ? "token refused" : "GitHub error " + r.status);

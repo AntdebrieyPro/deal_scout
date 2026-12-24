@@ -39,9 +39,8 @@ function matchesSearch(o, text) {
 // In: the search text. Out: a sorted list of homes.
 function homesToShow(text) {
   const list = props.filter((o) => inTab(o) && matchesSearch(o, text));
-  const byScore = (a, b) => (score(b) ?? 0) - (score(a) ?? 0);
   const byDate = (a, b) => (b.added_on || "").localeCompare(a.added_on || "");
-  list.sort(sort === "score" ? byScore : byDate);
+  list.sort(sort === "score" ? byBestScore : byDate);
 
   // Gone tab: the homes you had shortlisted first. Inside each group, the order stays.
   if (tab === "gone") list.sort((a, b) => wasShortlisted(b) - wasShortlisted(a));

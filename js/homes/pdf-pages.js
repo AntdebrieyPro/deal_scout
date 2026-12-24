@@ -13,22 +13,11 @@ const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/";
 // small enough for the memory of a phone.
 const PAGE_PIXELS = 1800;
 
-// Load the PDF.js tool, only once. If it fails, the next try starts again.
-function loadPdfJs() {
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = PDFJS_URL + "build/pdf.min.js";
-    script.onload = () => {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL + "build/pdf.worker.min.js";
-      resolve(window.pdfjsLib);
-    };
-    script.onerror = () => {
-      script.remove();
-      reject(new Error("PDF tool could not load"));
-    };
-    document.head.appendChild(script);
-  });
+// Load the PDF.js tool
+async function loadPdfJs() {
+  await loadTool("PDF tool", "script", { src: PDFJS_URL + "build/pdf.min.js" });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL + "build/pdf.worker.min.js";
+  return window.pdfjsLib;
 }
 
 // Draw all the pages, one under the other.

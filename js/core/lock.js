@@ -77,6 +77,14 @@ function lockUI(on) {
   if (on) scrollTo(0, 0);
 }
 
+// Hide the PIN screen, and load your data
+async function openApp() {
+  $("lock").hidden = true;
+  $("lock").innerHTML = "";
+  lockUI(false);
+  await loadData();
+}
+
 // Show the PIN screen
 function showLock() {
   entry = "";
@@ -102,10 +110,7 @@ function showLock() {
 async function tryUnlock() {
   try {
     token = await busy(() => unseal(entry, vault));
-    $("lock").hidden = true;
-    $("lock").innerHTML = "";
-    lockUI(false);
-    await loadData();
+    await openApp();
   } catch (e) {
     entry = "";
     setDots(0, "shake");
@@ -173,10 +178,7 @@ function renderChoose(msg) {
       store.set("ds_vault", vault);
       token = pendingSetup.t;
       pendingSetup = null;
-      $("lock").hidden = true;
-      $("lock").innerHTML = "";
-      lockUI(false);
-      await loadData();
+      await openApp();
     }
   });
 }

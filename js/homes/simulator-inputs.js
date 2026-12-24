@@ -100,9 +100,7 @@ function simLinked() {
 // Homes you can link, best score first. Left out by status: Passed, Sold / gone and Unverified,
 // except the linked one. A gone home that you shortlisted stays, for example after an auction.
 const simChoices = (linked) =>
-  props
-    .filter((x) => !CLOSED.includes(statusOf(x)) || x.id === linked)
-    .sort((a, b) => (score(b) ?? 0) - (score(a) ?? 0));
+  props.filter((x) => !CLOSED.includes(statusOf(x)) || x.id === linked).sort(byBestScore);
 
 // Save after a change to input k: in your shared finances, or with this home only.
 // id = the linked home, or null for the manual figures.
