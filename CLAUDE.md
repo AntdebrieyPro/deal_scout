@@ -48,10 +48,12 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/index.html` | The page skeleton of Dream, and the links to its files and the shared ones |
   | `dream/style.css` | Its colours, sizes and layout |
   | `dream/manifest.json` | Its name and icons on the iPhone home screen |
+  | `dream/js/pages.js` | The bar at the bottom, the open page, and `render()` |
+  | `dream/js/overview.js` | The Home tab: shortlist, auctions ending soon, new homes |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/overview.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -109,7 +111,8 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **Shared files:** `dream/index.html` also loads files from `js/`. A change in one of them changes both apps: check both, and increase `?v=` in **both** `index.html` files.
 - **Names:** the new app is always "Dream", the current one "Deal Scout". In shared files, never write a name: use `appName()`, which reads the title of the page.
 - **The folder `next/`** only sends the old address to `dream/`. The first hearts were saved under `next:<home id>`, so `heartsOf` still reads them.
-- **`render()` exists twice:** `dream/js/find.js` replaces the one of `js/core/listings.js` because it loads later.
+- **`render()` exists twice:** `dream/js/pages.js` replaces the one of `js/core/listings.js` because it loads later.
+- **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.
 - **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
 - **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.
 - The rules below about screens and colours are for the current app. The calculation rules are for both.

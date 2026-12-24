@@ -30,13 +30,26 @@ $("search").oninput = (e) => {
   render();
 };
 
-// Tap on a home: remember it was seen (the New label goes away), then open it
-$("list").onclick = (e) => {
-  const card = e.target.closest(".home");
+// Tap on a home, on any page: remember it was seen (the New label goes away), then open it
+document.querySelector("main").onclick = (e) => {
+  const card = e.target.closest("[data-id]");
   if (!card) return;
   const id = card.dataset.id;
   if (!rv(id).seen) setReview(id, { seen: true }, true);
   openHome(id);
+};
+
+// Tap on "See all in Find" on the Home tab: open Find on To review
+$("overview").onclick = (e) => {
+  if (!e.target.closest("[data-all]")) return;
+  tab = "todo";
+  openPage("find");
+};
+
+// Tap on the bar at the bottom
+$("bar").onclick = (e) => {
+  const b = e.target.closest("[data-page]");
+  if (b) openPage(b.dataset.page);
 };
 
 // Tap on the dark area behind the panel: close it. Tap on the gear: open Settings.

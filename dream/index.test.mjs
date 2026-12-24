@@ -29,9 +29,9 @@ test("Every file in dream/js/ is loaded once, and main.js is last", () => {
   assert.equal(files.at(-1), "js/main.js");
 });
 
-// Why: find.js replaces the render() of listings.js, which only works if it loads later
-test("find.js loads after the old listings.js", () =>
-  assert.ok(files.indexOf("js/find.js") > files.indexOf("../js/core/listings.js")));
+// Why: pages.js replaces the render() of listings.js, which only works if it loads later
+test("pages.js loads after the old listings.js", () =>
+  assert.ok(files.indexOf("js/pages.js") > files.indexOf("../js/core/listings.js")));
 
 // Why: with different numbers, an iPhone could mix old and new files
 test("All file links have the same ?v= number", () => {

@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json" />
     <title>Dream</title>
     <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
   </head>
   <body>
     <!-- PIN screen (js/core/lock.js) -->
@@ -22,7 +22,7 @@
     <div class="app">
       <header>
         <div>
-          <h1>Find</h1>
+          <h1 id="pageTitle">Home</h1>
           <div class="muted" id="sub"></div>
         </div>
         <button class="round" id="gear" aria-label="Settings">
@@ -37,31 +37,42 @@
       <!-- Empty when all is well. It shows a warning if loading or saving fails. -->
       <div class="sync" id="sync" role="alert"></div>
 
-      <label class="search">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="M15.5 15.5L21 21" />
-        </svg>
-        <input
-          id="search"
-          type="search"
-          placeholder="Search a street or commune"
-          aria-label="Search a street or commune"
-          autocomplete="off"
-        />
-      </label>
+      <main>
+        <!-- The Home tab (js/overview.js) -->
+        <div id="overview" hidden></div>
 
-      <!-- The tabs stay at the top while scrolling. js/find.js fills them. -->
-      <div class="tabs" id="tabs"></div>
-      <div class="row">
-        <span id="count"></span>
-        <span class="sort" id="sort">
-          <button data-s="score">Best score</button>
-          <button data-s="new">Newest</button>
-        </span>
-      </div>
-      <main id="list"></main>
+        <!-- The Find page (js/find.js) -->
+        <div id="find" hidden>
+          <label class="search">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="M15.5 15.5L21 21" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search a street or commune"
+              aria-label="Search a street or commune"
+              autocomplete="off"
+            />
+          </label>
+
+          <!-- The tabs stay at the top while scrolling. js/find.js fills them. -->
+          <div class="tabs" id="tabs"></div>
+          <div class="row">
+            <span id="count"></span>
+            <span class="sort" id="sort">
+              <button data-s="score">Best score</button>
+              <button data-s="new">Newest</button>
+            </span>
+          </div>
+          <div id="list"></div>
+        </div>
+      </main>
     </div>
+
+    <!-- The bar at the bottom (js/pages.js) -->
+    <nav class="bar" id="bar" aria-label="Pages"></nav>
 
     <!-- Dark background, sliding panel and short messages, hidden until needed -->
     <div class="veil" id="veil"></div>
@@ -69,15 +80,17 @@
     <div class="toast" id="toast" role="status"></div>
 
     <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=3"></script>
-    <script src="../js/core/storage.js?v=3"></script>
-    <script src="../js/core/panel.js?v=3"></script>
-    <script src="../js/core/lock.js?v=3"></script>
-    <script src="../js/core/listings.js?v=3"></script>
-    <script src="../js/homes/homes.js?v=3"></script>
-    <!-- Only for Dream. find.js must load after listings.js. -->
-    <script src="js/find.js?v=3"></script>
-    <script src="js/home-page.js?v=3"></script>
-    <script src="js/main.js?v=3"></script>
+    <script src="../js/core/helpers.js?v=4"></script>
+    <script src="../js/core/storage.js?v=4"></script>
+    <script src="../js/core/panel.js?v=4"></script>
+    <script src="../js/core/lock.js?v=4"></script>
+    <script src="../js/core/listings.js?v=4"></script>
+    <script src="../js/homes/homes.js?v=4"></script>
+    <!-- Only for Dream. pages.js must load after listings.js. -->
+    <script src="js/find.js?v=4"></script>
+    <script src="js/home-page.js?v=4"></script>
+    <script src="js/overview.js?v=4"></script>
+    <script src="js/pages.js?v=4"></script>
+    <script src="js/main.js?v=4"></script>
   </body>
 </html>

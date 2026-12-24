@@ -6,9 +6,6 @@
     core/listings.js  the rules that put each home in one tab (tabOf, inTab, wasShortlisted)
     homes/homes.js    how to write a price
 
-  render() at the bottom has the same name as the one in core/listings.js. This file loads
-  later, so this one is used. Why the same name: storage, panel and PIN call render() too.
-
   Short names: o = one home, r = your review of it, s = its score.
 */
 
@@ -109,20 +106,9 @@ function emptyText() {
   return "Nothing here yet.";
 }
 
-// Redraw the page from the app's memory. The search field is in index.html and is not
+// Draw the Find page from the app's memory. The search field is in index.html and is not
 // redrawn, otherwise the keyboard would close at each letter.
-function render() {
-  const updatedText = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
-  $("sub").textContent = updatedText;
-
-  // Before the PIN: draw nothing
-  if (!token) {
-    $("tabs").innerHTML = "";
-    $("count").textContent = "";
-    $("list").innerHTML = "";
-    return;
-  }
-
+function drawFind() {
   // The tabs, each with its number of homes
   $("tabs").innerHTML = TABS.map(([id, name]) => {
     const count = props.filter((o) => inTab(o, id)).length;
