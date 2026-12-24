@@ -26,10 +26,3 @@ test("The same content is not written twice", () => {
   assert.equal(show("<p>b</p>"), true);
   assert.equal(count, 2);
 });
-
-// Why: without internet all the photos fail. Once it is back, they must be asked for again.
-test("After forgetHtml, the same content is written again", () => {
-  show("<p>a</p>");
-  vm.runInContext(`forgetHtml("list")`, ctx);
-  assert.equal(show("<p>a</p>"), true);
-});

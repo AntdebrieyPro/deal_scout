@@ -213,13 +213,26 @@ test("The source is only shown in To review, and never as an empty label", () =>
   assert.ok(!run("homeCard(example.o, 0)", { o: { id: "x", title: "House" } }).includes("source"));
 });
 
-// Why the height of the style: on a page that is hidden, the measured height is 0
-test("A photo that fails is replaced by a tile of the same height", () => {
-  const img = { dataset: { place: "Ixelles 1050" }, style: { height: "160px" }, offsetHeight: 0 };
+// Why the height of the style: on a page that is hidden, the measured height is 0.
+// Why only this photo is asked for again: replacing the whole page would make all the photos again.
+test("A photo that fails becomes a tile of the same height, and gets another chance", () => {
+  const shown = [];
+  const failedTile = { replaceWith: (element) => shown.push(element) };
+  const plainTile = { replaceWith: () => assert.fail("a home without a photo keeps its tile") };
+  const img = {
+    src: "photo.jpg",
+    dataset: { place: "Ixelles 1050" },
+    style: { height: "160px" },
+    insertAdjacentHTML: (where, html) => (failedTile.html = html),
+    nextElementSibling: failedTile,
+    remove() {},
+  };
   ctx.img = img;
-  vm.runInContext(`shownHtml.list = "the photos"; photoFailed(img)`, ctx);
-  assert.match(img.outerHTML, /height:160px.*Ixelles 1050/s);
+  vm.runInContext("photoFailed(img)", ctx);
+  assert.match(failedTile.html, /height:160px.*Ixelles 1050/s);
 
-  // The page is forgotten: the photo is asked for again at the next redraw
-  assert.equal(run("shownHtml.list ?? null"), null);
+  // The page is drawn again and did not change: only the photo that failed comes back
+  ctx.box = { querySelectorAll: () => [plainTile, failedTile] };
+  vm.runInContext("retryPhotos(box)", ctx);
+  assert.deepEqual(shown, [img]);
 });

@@ -77,12 +77,22 @@ function photoOrTile(o, height) {
 }
 
 // A photo did not load: put the plain tile in its place, with the same height.
-// Then forget the two pages with photos, so that the photo gets another chance at the next redraw.
-// Example: you opened the app in a tunnel, and the internet is back.
+// The tile remembers the photo, to try it again later.
 function photoFailed(img) {
-  img.outerHTML = photoTile(img.dataset.place, parseInt(img.style.height));
-  forgetHtml("list");
-  forgetHtml("overview");
+  img.insertAdjacentHTML("afterend", photoTile(img.dataset.place, parseInt(img.style.height)));
+  img.nextElementSibling.failedPhoto = img;
+  img.remove();
+}
+
+// Try the photos of a box that failed once more. Setting src again asks for the photo again.
+// Example: you opened the app in a tunnel, and the internet is back.
+function retryPhotos(box) {
+  for (const tile of box.querySelectorAll(".tile")) {
+    const photo = tile.failedPhoto;
+    if (!photo) continue; // a home without a photo
+    tile.replaceWith(photo);
+    photo.src = photo.src;
+  }
 }
 
 // The small label on the photo: "Sold / gone", your status, "New", or nothing
@@ -193,5 +203,7 @@ function drawFind() {
   }
 
   $("count").textContent = countText(list.length, 0);
-  setHtml("list", listHtml(list));
+
+  // Nothing changed: the photos stay, only those that failed are asked for again
+  if (!setHtml("list", listHtml(list))) retryPhotos($("list"));
 }

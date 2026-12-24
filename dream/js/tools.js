@@ -18,9 +18,6 @@ function setHtml(id, html) {
   return true;
 }
 
-// Forget what a box shows, so that it is redrawn next time even if its HTML is the same
-const forgetHtml = (id) => delete shownHtml[id];
-
 // ---------- Buttons ----------
 //
 // Connect the buttons inside a box. action gets the button that was tapped.
