@@ -57,8 +57,8 @@ Four tabs at the bottom, in this order: **Home, Find, Finance, Works** (chosen b
 
 The page that opens first. It answers "where am I, and what should I do next?"
 
+- **Ending soon:** shortlisted auctions that end within 7 days, with the date. Always at the top, so none is missed; hidden when there are none.
 - **My shortlist:** the shortlisted homes with a large photo, their status and their next step. The most advanced comes first: Offer made, then Visit planned, then Shortlisted.
-- **Ending soon:** shortlisted auctions that end within 7 days, with the date.
 - **New to review:** how many homes wait, with the three best scores. Tapping it opens Find.
 - **Compare my shortlist:** a button, shown from two shortlisted homes.
 - Nothing shortlisted yet: the page shows the homes to review and a button to Find.

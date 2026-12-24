@@ -49,7 +49,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/style.css` | Its colours, sizes and layout |
   | `dream/manifest.json` | Its name and icons on the iPhone home screen |
   | `dream/js/pages.js` | The bar at the bottom, the open page, and `render()` |
-  | `dream/js/overview.js` | The Home tab: shortlist, auctions ending soon, new homes |
+  | `dream/js/overview.js` | The Home tab: auctions ending soon (always first), shortlist, new homes |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |

@@ -1,6 +1,6 @@
 /*
   OVERVIEW: the Home tab. It answers: "where am I, and what should I do next?"
-  From top to bottom: your shortlist, the auctions that end soon, the new homes to review.
+  From top to bottom: the auctions that end soon, your shortlist, the new homes to review.
 
   Uses the cards of find.js, nextStep of home-page.js, and inTab of js/core/listings.js.
   Why this file is not called home.js: "home" already means a house in the code.
@@ -120,8 +120,9 @@ function newHomesHtml() {
     <button class="btn ghost" data-all>${all}</button></section>`;
 }
 
-// The whole Home tab
-const overviewHtml = () => shortlistHtml() + endingSoonHtml() + newHomesHtml();
+// The whole Home tab. The auctions come first: below a long shortlist, you could miss one
+// that ends today. Most days there are none, and the page starts with the shortlist.
+const overviewHtml = () => endingSoonHtml() + shortlistHtml() + newHomesHtml();
 
 // Draw the Home tab
 function drawOverview() {

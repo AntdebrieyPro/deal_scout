@@ -96,6 +96,17 @@ test("New to review: all are counted, the three best are shown", () => {
   assert.deepEqual(ids("toReview().slice(0, 3)", homes, reviews), ["b", "d", "c"]);
 });
 
+// Why: below a long shortlist, you could miss an auction that ends today
+test("Auctions ending soon come before the shortlist, and only when there are some", () => {
+  const today = run("todayText()");
+  const auction = home("a", 3, { sale_type: "Online auction", auction_end: today });
+  const reviews = { a: { status: "Shortlisted" } };
+  const html = run("overviewHtml()", [auction], reviews);
+  assert.ok(html.includes("Ending soon"));
+  assert.ok(html.indexOf("Ending soon") < html.indexOf("My shortlist"));
+  assert.ok(!run("overviewHtml()", [home("a", 3)], reviews).includes("Ending soon"));
+});
+
 test("Without a shortlist, the page says what to do", () => {
   const html = run("overviewHtml()", [home("a", 3)]);
   assert.ok(html.includes("Your shortlist is empty"));
