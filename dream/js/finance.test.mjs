@@ -102,7 +102,14 @@ const part = (name, isLong = false, inputs = figures, home = "null") =>
       return partHtml(s, simFull(s, s.bid), ${home}); })()`,
     homes,
   );
-const PARTS = ["costs", "loan", "returns", "years"];
+const PARTS = ["costs", "cash", "loan", "rent", "return"];
+
+// Antoine's choice
+test("The five parts, in their order", () =>
+  assert.deepEqual(
+    run("FINANCE_PARTS.map(([id, name]) => [id, name])"),
+    PARTS.map((id) => [id, id[0].toUpperCase() + id.slice(1)]),
+  ));
 
 test("The page follows the order of the mockup", () => {
   const html = run(`(financePart = "costs", financeHtml(currentSim("finance")))`, homes);
@@ -119,11 +126,12 @@ test("The page follows the order of the mockup", () => {
 test("Each part starts with its large figure", () => {
   const inputs = `{ ...${figures}, works: 80000, cont: 15, grant: 0 }`;
   const large = (name) =>
-    part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)<\/b>/s);
+    part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)</s); // without the arrow
   assert.deepEqual(large("costs").slice(1), ["Total project cost", "€392,000"]);
   assert.deepEqual(large("loan").slice(1), ["Bank loan", "€392,000"]);
-  assert.equal(large("returns")[1], "Yearly ROI on cash");
-  assert.match(part("years"), /End of year.*20<\/th>/s);
+  assert.deepEqual(large("cash").slice(1), ["Own cash in", "€0"]);
+  assert.deepEqual(large("rent").slice(1), ["Rent / month", "€2,000"]);
+  assert.equal(large("return")[1], "Yearly ROI on cash");
 });
 
 test("Costs: the lines of the mockup first, the others behind More details", () => {
@@ -134,11 +142,14 @@ test("Costs: the lines of the mockup first, the others behind More details", () 
     "Notary &amp; fees",
     "Works, all-in",
     "Mortgage deed costs",
-    "Own cash in",
-    "Family loan",
-    "Bank loan",
   ]);
   assert.ok(titles(part("costs", true)).includes("Maximum bid"));
+});
+
+test("The next 20 years are at the bottom of Return, without opening More details", () => {
+  assert.match(part("return"), /data-more.*Next 20 years.*End of year.*20<\/th>/s);
+  for (const name of ["costs", "cash", "loan", "rent"])
+    assert.ok(!part(name).includes("End of year"), name);
 });
 
 // Why: a figure of the simulator that is on no page would be lost silently
@@ -253,7 +264,7 @@ test("Works linked to the home: their name and amount, and no field to type anot
 test("The warnings about the loan are in Loan only", () => {
   const inputs = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
   assert.match(part("loan", false, inputs), /class="warning"/);
-  for (const name of ["costs", "returns", "years"])
+  for (const name of ["costs", "cash", "rent", "return"])
     assert.ok(!part(name, false, inputs).includes('class="warning"'), name);
 });
 

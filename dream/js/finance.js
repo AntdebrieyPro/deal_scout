@@ -20,12 +20,13 @@
 
 // ---------- What is open ----------
 //
-// The four parts of the page: [id, name on screen]
+// The five parts of the page, chosen by Antoine: [id, name on screen]
 const FINANCE_PARTS = [
   ["costs", "Costs"],
+  ["cash", "Cash"],
   ["loan", "Loan"],
-  ["returns", "Returns"],
-  ["years", "20 years"],
+  ["rent", "Rent"],
+  ["return", "Return"],
 ];
 let financePart = "costs";
 let hasRent = false; // the black card: false = no rent, true = with rent
@@ -36,20 +37,16 @@ let isMoreOpen = false; // are the lines behind "More details" visible?
 // Each line: [the start of its title in simGroups or simBoxes, the form that a tap opens].
 // Why the start: some titles contain a figure, such as "Contingency 15%".
 // Without a form, the figure is only a result. A new figure of the simulator must be added here.
+// large = the figure at the top, written in the same way.
 const FINANCE_LINES = {
   costs: {
-    large: "Total project cost",
+    large: ["Total project cost"],
     main: [
       ["Bid / price", "price"],
       ["Registration duties", "duties"],
       ["Notary & fees", "notary"],
       ["Works, all-in", "works"],
       ["Mortgage deed costs", "deed"],
-    ],
-    paidWith: [
-      ["Own cash in", "cash"],
-      ["Family loan", "family"],
-      ["Bank loan", "bank"],
     ],
     more: [
       ["Price + costs"],
@@ -61,46 +58,48 @@ const FINANCE_LINES = {
       ["Costs during works", "works"],
     ],
   },
+  // Who pays the project: you, your family, and the bank for the rest
+  cash: {
+    large: ["Own cash in", "cash"],
+    main: [
+      ["Family loan", "family"],
+      ["Family / month", "family"],
+      ["Bank loan", "bank"],
+    ],
+    more: [["You pay / year"], ["Cash in, 10 years"], ["My cash in, 10 years"]],
+  },
   loan: {
-    large: "Bank loan",
+    large: ["Bank loan"],
     main: [
       ["Bank / month", "bank"],
       ["Bank rate", "bank"],
       ["Bank vs your limit", "limit"],
-      ["Family / month", "family"],
-      ["Own cash in", "cash"],
-      ["Family loan", "family"],
     ],
-    paidWith: [],
     more: [
       ["Bank interest", "bank"],
       ["Mortgage deed costs", "deed"],
     ],
   },
-  returns: {
-    large: "Yearly ROI on cash",
+  rent: {
+    large: ["Rent / month", "rent"],
+    main: [
+      ["Vacancy", "rent"],
+      ["Tax & insurance", "running"],
+      ["Net rent"],
+      ["Rent covers"],
+      ["Net rental yield"],
+    ],
+    more: [["Rent / year", "rent"]],
+  },
+  return: {
+    large: ["Yearly ROI on cash"],
     main: [
       ["ROI 10 years"],
       ["Yearly ROI on my cash"],
       ["Stocks at", "stocks"],
-      ["Rent / month", "rent"],
-      ["Tax & insurance", "running"],
       ["Value growth", "growth"],
-      ["Net rental yield"],
     ],
-    paidWith: [],
-    more: [
-      ["Rent / year", "rent"],
-      ["Vacancy", "rent"],
-      ["Net rent"],
-      ["Rent covers"],
-      ["You pay / year"],
-      ["Cash in, 10 years"],
-      ["Cash after 10 years"],
-      ["Gain, 10 years"],
-      ["My cash in, 10 years"],
-      ["My gain, 10 years"],
-    ],
+    more: [["Cash after 10 years"], ["Gain, 10 years"], ["My gain, 10 years"]],
   },
 };
 
@@ -248,7 +247,7 @@ function paymentsHtml(c, withRent, isReady = true) {
       <button data-rent="yes" aria-pressed="${withRent}">With rent</button>
     </div>
     <div class="payColumns">${column("Bank", bank)}${column("Family", family)}${column("Costs", costs)}</div>
-    ${noRent ? `<small>No rent entered yet. You can add it in Returns.</small>` : ""}`;
+    ${noRent ? `<small>No rent entered yet. You can add it in Rent.</small>` : ""}`;
 }
 
 // A function that finds a figure by the start of its title. It gives [title, value].
@@ -300,26 +299,30 @@ const partTabs = (parts, chosen) =>
     )
     .join("")}</div>`;
 
+// The large figure at the top of a part. A tap opens its form (arrow) or its explanation (ⓘ).
+function largeFigure([title, value], form) {
+  const hasInfo = !form && SIM_TIPS[title];
+  const text = `<small>${esc(title)}</small>${hasInfo ? ` <i class="info">i</i>` : ""}<b>${esc(value)}${form ? ARROW : ""}</b>`;
+  if (form) return `<button class="large" data-form="${form}">${text}</button>`;
+  if (hasInfo) return `<button class="large" data-tip="${esc(title)}">${text}</button>`;
+  return `<div class="large">${text}</div>`;
+}
+
+// The next 20 years, at the bottom of Return: the table, and the two rates behind it
+function yearsHtml(s, c) {
+  const rate = (k) =>
+    figureLine([SIM_FIELDS[k][0], isFilled(s, k) ? `${+s[k]}% /y` : "–"], "growth");
+  const table = isLoanReady(s, c)
+    ? `<div class="tableBox">${simTenYears(forMath(s), s.bid, c)}</div>`
+    : `<p class="empty">Fill in the price and the bank loan to see the next 20 years.</p>`;
+  return `<section><h2>Next 20 years</h2>${table}${rate("grow")}${rate("idx")}</section>`;
+}
+
 // The open part of the page. In: the inputs, the results, the linked home or null, the simulation.
 function partHtml(s, c, o, one = {}) {
-  // 20 years: the table, and the two rates behind it
-  if (financePart === "years") {
-    const rate = (k) =>
-      figureLine([SIM_FIELDS[k][0], isFilled(s, k) ? `${+s[k]}% /y` : "–"], "growth");
-    const table = isLoanReady(s, c)
-      ? `<div class="tableBox">${simTenYears(forMath(s), s.bid, c)}</div>`
-      : `<p class="empty">Fill in the price and the bank loan to see the next 20 years.</p>`;
-    return table + rate("grow") + rate("idx");
-  }
-
   const find = figureFinder(s, c);
   const lines = (list) => list.map(([start, form]) => figureLine(find(start), form)).join("");
-  const { large, main, paidWith, more } = FINANCE_LINES[financePart];
-  const [title, value] = find(large);
-  const largeText = `<small>${esc(title)}</small>${SIM_TIPS[title] ? ` <i class="info">i</i>` : ""}<b>${esc(value)}</b>`;
-  const largeFigure = SIM_TIPS[title]
-    ? `<button class="large" data-tip="${esc(title)}">${largeText}</button>`
-    : `<div class="large">${largeText}</div>`;
+  const { large, main, more } = FINANCE_LINES[financePart];
 
   // Only in Costs: where the amount of works comes from, and the button to Works
   const isCosts = financePart === "costs";
@@ -330,10 +333,11 @@ function partHtml(s, c, o, one = {}) {
   const toWorks = `${source}<button class="btn ghost" data-works>${works ? "Open these works" : "Plan the works"}</button>`;
   const openHomeButton =
     isCosts && o ? `<button class="btn ghost" data-open>Open listing</button>` : "";
-  return `${largeFigure}${lines(main)}<div class="strong">${lines(paidWith)}</div>
+  return `${largeFigure(find(large[0]), large[1])}${lines(main)}
     ${warningsHtml(s, c, financePart)}${isCosts ? toWorks : ""}
     <button class="more" data-more aria-expanded="${isMoreOpen}">${isMoreOpen ? "Less" : "More details"}</button>
-    ${isMoreOpen ? lines(more) + openHomeButton : ""}`;
+    ${isMoreOpen ? lines(more) + openHomeButton : ""}
+    ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
 
 // The button that leads through the empty figures, or nothing when all is filled in
@@ -434,7 +438,7 @@ function formExtra(s, name, suggested) {
       ? `<p class="help">Biddit: leave it empty to use the notary's fixed scale (${s.bid ? bidditNotary(s.bid) + "% at this price, " : ""}incl. Biddit and admin costs).</p>`
       : `<p class="help">Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.</p>`;
   if (name === "growth")
-    return `<p class="help">The value starts at price + works, then grows by the first rate. Rent and costs grow by the second one. More about it: the ⓘ of "Property value", in 20 years.</p>`;
+    return `<p class="help">The value starts at price + works, then grows by the first rate. Rent and costs grow by the second one. More about it: the ⓘ of "Property value", in Return.</p>`;
   return "";
 }
 

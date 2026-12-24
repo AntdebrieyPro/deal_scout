@@ -773,6 +773,15 @@ select {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
+/* The next 20 years, under More details */
+.more + section {
+  margin-top: 32px;
+}
+.large svg {
+  margin-left: 12px;
+  vertical-align: middle;
+  color: var(--muted);
+}
 .figure {
   display: flex;
   align-items: center;
