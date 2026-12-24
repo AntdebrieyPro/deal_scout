@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-// Run the files in a small separate space, in the same order as next/index.html
+// Run the files in a small separate space, in the same order as dream/index.html
 const ctx = vm.createContext({ console, TextEncoder, TextDecoder });
 for (const file of [
   "../../js/core/helpers.js",
@@ -43,7 +43,7 @@ test("Tapping the same heart again removes the coup de coeur", () =>
 test("The hearts have their own record, and the status record does not change", () => {
   const saved = run(`(chooseHearts("h1", 5), reviews)`, { h1: { status: "Shortlisted", at: "1" } });
   assert.deepEqual(saved.h1, { status: "Shortlisted", at: "1" });
-  assert.equal(saved["next:h1"].hearts, 5);
+  assert.equal(saved["dream:h1"].hearts, 5);
 });
 
 test("A newer status saved by the current app does not erase the hearts", () => {
@@ -51,6 +51,15 @@ test("A newer status saved by the current app does not erase the hearts", () => 
   const fromGitHub = `{ h1: { status: "Passed", at: "2099-01-01" } }`;
   const code = `(chooseHearts("h1", 3), merge(${fromGitHub}), [rv("h1").status, heartsOf("h1")])`;
   assert.deepEqual(run(code, reviews), ["Passed", 3]);
+});
+
+// Why: for a few hours, before the app was called Dream, hearts were saved under "next:"
+test("Hearts given before the app was called Dream are still there", () => {
+  // A function, so that each line below starts with fresh data
+  const old = () => ({ "next:h1": { hearts: 4 } });
+  assert.equal(run(`heartsOf("h1")`, old()), 4);
+  assert.equal(run(`(chooseHearts("h1", 2), heartsOf("h1"))`, old()), 2);
+  assert.equal(run(`(chooseHearts("h1", 4), heartsOf("h1"))`, old()), 0);
 });
 
 // Each line: [your status, the home, the next step shown]. null = no next step.

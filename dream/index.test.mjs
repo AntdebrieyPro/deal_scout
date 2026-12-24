@@ -1,27 +1,27 @@
 /*
-  TESTS OF THE NEW VERSION: check next/index.html and the files it loads.
+  TESTS OF DREAM: check dream/index.html and the files it loads.
   Run all the tests of the app with:  node --test
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-// Read a file, with its place counted from the next/ folder
+// Read a file, with its place counted from the dream/ folder
 const read = (path) => readFileSync(new URL("./" + path, import.meta.url), "utf8");
 const exists = (path) => existsSync(new URL("./" + path, import.meta.url));
 
-// Every script and stylesheet that next/index.html loads, with and without the version number
+// Every script and stylesheet that dream/index.html loads, with and without the version number
 const html = read("index.html");
 const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(
   (m) => m[1],
 );
 const files = links.map((l) => l.split("?")[0]);
 
-test("Every file that next/index.html loads exists", () => {
+test("Every file that dream/index.html loads exists", () => {
   for (const file of files) assert.ok(exists(file), file);
 });
 
-test("Every file in next/js/ is loaded once, and main.js is last", () => {
+test("Every file in dream/js/ is loaded once, and main.js is last", () => {
   const own = readdirSync(new URL("./js/", import.meta.url))
     .filter((f) => f.endsWith(".js"))
     .map((f) => "js/" + f);
@@ -40,7 +40,7 @@ test("All file links have the same ?v= number", () => {
 });
 
 // Why: ds_mode is the section last used in the current app. It can be Companies.
-test("The new version never uses the section saved by the current app", () => {
+test("Dream never uses the section saved by the current app", () => {
   for (const file of files.filter((f) => f.startsWith("js/")))
     assert.ok(!/store\.\w+\("ds_mode"/.test(read(file)), file);
   assert.match(read("js/main.js"), /^mode = "home";$/m);
@@ -52,3 +52,22 @@ test("The icons and the manifest exist", () => {
   assert.equal(head.length, 2);
   for (const path of [...icons, ...head.map((m) => m[1])]) assert.ok(exists(path), path);
 });
+
+test("The app is called Dream: page title, home screen and manifest", () => {
+  assert.match(html, /<title>Dream<\/title>/);
+  assert.match(html, /name="apple-mobile-web-app-title" content="Dream"/);
+  const manifest = JSON.parse(read("manifest.json"));
+  assert.deepEqual([manifest.name, manifest.short_name], ["Dream", "Dream"]);
+});
+
+// Why: the PIN screen is shared by both apps, so the name must not be written in the shared files.
+// Only helpers.js may hold it, as the name to use when a page has no title.
+test("The name Deal Scout appears nowhere in Dream", () => {
+  for (const file of files.filter((f) => !f.endsWith("helpers.js")))
+    assert.ok(!read(file).includes("Deal Scout"), file);
+  assert.ok(!html.includes("Deal Scout"));
+});
+
+// Why: the first address of the app was /next/, and someone may have saved it
+test("The old address sends you to Dream", () =>
+  assert.match(read("../next/index.html"), /http-equiv="refresh" content="0; url=\.\.\/dream\/"/));

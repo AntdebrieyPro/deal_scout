@@ -1,4 +1,6 @@
-# New version of Deal Scout: design of the first release
+# Dream: design of the first release
+
+Dream is the new app that grows out of Deal Scout. It was first called "the new version".
 
 Status: **approved by Antoine on 24 December 2026.**
 
@@ -139,10 +141,10 @@ In this release the screen does not change what the scout looks for, and it says
 ## How it is built
 
 - Plain HTML, CSS and JavaScript, without a framework or build step.
-- New files go in `next/`, so the address is `https://antdebrieypro.github.io/deal_scout/next/`.
-- `next/index.html` loads these shared files from the current app: helpers, storage, PIN, panel, home rules, simulator calculations, map places and PDF. The calculations therefore exist only once.
+- New files go in `dream/`, so the address is `https://antdebrieypro.github.io/deal_scout/dream/`.
+- `dream/index.html` loads these shared files from the current app: helpers, storage, PIN, panel, home rules, simulator calculations, map places and PDF. The calculations therefore exist only once.
 - New files, one topic each: `overview.js` (the Home tab), `find.js`, `home-page.js` (one home), `map.js`, `works.js`, `compare.js`, `finance.js`, `needs.js`, `share.js` and `main.js`, plus their own `style.css`.
-- The new version has its own `render()` and always starts on the Home tab, with the listing rules of homes. It must not reuse the `ds_mode` value saved by the current app, because that can be "Companies".
+- Dream has its own `render()` and always starts on the Home tab, with the listing rules of homes. It must not reuse the `ds_mode` value saved by the current app, because that can be "Companies".
 - **The map** uses Leaflet, a small free map tool, with streets from OpenStreetMap. It is loaded from the internet when the map view opens, like the PDF tool today, with a fixed version and the required "© OpenStreetMap contributors" line.
 - **Privacy of the map:** the map service sees the phone's internet address and which area is looked at. It never receives the homes, prices, notes or status.
 - An App Store version would need another map service, because the free OpenStreetMap server is only meant for light use. Only `map.js` would change.
@@ -151,7 +153,7 @@ In this release the screen does not change what the scout looks for, and it says
 ### Data
 
 - `properties.json` is only read. Status, notes, "seen" and simulator inputs stay in their current place in `reviews.json`, so both versions show the same ones.
-- New information goes in `reviews.json` under **separate keys**: `next:needs` for the needs and `next:<home id>` for the coup de coeur and the works lines.
+- New information goes in `reviews.json` under **separate keys**: `dream:needs` for the needs and `dream:<home id>` for the coup de coeur and the works lines.
 - **Why separate keys:** when two devices change the same record, the newest whole record wins. An old open screen of the current app could otherwise erase a coup de coeur. The current app keeps keys it does not know.
 - Quotes and payments will get their own private file in a later release, because there will be many more of them.
 
@@ -159,7 +161,7 @@ In this release the screen does not change what the scout looks for, and it says
 
 - On the iPhone, a second home-screen app has its own memory, so the GitHub token must be entered once more, by Antoine.
 - In the same browser, both versions share the saved token. "Change token or PIN" in one also applies to the other.
-- Work happens on the branch `feature/next-version`. GitHub publishes only `main`, so a step reaches the phone when it is merged there.
+- Work happens on the branch `feature/dream`. GitHub publishes only `main`, so a step reaches the phone when it is merged there.
 
 ## If something goes wrong
 
@@ -173,7 +175,7 @@ In this release the screen does not change what the scout looks for, and it says
 
 - The existing checks must keep passing.
 - New checks, written before the code: the order and next steps on the Home tab, counting needs (including unknown figures), choosing homes to compare, missing works or rent, the place of a home on the map (exact, approximate or unknown), the total of the works lines and its copy to Finance, and a shared message that contains no private figure.
-- A check that every file loaded by `next/index.html` exists, with one version number.
+- A check that every file loaded by `dream/index.html` exists, with one version number.
 - Screenshots at 390 x 844 with invented homes and a simulated GitHub. Antoine checks swipes, sharing and the home-screen app on his iPhone.
 
 ## Order of work

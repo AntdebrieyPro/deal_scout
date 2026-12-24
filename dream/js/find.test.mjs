@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-// Run the files in a small separate space, in the same order as next/index.html
+// Run the files in a small separate space, in the same order as dream/index.html
 const ctx = vm.createContext({ console });
 for (const file of ["core/helpers.js", "core/listings.js", "homes/homes.js"])
   vm.runInContext(readFileSync(new URL("../../js/" + file, import.meta.url), "utf8"), ctx);

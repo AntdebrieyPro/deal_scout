@@ -1,83 +1,13 @@
 <!doctype html>
-<!-- INDEX of the new version. It loads the shared files of the current app (../js/), then its own files (js/). -->
+<!-- The old address of Dream. It only sends you to the new one, ../dream/ -->
 <html lang="en">
   <head>
-    <!-- Settings for the phone: size, colours, name and icon on the home screen -->
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Deal Scout new" />
-    <link rel="apple-touch-icon" href="../icons/icon-180.png" />
-    <link rel="manifest" href="manifest.json" />
-    <title>Deal Scout new</title>
-    <!-- ?v= is the version number. Increase it on ALL the links below at each release. -->
-    <link rel="stylesheet" href="style.css?v=2" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="0; url=../dream/" />
+    <title>Dream</title>
   </head>
   <body>
-    <!-- PIN screen (js/core/lock.js) -->
-    <div class="lock" id="lock" hidden></div>
-
-    <div class="app">
-      <header>
-        <div>
-          <h1>Find</h1>
-          <div class="muted" id="sub"></div>
-        </div>
-        <button class="round" id="gear" aria-label="Settings">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-            <circle cx="15" cy="7" r="2" />
-            <circle cx="9" cy="17" r="2" />
-          </svg>
-        </button>
-      </header>
-
-      <!-- Empty when all is well. It shows a warning if loading or saving fails. -->
-      <div class="sync" id="sync" role="alert"></div>
-
-      <label class="search">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="M15.5 15.5L21 21" />
-        </svg>
-        <input
-          id="search"
-          type="search"
-          placeholder="Search a street or commune"
-          aria-label="Search a street or commune"
-          autocomplete="off"
-        />
-      </label>
-
-      <!-- The tabs stay at the top while scrolling. js/find.js fills them. -->
-      <div class="tabs" id="tabs"></div>
-      <div class="row">
-        <span id="count"></span>
-        <span class="sort" id="sort">
-          <button data-s="score">Best score</button>
-          <button data-s="new">Newest</button>
-        </span>
-      </div>
-      <main id="list"></main>
-    </div>
-
-    <!-- Dark background, sliding panel and short messages, hidden until needed -->
-    <div class="veil" id="veil"></div>
-    <div class="sheet" id="sheet"></div>
-    <div class="toast" id="toast" role="status"></div>
-
-    <!-- Shared with the current app. Changing one of these files changes both versions. -->
-    <script src="../js/core/helpers.js?v=2"></script>
-    <script src="../js/core/storage.js?v=2"></script>
-    <script src="../js/core/panel.js?v=2"></script>
-    <script src="../js/core/lock.js?v=2"></script>
-    <script src="../js/core/listings.js?v=2"></script>
-    <script src="../js/homes/homes.js?v=2"></script>
-    <!-- Only for the new version. find.js must load after listings.js. -->
-    <script src="js/find.js?v=2"></script>
-    <script src="js/home-page.js?v=2"></script>
-    <script src="js/main.js?v=2"></script>
+    <a href="../dream/">Open Dream</a>
   </body>
 </html>

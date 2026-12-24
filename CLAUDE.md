@@ -1,4 +1,4 @@
-# Deal Scout — notes for Claude
+# Deal Scout and Dream — notes for Claude
 
 Antoine's personal phone app to track **homes to buy in Brussels**, simulate **how to finance them**, and track **companies to acquire** in Wallonia & Brussels. He uses it as a home-screen web app on his iPhone.
 
@@ -41,17 +41,17 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `js/homes/gone-math.test.mjs` | Checks on the figures of the gone homes report |
   | `js/homes/simulator-math.test.mjs` | Checks on the simulator's calculations |
 
-  The new version has its own files (see "The new version" below):
+  Dream, the new app, has its own files (see "Dream, the new app" below):
 
   | File | What it holds |
   |---|---|
-  | `next/index.html` | The page skeleton of the new version, and the links to its files and the shared ones |
-  | `next/style.css` | Its colours, sizes and layout |
-  | `next/manifest.json` | Its name and icons on the iPhone home screen |
-  | `next/js/find.js` | The Find page: search, tabs, sorting, photos |
-  | `next/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
-  | `next/js/main.js` | Button clicks and start (always loaded last) |
-  | `next/index.test.mjs`, `next/js/find.test.mjs`, `next/js/home-page.test.mjs` | Its checks |
+  | `dream/index.html` | The page skeleton of Dream, and the links to its files and the shared ones |
+  | `dream/style.css` | Its colours, sizes and layout |
+  | `dream/manifest.json` | Its name and icons on the iPhone home screen |
+  | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
+  | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
+  | `dream/js/main.js` | Button clicks and start (always loaded last) |
+  | `dream/index.test.mjs`, `dream/js/find.test.mjs`, `dream/js/home-page.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -102,14 +102,16 @@ For every visible change, passing tests are not enough: look at the result.
 - **Use invented listings and a simulated GitHub.** Never ask for Antoine's PIN or token, and never show his real data in a screenshot. Claude in Chrome runs in his own browser: use it only if he asks.
 - **Say what was not seen.** Chrome is not Safari on an iPhone: Antoine checks swipes, the home-screen app and sharing on his phone.
 
-## The new version (folder `next/`)
+## Dream, the new app (folder `dream/`)
 
-A new version is built next to the current app, step by step. Design and order of work: `docs/superpowers/specs/2026-12-24-next-version-design.md`. Address: `/deal_scout/next/`.
-- **The current app must keep working** until Antoine says the new version replaces it.
-- **Shared files:** `next/index.html` also loads files from `js/`. A change in one of them changes both versions: check both, and increase `?v=` in **both** `index.html` files.
-- **`render()` exists twice:** `next/js/find.js` replaces the one of `js/core/listings.js` because it loads later.
-- **Never use `ds_mode`** in the new version: it belongs to the current app and can say "Companies".
-- **New data** goes in `reviews.json` under keys that start with `next:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `next:<home id>`. Status and notes stay in the home's own record, shared by both versions.
+Dream is the name of the new app. It is built next to the current app, Deal Scout, step by step. Design and order of work: `docs/superpowers/specs/2026-12-24-dream-design.md`. Address: `/deal_scout/dream/`.
+- **The current app must keep working** until Antoine says Dream replaces it.
+- **Shared files:** `dream/index.html` also loads files from `js/`. A change in one of them changes both apps: check both, and increase `?v=` in **both** `index.html` files.
+- **Names:** the new app is always "Dream", the current one "Deal Scout". In shared files, never write a name: use `appName()`, which reads the title of the page.
+- **The folder `next/`** only sends the old address to `dream/`. The first hearts were saved under `next:<home id>`, so `heartsOf` still reads them.
+- **`render()` exists twice:** `dream/js/find.js` replaces the one of `js/core/listings.js` because it loads later.
+- **Never use `ds_mode`** in Dream: it belongs to the current app and can say "Companies".
+- **New data** goes in `reviews.json` under keys that start with `dream:`, so the current app cannot overwrite it. The coup de coeur is `hearts` (1 to 5, 0 = none) in `dream:<home id>`. Status and notes stay in the home's own record, shared by both apps.
 - The rules below about screens and colours are for the current app. The calculation rules are for both.
 
 ## The three tabs

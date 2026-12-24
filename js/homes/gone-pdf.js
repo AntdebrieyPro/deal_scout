@@ -103,7 +103,7 @@ function goneTools(doc) {
     const note =
       "Assumption: homes were sold at the last asking price (auctions: last bid seen). Real sale prices may differ.";
     text(note, P.left, P.height - 22, { size: 7.5, color: C.muted });
-    const label = "Deal Scout · page " + number;
+    const label = appName() + " · page " + number;
     text(label, P.right, P.height - 22, { size: 7.5, color: C.muted, align: "right" });
   };
   return { doc, C, P, text, fit, card, line, title, page };

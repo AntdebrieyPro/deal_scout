@@ -1,5 +1,5 @@
 /*
-  MAIN: what happens when you tap something, and how the new version starts.
+  MAIN: what happens when you tap something, and how Dream starts.
   This file loads last, because it uses functions from all the other files.
 */
 

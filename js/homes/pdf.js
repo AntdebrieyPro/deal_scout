@@ -99,7 +99,7 @@ async function simPDF(s, o, win) {
       H - 24,
       { maxWidth: R - L - 110 },
     );
-    doc.text("Deal Scout · page " + n, R, H - 24, { align: "right" });
+    doc.text(appName() + " · page " + n, R, H - 24, { align: "right" });
   };
 
   // need: start a new page if a block of height h does not fit (this should not happen)

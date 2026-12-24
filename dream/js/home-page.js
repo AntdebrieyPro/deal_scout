@@ -33,13 +33,14 @@ const nextStep = (o) => (isGone(o) ? null : NEXT_STEPS[statusOf(o)] || null);
 
 // ---------- Coup de coeur ----------
 //
-// The hearts are saved in their own record: "next:" + the id of the home.
+// The hearts are saved in their own record: "dream:" + the id of the home.
 // Why: the current app saves the whole record of a home at once. An old open screen could
-// then erase the hearts. It never touches a record that starts with "next:".
-const heartsKey = (id) => "next:" + id;
+// then erase the hearts. It never touches a record that starts with "dream:".
+const heartsKey = (id) => "dream:" + id;
 
 // Your coup de coeur for a home, from 1 to 5. 0 = not given yet.
-const heartsOf = (id) => rv(heartsKey(id)).hearts || 0;
+// The second place is where they were saved before the app was called Dream.
+const heartsOf = (id) => rv(heartsKey(id)).hearts ?? rv("next:" + id).hearts ?? 0;
 
 // Save the heart you tapped. A second tap on the same heart removes the coup de coeur.
 // Example: 4 hearts, then a tap on the fourth heart -> 0

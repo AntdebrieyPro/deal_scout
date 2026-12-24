@@ -128,7 +128,7 @@ function scheduleSave(quiet) {
 async function pushReviews(quiet, retry) {
   try {
     const body = {
-      message: "Update reviews from Deal Scout",
+      message: "Update reviews from " + appName(),
       content: b64e(JSON.stringify({ updated: new Date().toISOString(), reviews }, null, 2)),
       ...(sha ? { sha } : {}),
     };

@@ -83,7 +83,7 @@ function showLock() {
   lockUI(true);
   $("lock").hidden = false;
   $("lock").innerHTML =
-    `<h1>Deal Scout</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
+    `<h1>${appName()}</h1><div class="sub">Enter your PIN</div>${dots(0)}${pad()}<div class="err" id="err"></div><button class="link" id="forget">Forgot PIN? Set up again</button>`;
   bindPad(tryUnlock);
   $("forget").onclick = () => {
     if (
@@ -117,7 +117,7 @@ async function tryUnlock() {
 function showSetup() {
   lockUI(true);
   $("lock").hidden = false;
-  $("lock").innerHTML = `<div class="setup"><h1>Deal Scout</h1>
+  $("lock").innerHTML = `<div class="setup"><h1>${appName()}</h1>
   <div class="sub">One-time setup on this phone. Your listings and notes live in your private GitHub repo; the token is stored on this phone, locked with your PIN.</div>
   <label>GitHub username</label><input id="sOwner" value="${DEFAULT.owner}" autocapitalize="off" autocorrect="off">
   <label>Private data repository</label><input id="sRepo" value="${DEFAULT.repo}" autocapitalize="off" autocorrect="off">
@@ -155,7 +155,7 @@ function choosePin() {
 // Ask for the PIN twice. If both are the same, lock the token with it and open the app.
 function renderChoose(msg) {
   $("lock").innerHTML =
-    `<h1>Deal Scout</h1><div class="sub" id="pmsg">${msg}</div>${dots(0)}${pad()}<div class="err" id="err"></div>`;
+    `<h1>${appName()}</h1><div class="sub" id="pmsg">${msg}</div>${dots(0)}${pad()}<div class="err" id="err"></div>`;
   bindPad(async () => {
     if (!firstPin) {
       firstPin = entry;

@@ -78,6 +78,10 @@ const M = () => MODES[mode];
 // Listings of the current section
 const items = () => (mode === "home" ? props : opps);
 
+// Name of the app on screen: the title of the page (<title> in index.html).
+// Why: these files are shared by two apps, Deal Scout and Dream. Each one shows its own name.
+const appName = () => document.title || "Deal Scout";
+
 // Find an element of the page by its id
 const $ = (id) => document.getElementById(id);
 
