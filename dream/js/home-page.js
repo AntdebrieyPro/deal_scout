@@ -32,6 +32,20 @@ function googleMapsLink(o) {
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(shareAddress(o));
 }
 
+// ---------- Status ----------
+//
+// The statuses you can choose. Not "New": it is what a home is before you decide, not a decision.
+const STATUS_CHOICES = MODES.home.statuses.map(([name]) => name).filter((name) => name !== "New");
+
+// Can home o go back to To review? Only from the Passed tab, when you change your mind.
+const canReviewAgain = (o) => tabOf(o) === "closed";
+
+// Put a passed home back in To review. Your notes and hearts stay.
+// Why also "reviewed": a home without a decision but marked as reviewed stays in Passed (see tabOf).
+function reviewAgain(id) {
+  setReview(id, { status: "New", reviewed: false }, true);
+}
+
 // ---------- Next step ----------
 //
 // What to do next, for each status of a shortlisted home
@@ -96,6 +110,9 @@ function refreshHome(o) {
   $("nextStep").hidden = !step;
   $("nextStepText").textContent = step || "";
 
+  // Only for a passed home, so it goes away once the home is back in To review
+  $("toReview").hidden = !canReviewAgain(o);
+
   // Compare appears as soon as you shortlist the home, if there is another one
   $("toCompare").hidden = !canCompare(o);
 }
@@ -107,9 +124,9 @@ function openHome(id) {
   const figures = homeFigures(o)
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${esc(value ?? "–")}</dd></div>`)
     .join("");
-  const statuses = MODES.home.statuses
-    .map(([name]) => `<button data-st="${esc(name)}">${esc(name)}</button>`)
-    .join("");
+  const statuses = STATUS_CHOICES.map(
+    (name) => `<button data-st="${esc(name)}">${esc(name)}</button>`,
+  ).join("");
 
   const mapsLink = googleMapsLink(o);
   openSheet(`<div class="frame">${photoOrTile(o, 260)}${scoreBadge(o, "Score ")}</div>
@@ -125,7 +142,7 @@ function openHome(id) {
     ${o.why ? `<h3>Why it fits</h3><p>${esc(o.why)}</p>` : ""}
     ${o.watch_out ? `<h3>Watch out</h3><p>${esc(o.watch_out)}</p>` : ""}
     <h3>Status</h3>
-    <div class="statuses">${statuses}</div>
+    <div class="statuses"><button id="toReview">To review</button>${statuses}</div>
     <h3 id="notesTitle">My notes</h3>
     ${notesField(id)}
     <div class="pair"><button class="btn ghost" id="toFinance">Finance</button>
@@ -142,6 +159,11 @@ function openHome(id) {
     if (!b) return;
     chooseStatus(id, b.dataset.st);
     refreshHome(o);
+  };
+  $("toReview").onclick = () => {
+    reviewAgain(id);
+    refreshHome(o);
+    toast("Back in To review");
   };
   $("sheet").querySelector(".hearts").onclick = (e) => {
     const b = e.target.closest("[data-heart]");

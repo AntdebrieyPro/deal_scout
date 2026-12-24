@@ -112,3 +112,35 @@ test("Google Maps: only when the address is known, and only the address is sent"
   );
   assert.equal(link({ commune: "Ixelles 1050" }), "");
 });
+
+// ---------- Status buttons ----------
+//
+// Each line: [what the home is, your review, the home, is the button "To review" there?]
+const passedHomes = [
+  ["passed", { status: "Passed" }, {}, true],
+  ["reviewed without a decision, so in Passed too", { status: "New", reviewed: true }, {}, true],
+  ["unverified", {}, { unverified: true }, true],
+  ["still to review", {}, {}, false],
+  ["shortlisted", { status: "Shortlisted" }, {}, false],
+  ["passed, then gone", { status: "Passed" }, { gone: true }, false],
+];
+for (const [name, review, more, expected] of passedHomes)
+  test(`Button "To review", home ${name}: ${expected}`, () => {
+    const home = { id: "h1", ...more };
+    assert.equal(run("canReviewAgain(example.home)", { h1: review }, home), expected);
+
+    // Pressing it must really move the home, and keep the notes
+    if (!expected) return;
+    const reviews = { h1: { ...review, notes: "Nice garden" } };
+    const after = run(
+      `(reviewAgain("h1"), { tab: tabOf(example.home), notes: rv("h1").notes })`,
+      reviews,
+      home,
+    );
+    assert.deepEqual(after, { tab: "todo", notes: "Nice garden" });
+  });
+
+test("The status buttons never say New", () => {
+  const names = run("STATUS_CHOICES");
+  assert.deepEqual(names, ["Shortlisted", "Visit planned", "Offer made", "Passed", "Sold / gone"]);
+});

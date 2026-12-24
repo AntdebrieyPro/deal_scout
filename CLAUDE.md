@@ -128,6 +128,7 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.
 - **The map:** Photos and Map always show the same homes (`homesToShow`). Leaflet is loaded only when the map opens, with a fixed version and its fingerprint (`integrity`): change both together. The line "© OpenStreetMap contributors" must stay visible, and nothing about the homes may be sent to the map service.
 - **Buttons in Find:** Compare (Shortlist) and "Sold report PDF" (Gone) are small, on the line of Photos and Map. The sorting is on the line of the number of homes.
+- **Status buttons in Dream:** never "New". A passed home has the button "To review" instead (`reviewAgain`): it also switches off `reviewed`, otherwise the home would stay in Passed. In the data the status is still "New", for both apps and the scout.
 - **Blue** (`.btn.pdf`) is only for buttons that open a PDF.
 - **Source on the photo** (Immoweb, Zimmo, Biddit…): only in To review. The names come from `site()` in `js/core/helpers.js`, shared by both apps.
 - **"See on the map"** opens above the page of the home (`home-map.js`), so the cross goes back to the same place. An approximate place is always said.
