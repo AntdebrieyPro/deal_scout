@@ -58,21 +58,28 @@ const three = {
 };
 const buttons = (html) => [...html.matchAll(/data-sim="(\w+)"/g)].map((m) => m[1]);
 
-test("The buttons: Edit once it is saved. Save is the icon at the top of the page.", () => {
-  assert.deepEqual(buttons(run(`simBar("finance")`)), ["list", "home"]);
+test("The top of the page: only the box, with the name, the home and if it is saved", () => {
   const fromHome = run(`(startNew("finance", "h1"), simBar("finance"))`);
-  assert.deepEqual(buttons(fromHome), ["list", "home", "new"]);
-  assert.match(fromHome, /Not saved/);
   const saved = run(`(openSims.finance = "sim-a", simBar("finance"))`, three);
-  assert.deepEqual(buttons(saved), ["list", "name", "new"]);
+  for (const html of [run(`simBar("finance")`), fromHome, saved])
+    assert.deepEqual(buttons(html), ["list"]);
+  assert.match(fromHome, /Not saved/);
   assert.match(saved, /Light.*House two/s);
   assert.ok(!saved.includes("Not saved"));
 });
 
-test("The save icon: only for something that is not saved yet, and it says why not", () => {
-  assert.match(run(`whyNoSave("finance")`), /Nothing to save yet/);
-  assert.equal(run(`(startNew("finance", "h1"), whyNoSave("finance"))`), "");
-  assert.match(run(`(openSims.finance = "sim-a", whyNoSave("finance"))`, three), /Already saved/);
+test("The save icon: nothing to do on an empty page, otherwise it opens the name and the home", () => {
+  const isOpen = (code, reviews) => run(`(${code}, isSimOpen(currentSim("finance")))`, reviews);
+  assert.equal(isOpen("0"), false);
+  assert.equal(isOpen(`startNew("finance", "h1")`), true);
+  assert.equal(isOpen(`openSims.finance = "sim-a"`, three), true);
+});
+
+// Why: this panel is the only place to rename, change the home and copy
+test("A saved simulation can still be renamed, linked, copied and deleted", () => {
+  const form = run(`(openSims.finance = "sim-a", simNameHtml("finance"))`, three);
+  for (const id of ["simNameField", "simHome", "simCopy", "simDelete"])
+    assert.ok(form.includes(`id="${id}"`), id);
 });
 
 test("The box says My simulations, with how many you can open", () => {

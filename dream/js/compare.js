@@ -200,7 +200,7 @@ const COMPARE_LINES = [
   {
     title: "Simulation",
     cell: simCell,
-    help: "The simulation used for the figures below. A home with several uses the main one: you choose it in Finance, with Edit.",
+    help: "The simulation used for the figures below. A home with several uses the main one: you choose it in Finance, with the save icon.",
   },
   {
     title: "Total project cost",

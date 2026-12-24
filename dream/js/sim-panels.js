@@ -1,6 +1,6 @@
 /*
   SIM PANELS: what you see of the saved simulations, on Finance and on Works.
-    simBar           the box "My simulations" at the top of the page, and its buttons
+    simBar           the box "My simulations" at the top of the page
     openSimList      the list: create a new one, open one, or delete one
     openSimName      give a name, link a home, copy, delete
     openHomeChoice   the list of homes you can link
@@ -17,24 +17,19 @@ const SIM_WORDS = {
 
 // ---------- The save icon ----------
 //
-// Why the simulation on the page cannot be saved now, or an empty text if it can.
-// You need to have typed something, or started from a home. After that, changes save themselves.
-function whyNoSave(kind) {
-  const one = currentSim(kind);
-  if (!one.isDraft) return "Already saved: every change is saved at once";
-  return one.id || homeOf(one) ? "" : "Nothing to save yet";
-}
+// Is there a simulation on the page? Yes once you typed something, or started from a home.
+const isSimOpen = (one) => Boolean(one.id || homeOf(one));
 
-// A tap on the icon: ask the name, or say why there is nothing to do
+// A tap on the icon opens the panel with the name and the home. A new simulation is saved there.
+// Once it is saved, changes save themselves, and the same panel renames, links or copies it.
 function tapSave(kind) {
-  const reason = whyNoSave(kind);
-  reason ? toast(reason) : openSimName(kind);
+  isSimOpen(currentSim(kind)) ? openSimName(kind) : toast("Nothing to save yet");
 }
 
 // ---------- The top of the page ----------
 //
-// The box "My simulations", then the buttons. A tap on the box opens the list.
-// Once a simulation is open, the box also shows its name and its home.
+// The box "My simulations". A tap opens the list. Once a simulation is open, the box also shows
+// its name and its home.
 function simBar(kind) {
   const one = currentSim(kind);
   const o = homeOf(one);
@@ -44,22 +39,14 @@ function simBar(kind) {
   const about = o ? o.title : one.home ? "Home no longer in the list" : "No home linked";
   const choice = count ? `Open one (${count}) or create a new one` : "Nothing saved yet";
 
-  const canSave = !whyNoSave(kind);
-  const button = (name, text) =>
-    `<button class="btn small ghost" data-sim="${name}">${text}</button>`;
-  const buttons = one.isDraft
-    ? [button("home", o ? "Change home" : "Link a home")]
-    : [button("name", "Edit")];
-  if (canSave || !one.isDraft) buttons.push(button("new", "New"));
-  const notSaved = canSave ? `<i class="signed">Not saved</i>` : "";
+  const notSaved = one.isDraft && isSimOpen(one) ? `<i class="signed">Not saved</i>` : "";
   const text = isOpen
     ? `<small>${title}</small><b>${esc(one.name || SIM_WORDS[kind].fresh)}</b>${notSaved}
       <small>${esc(about)}</small>`
     : `<b>${title}</b><small>${choice}</small>`;
   return `<button class="simName" data-sim="list">
       <span>${text}</span>
-      <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6" /></svg></button>
-    <div class="simButtons">${buttons.join("")}</div>`;
+      <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6" /></svg></button>`;
 }
 
 // Start an empty simulation, and ask its name and its home at once.
@@ -70,16 +57,8 @@ function createSim(kind, homeId = null) {
   openSimName(kind);
 }
 
-// Connect the top of the page
-function connectSimBar(kind) {
-  const actions = {
-    list: () => openSimList(kind),
-    name: () => openSimName(kind),
-    home: () => openHomeChoice(kind, closeSheet),
-    new: () => createSim(kind),
-  };
-  onTap($(kind), "[data-sim]", (b) => actions[b.dataset.sim]());
-}
+// Connect the box at the top of the page
+const connectSimBar = (kind) => onTap($(kind), "[data-sim]", () => openSimList(kind));
 
 // ---------- The list ----------
 //

@@ -674,6 +674,7 @@ select {
 }
 /* The box "My simulations", with the name of the open one: a tap opens the list */
 .simName {
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -722,14 +723,6 @@ select {
   width: 44px;
   margin-right: -12px; /* the drawing, not its empty border, lines up with the edge */
   color: var(--muted);
-}
-.simButtons {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0 14px;
-}
-.btn.small.ghost {
-  margin: 0;
 }
 .actions {
   display: flex;
