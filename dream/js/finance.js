@@ -136,7 +136,7 @@ const FINANCE_FORMS = {
 
 // ---------- What is still empty ----------
 //
-// The order in which the forms are filled in, with the button Next
+// The order in which the forms are filled in, with the button "Agree and continue"
 const FORM_ORDER = [
   "price",
   "duties",
@@ -417,16 +417,17 @@ function openFinancePdf() {
 // ---------- The panel of one form ----------
 //
 // What only one form has: the type of sale, the allowance, the notary field of a Biddit auction
-function formExtra(s, name) {
-  if (name === "price")
-    return `<h3>Type of sale</h3>
-      <div class="switch wide">
+function formExtra(s, name, suggested) {
+  if (name === "price") {
+    const choice = `<div class="switch wide">
         <button data-sale="auction" aria-pressed="${s.sale === "auction"}">Biddit auction</button>
         <button data-sale="private" aria-pressed="${s.sale === "private"}">Private sale</button>
-      </div>
+      </div>`;
+    return `<h3>Type of sale</h3>${marked(choice, s.sale == null ? "todo" : "")}
       <p class="help">This changes the notary fees.</p>`;
+  }
   if (name === "duties")
-    return `${onOffSwitch("allowance", "First home: registration allowance", s.abat)}
+    return `${marked(onOffSwitch("allowance", "First home: registration allowance", s.abat), "abat" in suggested ? "guess" : "")}
       <p class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</p>`;
   if (name === "notary")
     return s.sale === "auction"
@@ -484,35 +485,45 @@ function worksChoiceHtml(one) {
 }
 
 // The form. In: the inputs, the simulation, and the name of the form.
-function formHtml(s, one, name) {
+// What is still empty is highlighted, with a suggestion if there is one (suggestions.js).
+function formHtml(inputs, one, name) {
   const { title, fields } = FINANCE_FORMS[name];
+  const suggested = suggestionsFor(one, inputs, name);
+  const s = { ...inputs, ...suggested };
   const results = formResults(s, name);
   const works = name === "works" && worksOf(one);
 
   // Two inputs are not always a field: the rate has a switch, and the works can have their own page
   const typed = fields.filter((k) => k !== "rate" && !(k === "works" && works));
-  const inputs = typed.map((k) => {
+  const typedFields = typed.map((k) => {
     // Biddit and a private sale each have their own notary field
     if (k === "notary" && s.sale === "auction")
       return simField(s, "notaryA", s.bid ? "auto: " + bidditNotary(s.bid) : "auto");
-    return simField(s, k, k === "reg" ? "12.5" : "");
+    const look = k in suggested ? "guess" : s[k] == null && isMissing(one, s, k) ? "todo" : "";
+    return marked(simField(s, k, k === "reg" ? "12.5" : ""), look);
   });
   const next = nextForm(one, name);
-  return `<div class="figureForm"><h2>${esc(title)}</h2><p class="muted">Only for this simulation</p>
+  const isToAgree = next || fields.some((k) => isMissing(one, inputs, k));
+  const about = Object.keys(suggested).length
+    ? "Check the suggested figures. Change what is not right, then agree."
+    : "Only for this simulation";
+  return `<div class="figureForm"><h2>${esc(title)}</h2><p class="muted">${about}</p>
     <dl class="totals" id="formResults">${results}</dl>
     ${name === "works" ? worksChoiceHtml(one) : ""}
-    <div class="fields ${inputs.length === 1 ? "one" : ""}">${inputs.join("")}</div>
+    <div class="fields ${typedFields.length === 1 ? "one" : ""}">${typedFields.join("")}</div>
     ${name === "bank" ? rateChoice(one, s) : ""}
-    ${formExtra(s, name)}
-    ${next ? `<button class="btn" id="formNext">Next: ${esc(FINANCE_FORMS[next].title.toLowerCase())}</button>` : ""}
-    <button class="btn ${next ? "ghost" : ""}" id="formDone">Done</button></div>`;
+    ${formExtra(s, name, suggested)}
+    ${isToAgree ? `<button class="btn" id="formNext">Agree and continue</button>` : ""}
+    ${next ? `<p class="help next">Next: ${esc(FINANCE_FORMS[next].title.toLowerCase())}</p>` : ""}
+    <button class="btn ${isToAgree ? "ghost" : ""}" id="formDone">${isToAgree ? "Close" : "Done"}</button></div>`;
 }
 
 // Open a form. Every change is saved at once. When the panel closes, the page is drawn again.
 function openForm(name) {
   const one = currentSim("finance");
-  const s = inputsOf(one);
-  openSheet(formHtml(s, one, name));
+  openSheet(formHtml(inputsOf(one), one, name));
+  const suggested = suggestionsFor(one, inputsOf(one), name); // what you did not change yet
+  const s = { ...inputsOf(one), ...suggested };
   const sheet = $("sheet");
 
   // Change one input: save it, then show the new figures. The fields stay as they are.
@@ -521,20 +532,36 @@ function openForm(name) {
     const now = currentSim("finance");
     updateCurrent("finance", { sim: { ...now.sim, [k]: value } });
     s[k] = value;
-    $("formResults").innerHTML = formResults(inputsOf(currentSim("finance")), name);
+    delete suggested[k]; // now it is yours, also if you emptied it
+    const shown = { ...inputsOf(currentSim("finance")), ...suggested };
+    $("formResults").innerHTML = formResults(shown, name);
+  };
+
+  // What you change is no longer highlighted. An empty field stays highlighted: it is still to do.
+  const unmark = (element) => {
+    const mark = element.closest(".mark");
+    if (!mark) return;
+    const isEmpty = element.matches("input") && !element.value.trim();
+    mark.className = isEmpty ? "mark todo" : "mark";
+    mark.querySelector("i").textContent = isEmpty ? "To fill in" : "";
   };
 
   // A field you empty again is unknown, not 0
   sheet.querySelectorAll("[data-k]").forEach((field) => {
-    field.oninput = () => change(field.dataset.k, field.value.trim() ? readSimField(field) : null);
+    field.oninput = () => {
+      change(field.dataset.k, field.value.trim() ? readSimField(field) : null);
+      unmark(field);
+    };
   });
   onTap(sheet, "[data-sale]", (b) => {
     change("sale", b.dataset.sale);
     showChosen(sheet, "[data-sale]", (x) => x === b);
+    unmark(b);
   });
   onTap(sheet, "#allowance", (b) => {
     change("abat", !s.abat);
     b.setAttribute("aria-checked", s.abat);
+    unmark(b);
   });
 
   // Average or manual. Manual starts with the rate of the moment, and keeps it.
@@ -550,18 +577,12 @@ function openForm(name) {
     updateCurrent("finance", { worksId: b.dataset.useWorks || null });
     openForm(name);
   });
-  // Leaving the form of the duties without a tap on the switch means: no allowance
-  const confirmAllowance = () => {
-    const now = currentSim("finance");
-    if (name === "duties" && now.id && now.sim.abat == null) change("abat", false);
-  };
+  // Agree: the suggestions you did not change are saved, then the next form opens
   onTap(sheet, "#formNext", () => {
-    confirmAllowance();
+    if (Object.keys(suggested).length)
+      updateCurrent("finance", { sim: { ...currentSim("finance").sim, ...suggested } });
     const next = nextForm(currentSim("finance"), name);
     next ? openForm(next) : closeSheet();
   });
-  $("formDone").onclick = () => {
-    confirmAllowance();
-    closeSheet();
-  };
+  $("formDone").onclick = closeSheet;
 }

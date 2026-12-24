@@ -834,6 +834,32 @@ select {
   margin-top: 10px;
 }
 
+/* What is still to fill in (todo) or to check (guess), with a small word above it */
+.mark {
+  position: relative;
+}
+.mark > i {
+  display: block;
+  color: var(--warn);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.mark.guess .unit {
+  background: #fdf0e7;
+}
+.mark.todo .unit,
+.mark.todo .switch {
+  background: #fdf0e7;
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+.fields + .mark {
+  margin-top: 16px;
+}
+.figureForm .help.next {
+  text-align: center;
+}
+
 /* Monthly payments: stays at the top while you scroll */
 .payments {
   position: sticky;

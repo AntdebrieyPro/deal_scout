@@ -20,6 +20,7 @@ for (const file of [
   "./home-page.js",
   "./rates.js",
   "./simulations.js",
+  "./suggestions.js",
   "./finance.js",
   "./quotes.js",
   "./works.js",

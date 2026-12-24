@@ -66,6 +66,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/rates.js` | The average bank rate, from the European Central Bank |
   | `dream/js/simulations.js` | The saved simulations of Finance and Works: records and rules |
   | `dream/js/sim-panels.js` | What you see of them: the name at the top, the list, saving, linking a home |
+  | `dream/js/suggestions.js` | The figures that a form of Finance suggests, until you agree |
   | `dream/js/finance.js` | The Finance tab: the black card, the lines of each part, and the form behind each line |
   | `dream/js/quotes.js` | Quotes and payments of the works, and the budget: signed, paid, forecast |
   | `dream/js/works.js` | The Works tab: the budget line by line |
@@ -73,7 +74,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/share.js` | The panel Share: the message, its preview, and sending or copying it |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/errors.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/rates.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/sim-panels.test.mjs`, `dream/js/simulations.test.mjs`, `dream/js/tools.test.mjs`, `dream/js/works.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/errors.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/rates.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/sim-panels.test.mjs`, `dream/js/simulations.test.mjs`, `dream/js/suggestions.test.mjs`, `dream/js/tools.test.mjs`, `dream/js/works.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -154,8 +155,9 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **Saved simulations** (Finance and Works each have their own list): records `dream:sim-<id>` = `{ name, home, sim, isAverage, worksId }` and `dream:works-<id>` = `{ name, home, works }`. The page starts **empty** each time the app opens. Moving between the tabs keeps the open one. Nothing is recorded until something is typed: then it is a draft (`isDraft`, "Not saved") until it gets a name.
 - **The box "My simulations"** is the first thing on Finance and Works. A tap opens the list: create a new one, open one, or delete one with its bin. Creating asks the name and the home at once (`createSim`). Deleting always asks first (`askDelete`).
 - **Top right icon:** Settings only on Home. Finance and Works have a save icon there (`tapSave`), pale while the page is empty. It opens the panel with the name, the home, "Make a copy" and the main one, also for a saved simulation. Find has none. The buttons Edit, New and Link a home under the box were removed on purpose.
-- **Empty is not 0:** an empty input is `null`. It counts as 0 (`forMath`), and the page says so. A figure shows a dash until it has what it needs (`FIGURE_NEEDS`): a new figure that needs more than the price gets a line there. The button "Fill in" and "Next" follow `FORM_ORDER`.
-- **Prefilled only from a home:** the price and the type of sale of the listing, nothing else. Linking a home later never replaces what was typed.
+- **Empty is not 0:** an empty input is `null`. It counts as 0 (`forMath`), and the page says so. A figure shows a dash until it has what it needs (`FIGURE_NEEDS`): a new figure that needs more than the price gets a line there. The button "Fill in" and the forms follow `FORM_ORDER`.
+- **Suggestions in the forms** (`suggestions.js`): works, contingency, grants, duration, energy and rent start at 0. Cash, loan, taxes and rates come from the latest simulation, or the usual figure. The price and the type of sale are never suggested. A suggestion is highlighted and counted in the form, but saved only by "Agree and continue": "Close" leaves it out. What is typed always wins.
+- **Recorded only from a home:** the price and the type of sale of the listing, nothing else. Linking a home later never replaces what was typed.
 - **Every simulation has its own cash, loan and rate.** Bank rate: Average (follows `rates.js`) or Manual (never changes by itself).
 - **The average rate** is the official monthly one (new home loans, fixed for more than 10 years), about two months behind. The website of Immotheker Finotheker refuses the computers of GitHub (403): do not try to get around that. The last known rate stays on the phone; `FIRST_RATE` is for a phone that never got an answer.
 - **Works in Finance:** a saved works simulation of the same home with an amount **always** replaces the amount typed in Finance. With several, the first one, or the one chosen (`worksId`). Without a home, only when chosen. Drafts are never used.
