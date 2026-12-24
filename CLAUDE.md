@@ -52,7 +52,8 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/index.html` | The page skeleton of Dream, and the links to its files and the shared ones |
   | `dream/style.css` | Its colours, sizes and layout |
   | `dream/manifest.json` | Its name and icons on the iPhone home screen |
-  | `dream/js/pages.js` | The bar at the bottom, the open page, and `render()` |
+  | `dream/js/errors.js` | The message when a file is missing or the code makes a mistake (loaded first) |
+  | `dream/js/pages.js` | The bar at the bottom, the open page, `render()`, and connecting buttons (`onTap`) |
   | `dream/js/overview.js` | The Home tab: auctions ending soon (always first), shortlist, new homes |
   | `dream/js/score.js` | The bubble with the four scores, opened by a tap on the score |
   | `dream/js/find.js` | The Find page: search, tabs, sorting, photos |
@@ -60,14 +61,14 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/js/my-search.js` | The panel My search, where the needs are chosen |
   | `dream/js/map.js` | The map in Find: pins, street map, card of a pin |
   | `dream/js/home-map.js` | "See on the map": the map of one home, full screen, with a cross |
-  | `dream/js/finance.js` | The Finance tab: the simulator in the look of Dream |
+  | `dream/js/finance.js` | The Finance tab: the black card, the lines of each part, and the form behind each line |
   | `dream/js/quotes.js` | Quotes and payments of the works, and the budget: signed, paid, forecast |
   | `dream/js/works.js` | The Works tab: the budget line by line, and its link with Finance |
   | `dream/js/compare.js` | The panel Compare: two or three homes of the shortlist side by side |
   | `dream/js/share.js` | The panel Share: the message, its preview, and sending or copying it |
   | `dream/js/home-page.js` | The panel of one home: figures, next step, coup de coeur, status, notes |
   | `dream/js/main.js` | Button clicks and start (always loaded last) |
-  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/works.test.mjs` | Its checks |
+  | `dream/index.test.mjs`, `dream/js/compare.test.mjs`, `dream/js/errors.test.mjs`, `dream/js/find.test.mjs`, `dream/js/finance.test.mjs`, `dream/js/home-page.test.mjs`, `dream/js/map.test.mjs`, `dream/js/needs.test.mjs`, `dream/js/overview.test.mjs`, `dream/js/quotes.test.mjs`, `dream/js/score.test.mjs`, `dream/js/share.test.mjs`, `dream/js/works.test.mjs` | Its checks |
 
   The app's files are loaded in this order and share their functions and variables (no `import`/`export`).
 - **Hosting:** GitHub Pages from this public repo (`AntdebrieyPro/deal_scout`). **Pushing to `main` publishes the app** within a few minutes. iPhones may keep the old version for up to ~10 minutes: close and reopen the app.
@@ -135,14 +136,16 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **"See on the map"** opens above the page of the home (`home-map.js`), so the cross goes back to the same place. An approximate place is always said.
 - **My search** (`dream:needs`): an empty need is off. A missing figure is "unknown", never "not met". While an auction is open, a price below the limit is also unknown, because the bids can still go up. A neighbourhood counts when the listing names it, or within 500 m of its centre (`AREA_METRES`). The needs never hide a home, never change its score, and never change what the scout looks for.
 - **Finance** calculates nothing itself: figures, warnings and boxes come from `simulator-math.js`, fields from `simulator-inputs.js`, the PDF from `pdf.js`. A new field or rule goes there, so that both apps change together. The rules of "The simulator" below apply, with a black summary instead of a blue one. The linked home (`_sim`) and the inputs are the same records in both apps.
-- **Look of Finance and Works:** mockup A, chosen by Antoine. The linked home is under the title. Finance has four parts (Costs, Loan, Returns, 20 years), each with one large figure, lines, then its fields. The black card stays pinned, with both blocks (no rent, with rent). "Open PDF" and + are at the top of the page.
-- **No figure may be lost in Finance:** a check compares its four parts with `simGroups` and `simBoxes`. A new figure there must also be added to a list in `finance.js` (`COST_LINES`, `LOAN_LINES`…).
+- **Look of Finance and Works:** mockup A, chosen by Antoine. The linked home is under the title. Finance has four parts (Costs, Loan, Returns, 20 years), each with one large figure and its lines. "Open PDF" and + are at the top of the page.
+- **Finance, Antoine's choices:** no fields on the page: a tap on a line with an arrow opens its form (`FINANCE_FORMS`), with the figures that follow while you type. The other lines are behind "More details". The black card stays pinned, with a switch No rent / With rent, and without the ROI line: Yearly ROI on cash is the large figure of Returns. The page says if the loan is affordable only in Loan; the "Allowance cliff" warning is in Costs.
+- **No figure may be lost in Finance:** a check compares its four parts with `simGroups` and `simBoxes`. A new figure there must also be added to `FINANCE_LINES`, and a new input to one form of `FINANCE_FORMS` (a check finds both).
 - **Quotes and payments** are saved inside the line of works: `quotes` = `{ id, name, amount, signed }`, `payments` = `{ id, name, amount, date, paid }`. Forecast of a line = its signed quotes, or its budget while nothing is signed, and never less than what is paid. "Use in Finance" still copies the budget, not the forecast.
 - **Planning and contacts** of the mockup are not built yet: no empty tab for them.
 - **Works:** the lines are `works` in `dream:<home id>`: `{ id, name, amount, source, note }`, with `source` = `guess` or `pro` and `amount` = null when unknown. The `id` of a line never changes. Changing a line keeps the fields it does not know.
 - **Works and Finance** show the same linked home. "Use in Finance" copies the total **without** the contingency, because Finance adds it itself. Nothing is copied without a tap, and both pages say so when the amounts differ. The app never suggests a price for works.
 - **Compare** (`dream:compare` = `{ homes: [ids] }`): two or three homes of the shortlist. The costs come from `simulator-math.js`, never calculated again here. **No overall winner.** The best value of a line is bold only when **every** home has a figure that can be compared: not without works, without rent, with an unknown need, or for an open auction calculated at the current bid or lower. The reason is written under the figure. A gone home stays, marked "Sold / gone".
 - **Share:** `shareText` reads only the listing, never `reviews`: no finances, works, hearts, needs, notes, status or score, and no rent or "watch out". What the preview shows is exactly what is sent. The buttons are at the top of the panel, at Antoine's request. "Why it fits" is written for Antoine, so it starts switched off when it contains a word about money or the score (`PRIVATE_WORDS`). No photo: the site tested does not allow copying.
+- **No dead buttons:** write the whole page as text first, put it on the screen, then connect its buttons at once with `onTap`. An error then never leaves a page that looks good but does not react. Look for elements inside their own page (`$("works").querySelector(".homeChoice")`): all pages stay in the document, so an id used in two pages finds only the first. `errors.js` shows what went wrong, with a Reload button.
 - **Before your data is loaded, nothing may be saved** (`isLoaded()` in `pages.js`): an empty record saved at that moment would be the newest, and would erase the real one.
 - **No name twice:** all files share their names, so two files must never declare the same function or variable (a check finds them). Only `render()` is replaced on purpose.
 - **The gone homes report** is the same file in both apps (`gone-math.js`, `gone-pdf.js`): a change shows in both. In Dream it opens from Find, Gone.

@@ -157,3 +157,11 @@ test("Names and notes are shown as text, never run as code", () => {
   assert.ok(!html.includes("<b>x</b>") && !html.includes("<i>y"));
   assert.ok(!run("lineHtml(worksLines('h1')[0])", { "dream:h1": { works: bad } }).includes("<i>y"));
 });
+
+// Why: Finance and Works both have a home chooser, and both pages stay in the document. With an id,
+// the app always found the one of Finance: in Works, choosing another home did nothing.
+test("The home chooser has no id, because two pages have one", () => {
+  assert.ok(!/\bid=/.test(run(`linkedChoice(props[0], "None")`)));
+  const code = readFileSync(new URL("./works.js", import.meta.url), "utf8");
+  assert.match(code, /\$\("works"\)\.querySelector\("\.homeChoice"\)\.onchange = linkHome/);
+});

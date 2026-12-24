@@ -3,7 +3,8 @@
   Run all the tests of the app with:  node --test
 
   The calculations are checked in js/homes/simulator-math.test.mjs, and the fields in
-  js/homes/simulator-inputs.test.mjs. Here: is everything on the page, in the right order?
+  js/homes/simulator-inputs.test.mjs. Here: is everything on the page, and can every input
+  still be changed?
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,7 +19,14 @@ for (const file of [
   "../../js/homes/homes.js",
   "../../js/homes/simulator-math.js",
   "../../js/homes/simulator-inputs.js",
+  "../../js/homes/brussels-map.js",
+  "../../js/homes/places.js",
+  "./find.js",
+  "./needs.js",
+  "./home-page.js",
   "./finance.js",
+  "./quotes.js",
+  "./works.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
@@ -29,12 +37,12 @@ function run(code, homes = [], reviews = {}) {
   return JSON.parse(vm.runInContext(`JSON.stringify(${code})`, ctx));
 }
 
-// Each line: [amount per month, text, look]. out = you pay (orange), in = left over (green)
+// Each line: [amount per month, text, look]. out = you pay (white), in = left over (green)
 const amounts = [
   [-1250, "−€1,250", "out"],
   [300, "+€300", "in"],
-  [0, "€0", "in"],
-  [-0.4, "€0", "in"], // less than 50 cents is nothing
+  [0, "€0", ""],
+  [-0.4, "€0", ""], // less than 50 cents is nothing
 ];
 for (const [amount, text, look] of amounts)
   test(`An amount of ${amount} is shown as ${text}`, () =>
@@ -43,17 +51,29 @@ for (const [amount, text, look] of amounts)
 /*
   By hand: €300,000 at 0% over 20 years = €1,250 per month for the bank, and no family loan.
   Tax €1,200 + insurance €1,200 a year = €200 per month. Energy during the works: €100.
-  Without rent, you pay 1,250 + 200 + 100 = €1,550.
-  With €2,000 of rent and no vacancy: 2,000 - 1,250 - 200 = €550 left over.
+  Without rent, you pay 1,250 + 200 + 100 = €1,550: bank 1,250, family 0, costs 300.
+  With €2,000 of rent and no vacancy: 2,000 - 1,250 - 200 = €550 left over, shown under Costs.
 */
 const figures = `{ ...SIM0, bid: 300000, reg: 0, notary: 0, own: 0, fam: 0, deed: 0, rate: 0,
   years: 20, tax: 1200, ins: 1200, util: 100, coloc: 2000, vac: 0 }`;
-test("Monthly payments: what you pay without rent, and what is left with rent", () => {
-  const html = run(`paymentsHtml(simFull(${figures}, 300000))`);
-  assert.match(html, /no rent.*−€1,550/s);
-  assert.match(html, /With rent.*\+€550/s);
-  for (const word of ["Monthly payments", "Bank", "Family", "Costs", "* Yearly ROI on cash"])
-    assert.ok(html.includes(word), word);
+const card = (hasRent, more = "") =>
+  run(`paymentsHtml(simFull({ ...${figures}, ${more} }, 300000), ${hasRent})`);
+const cardAmounts = (html) => html.match(/[+−]?€[\d,]+/g);
+
+test("The black card without rent: total, bank, family, costs", () => {
+  assert.deepEqual(cardAmounts(card(false)), ["−€1,550", "−€1,250", "€0", "−€300"]);
+  for (const word of ["Monthly payments", "No rent", "With rent", "Bank", "Family", "Costs"])
+    assert.ok(card(false).includes(word), word);
+});
+
+test("The black card with rent: the rent pays the bank first, the rest is left over", () =>
+  assert.deepEqual(cardAmounts(card(true)), ["+€550", "€0", "€0", "+€550"]));
+
+// Without this line, "With rent" would look like a real result
+test("With rent, but no rent entered: the card says so", () => {
+  assert.match(card(true, "coloc: 0"), /No rent entered/);
+  assert.ok(!card(true).includes("No rent entered"));
+  assert.ok(!card(false, "coloc: 0").includes("No rent entered"));
 });
 
 const homes = [
@@ -61,30 +81,18 @@ const homes = [
   { id: "h2", title: "Second house", price: 300000 },
 ];
 
-test("Every field of the simulator is on the page exactly once", () => {
-  const html = run("financeHtml(simLinked())", homes);
-  const onPage = [...html.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]).sort();
+// Open one part of the page. isLong = with "More details" open. Out: its text.
+const part = (name, isLong = false, inputs = figures, home = "null") =>
+  run(
+    `(() => { financePart = "${name}"; isMoreOpen = ${isLong}; const s = ${inputs};
+      return partHtml(s, simFull(s, s.bid), ${home}); })()`,
+    homes,
+  );
+const PARTS = ["costs", "loan", "returns", "years"];
 
-  // The notary field is drawn apart, because it changes with the type of sale
-  const expected = run("Object.keys(SIM_FIELDS)").filter((k) => !k.startsWith("notary"));
-  assert.deepEqual(onPage, expected.sort());
-  assert.ok(html.includes('id="notaryField"'));
-});
-
-test("The page follows the order we agreed on", () => {
+test("The page follows the order of the mockup", () => {
   const html = run("financeHtml(simLinked())", homes);
-  const order = [
-    'id="linkedHome"',
-    'id="payments"',
-    'data-part="costs"',
-    'data-part="loan"',
-    'data-part="returns"',
-    'data-part="years"',
-    'id="costs"',
-    'id="loan"',
-    'id="returns"',
-    'id="years"',
-  ];
+  const order = ["homeChoice", 'class="payments"', "partTabs", 'class="large"', "data-works"];
   const places = order.map((text) => html.indexOf(text));
   assert.ok(!places.includes(-1), String(places));
   assert.deepEqual(
@@ -93,43 +101,99 @@ test("The page follows the order we agreed on", () => {
   );
 });
 
-test("A linked home: its own title, and a button to open it", () => {
-  const linked = run("financeHtml(simLinked())", homes, { _sim: { linked: "h1" } });
-  assert.ok(linked.includes("This property"));
-  const costs = (home) =>
-    run(`partsHtml(${figures}, simFull(${figures}, 300000), ${home}).costs`, homes);
-  assert.ok(costs("props[0]").includes('id="openLinked"'));
-  assert.ok(!costs("null").includes('id="openLinked"'));
-});
-
 // By hand: 300,000 + works 80,000 and 15% more (92,000) = 392,000. No fees, no cash: all borrowed.
 test("Each part starts with its large figure", () => {
-  const parts = run(
-    `(() => { const s = { ...${figures}, works: 80000, cont: 15, grant: 0 }; return partsHtml(s, simFull(s, 300000)); })()`,
-  );
-  const large = (html) => html.match(/<small>(.*?)<.*?<b>(.*?)<\/b>/s).slice(1);
-  assert.deepEqual(large(parts.costs), ["Total project cost", "€392,000"]);
-  assert.deepEqual(large(parts.loan), ["Bank loan", "€392,000"]);
-  assert.equal(large(parts.returns)[0], "Yearly ROI on cash");
-  assert.match(parts.years, /End of year.*20<\/th>/s);
+  const inputs = `{ ...${figures}, works: 80000, cont: 15, grant: 0 }`;
+  const large = (name) =>
+    part(name, false, inputs).match(/class="large".*?<small>(.*?)<.*?<b>(.*?)<\/b>/s);
+  assert.deepEqual(large("costs").slice(1), ["Total project cost", "€392,000"]);
+  assert.deepEqual(large("loan").slice(1), ["Bank loan", "€392,000"]);
+  assert.equal(large("returns")[1], "Yearly ROI on cash");
+  assert.match(part("years"), /End of year.*20<\/th>/s);
 });
 
-// Why: the page was rebuilt. A figure of the simulator that is on no page would be lost silently.
+test("Costs: the lines of the mockup first, the others behind More details", () => {
+  const titles = (html) => [...html.matchAll(/class="figure[^>]*><span>(.*?)</g)].map((m) => m[1]);
+  assert.deepEqual(titles(part("costs")), [
+    "Bid / price",
+    "Registration duties ✓",
+    "Notary &amp; fees",
+    "Works, all-in",
+    "Mortgage deed costs",
+    "Own cash in",
+    "Family loan",
+    "Bank loan",
+  ]);
+  assert.ok(titles(part("costs", true)).includes("Maximum bid"));
+});
+
+// Why: a figure of the simulator that is on no page would be lost silently
 test("Every figure of the simulator is still somewhere, with its value", () => {
-  const { all, page } = run(`(() => {
-    const s = { ...SIM0, bid: 450000, works: 70000, grant: 5000, coloc: 1900 };
-    const c = simFull(s, s.bid);
-    const groups = simGroups(s, c, s.bid, maxBid(s), eurF, false).flatMap(([, boxes]) => boxes);
-    return { all: [...groups, ...simBoxes(c)], page: Object.values(partsHtml(s, c)).join("") };
-  })()`);
+  const inputs = `{ ...SIM0, bid: 450000, works: 70000, grant: 5000, coloc: 1900 }`;
+  const page = PARTS.map((name) => part(name, true, inputs)).join("");
+  const all = run(`(() => { const s = ${inputs}; const c = simFull(s, s.bid);
+    return [...simGroups(s, c, s.bid, maxBid(s), eurF, false).flatMap(([, boxes]) => boxes), ...simBoxes(c)]; })()`);
   assert.ok(all.length > 30);
   for (const [title, value] of all) assert.ok(page.includes(value), `${title}: ${value}`);
 });
 
-test("The warnings are in every part", () => {
-  const s = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
-  const parts = run(`partsHtml(${s}, simFull(${s}, 450000))`);
-  for (const [name, html] of Object.entries(parts)) assert.match(html, /class="warning"/, name);
+// Why: the fields are no longer on the page. A field in no form could never be changed again.
+test("Every input is in exactly one form", () => {
+  const inForms = run(
+    `Object.keys(FINANCE_FORMS).map((name) => formHtml(simLinked().s, null, name)).join("")`,
+    homes,
+  );
+  const fields = [...inForms.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]).sort();
+  const expected = run("Object.keys(SIM_FIELDS)").filter((k) => k !== "notaryA");
+  assert.deepEqual(fields, expected.sort());
+
+  // The two switches are in exactly one form too
+  assert.equal(inForms.match(/data-sale="auction"/g).length, 1);
+  assert.equal(inForms.match(/id="allowance"/g).length, 1);
+});
+
+test("Every form can be opened from a line, without opening More details", () => {
+  const page = PARTS.map((name) => part(name)).join("");
+  const onPage = new Set([...page.matchAll(/data-form="(\w+)"/g)].map((m) => m[1]));
+  assert.deepEqual([...onPage].sort(), run("Object.keys(FINANCE_FORMS)").sort());
+});
+
+test("Biddit has its own notary field, with the fixed scale as a hint", () => {
+  const html = run(`formHtml({ ...SIM0, bid: 600000, sale: "auction" }, null, "notary")`);
+  assert.match(html, /data-k="notaryA"/);
+  assert.match(html, /placeholder="auto: /);
+});
+
+test("A form says if a change is for all homes", () => {
+  const form = (name) => run(`formHtml(SIM0, null, "${name}")`);
+  assert.match(form("cash"), /Shared by all homes/);
+  assert.ok(!form("price").includes("Shared by all homes"));
+});
+
+// Antoine's choice: the page says if you can afford it only in Loan
+test("The warnings about the loan are in Loan only", () => {
+  const inputs = `{ ...SIM0, bid: 450000, own: 0, fam: 0 }`;
+  assert.match(part("loan", false, inputs), /class="warning"/);
+  for (const name of ["costs", "returns", "years"])
+    assert.ok(!part(name, false, inputs).includes('class="warning"'), name);
+});
+
+// By hand: above 600,000 you lose 12.5% of 200,000 = 25,000. This is about the costs.
+test("The warning about the lost allowance is in Costs", () => {
+  const inputs = `{ ...SIM0, bid: 605000, own: 600000 }`;
+  assert.match(part("costs", false, inputs), /Allowance cliff/);
+  assert.ok(!part("loan", false, inputs).includes("Allowance cliff"));
+});
+
+test("Bank above your limit: said in Loan, in another colour", () => {
+  const over = part("loan", false, `{ ...SIM0, bid: 900000, cap: 1000 }`);
+  assert.match(over, /class="over">Over €1,000/);
+  assert.ok(!part("loan").includes('class="over"'));
+});
+
+test("A linked home has a button to open it", () => {
+  assert.match(part("costs", true, figures, "props[0]"), /data-open/);
+  assert.ok(!part("costs", true).includes("data-open"));
 });
 
 test("A title with < is shown as text, never run as code", () =>

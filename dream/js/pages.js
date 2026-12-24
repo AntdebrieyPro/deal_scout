@@ -38,6 +38,14 @@ let page = "overview";
 // newest one, and would erase your real figures.
 const isLoaded = () => props.length > 0 || Object.keys(reviews).length > 0;
 
+// Connect the buttons inside a box. action gets the button that was tapped.
+// Example: onTap($("finance"), "[data-works]", () => openPage("works"))
+function onTap(box, selector, action) {
+  box.querySelectorAll(selector).forEach((button) => {
+    button.onclick = () => action(button);
+  });
+}
+
 // Open a page, and start at its top
 function openPage(id) {
   page = id;
@@ -70,17 +78,18 @@ function render() {
   closeScore(); // the bubble belongs to what was on the screen before
   drawHeader();
 
+  // The bar. aria-current tells a screen reader which page is open.
+  // It is drawn before the page: if the page fails, you can still go to another one.
+  $("bar").innerHTML = PAGES.map(
+    ([id, name, icon]) => `<button data-page="${id}" ${id === page ? 'aria-current="page"' : ""}>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}" /></svg>
+      ${name}</button>`,
+  ).join("");
+
   // Show only the open page. Before the PIN, no page at all, so no home can be seen.
   for (const [id, , , draw] of PAGES) {
     const open = id === page && Boolean(token);
     $(id).hidden = !open;
     if (open) draw();
   }
-
-  // The bar. aria-current tells a screen reader which page is open.
-  $("bar").innerHTML = PAGES.map(
-    ([id, name, icon]) => `<button data-page="${id}" ${id === page ? 'aria-current="page"' : ""}>
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}" /></svg>
-      ${name}</button>`,
-  ).join("");
 }

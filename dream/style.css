@@ -94,6 +94,12 @@ header .muted {
   font-size: 14px;
   margin-bottom: 12px;
 }
+#problem {
+  margin: 0 0 14px !important;
+}
+#problem span span {
+  overflow-wrap: anywhere;
+}
 .sync:empty {
   display: none;
 }
@@ -660,23 +666,11 @@ select.homeChoice {
   align-items: center;
   gap: 8px;
 }
-#finance section,
 #works section {
   margin: 32px 0 0;
 }
-#finance section h2 {
+#works section h2 {
   margin-bottom: 12px;
-}
-#finance section h2:has(+ .muted) {
-  margin-bottom: 0;
-}
-#finance section .muted {
-  margin-bottom: 12px;
-}
-#finance h3 {
-  margin: 20px 0 8px;
-  font-size: 15px;
-  font-weight: 650;
 }
 .switch.wide {
   margin-bottom: 14px;
@@ -708,16 +702,16 @@ select.homeChoice {
   color: var(--ink);
 }
 
-/* One large figure, then lines with a title and an amount */
+/* One large figure, then lines with a title and an amount. A line you can change is a button. */
 .large {
+  display: block;
+  width: 100%;
   padding: 14px 0 10px;
+  text-align: left;
 }
 .large small {
   font-size: 14px;
   color: var(--muted);
-}
-.large .info {
-  margin-left: 8px;
 }
 .large b {
   display: block;
@@ -726,30 +720,65 @@ select.homeChoice {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
-.lines {
-  margin: 0;
+.figure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
-.lines div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  line-height: 22px;
-  border-top: 1px solid var(--line);
+.figure span {
+  flex: 1;
+  min-width: 0;
 }
-.lines dd {
-  margin: 0;
+.figure b {
+  font-weight: 400;
   white-space: nowrap;
 }
-.lines .info {
-  margin-left: 8px;
+.figure svg {
+  color: #8a8a87;
 }
-.lines.strong {
+/* Without an arrow: the same empty space, so that all the amounts line up */
+.figure:not(:has(svg)) {
+  padding-right: 17px;
+}
+.figure .over {
+  font-weight: 650;
+  color: var(--warn);
+}
+.strong .figure,
+.strong .figure b {
   font-weight: 650;
 }
-.results .warning {
+#finance > .help {
+  margin-top: 16px;
+}
+#finance .warning {
   margin-top: 8px !important;
+}
+.more {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tableBox {
+  margin: 8px 0 14px;
+}
+.fields.one {
+  grid-template-columns: 1fr;
+}
+.figureForm .fields {
+  margin-top: 16px;
+}
+.figureForm .help {
+  margin-top: 10px;
 }
 
 /* Monthly payments: stays at the top while you scroll */
@@ -757,7 +786,7 @@ select.homeChoice {
   position: sticky;
   top: calc(var(--safe-t) + 8px);
   z-index: 5;
-  padding: 14px 18px 10px;
+  padding: 14px 18px;
   border-radius: 20px;
   background: var(--ink);
   color: #ffffff;
@@ -773,45 +802,59 @@ select.homeChoice {
   height: 8px;
   background: #ffffff;
 }
-.payBlock {
-  padding-bottom: 6px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #333333;
-}
-.payBlock p {
+/* The title with the total, the switch, then three columns */
+.payments p {
   display: flex;
   justify-content: space-between;
-  margin: 0 0 4px;
-  font-size: 14px;
+  margin: 0;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
-.payBlock div {
+.rentSwitch {
+  display: flex;
+  margin: 10px 0;
+  padding: 3px;
+  border-radius: 19px;
+  background: #2c2c2c;
+}
+.rentSwitch button {
+  position: relative;
+  flex: 1;
+  height: 32px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #bdbdba;
+}
+/* A larger area around it reacts to the finger */
+.rentSwitch button::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+.rentSwitch button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 650;
+}
+.payColumns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.payBlock small {
+.payments small {
   display: block;
   font-size: 13px;
   line-height: 17px;
   color: #bdbdba;
 }
-.payBlock div b {
+.payColumns b {
   font-size: 20px;
   line-height: 26px;
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
-.payRoi {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  line-height: 18px;
-}
-.out {
-  color: #f5ab74;
-}
+/* Rent left over is green. What you pay stays white, with a minus sign. */
 .in {
   color: #93d9ab;
 }
@@ -823,9 +866,12 @@ select.homeChoice {
   min-height: 44px;
 }
 
-/* The ⓘ button. It looks small, but a larger area around it reacts to the finger. */
+/* The ⓘ sign. It looks small, but the whole line or a larger area around it reacts to the finger. */
 .info {
   position: relative;
+  display: inline-block;
+  text-align: center;
+  font-style: normal;
   width: 18px;
   height: 18px;
   border-radius: 50%;

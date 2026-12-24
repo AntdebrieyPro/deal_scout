@@ -107,6 +107,8 @@ For a shortlisted home, one line shows the next step (from design C):
 
 The same inputs, calculations, names and one-page PDF as the current simulator, in the new look. The rules in `CLAUDE.md` still apply, including the pinned "Monthly payments" summary, the warnings and the ⓘ texts. The simulator can still be used without a linked home.
 
+Chosen by Antoine after using it: the page stays as clean as the mockup. A tap on a line opens a small form to change it. The black card has a switch No rent / With rent. Each part shows its main lines, the others are behind "More details". Whether the loan is affordable is said only in Loan. To show the figures to family or the bank, the one-page PDF is enough.
+
 ### Works
 
 An estimate for one home, to use **before** making an offer.
@@ -147,7 +149,7 @@ In this release the screen does not change what the scout looks for, and it says
 - Plain HTML, CSS and JavaScript, without a framework or build step.
 - New files go in `dream/`, so the address is `https://antdebrieypro.github.io/deal_scout/dream/`.
 - `dream/index.html` loads these shared files from the current app: helpers, storage, PIN, panel, home rules, simulator calculations, map places and PDF. The calculations therefore exist only once.
-- New files, one topic each: `overview.js` (the Home tab), `find.js`, `home-page.js` (one home), `map.js`, `works.js`, `compare.js`, `finance.js`, `needs.js`, `share.js` and `main.js`, plus their own `style.css`.
+- New files, one topic each: `overview.js` (the Home tab), `find.js`, `home-page.js` (one home), `map.js`, `works.js`, `compare.js`, `finance.js`, `needs.js`, `share.js`, `errors.js` and `main.js`, plus their own `style.css`.
 - Dream has its own `render()` and always starts on the Home tab, with the listing rules of homes. It must not reuse the `ds_mode` value saved by the current app, because that can be "Companies".
 - **The map** uses Leaflet, a small free map tool, with streets from OpenStreetMap. It is loaded from the internet when the map view opens, like the PDF tool today, with a fixed version and the required "© OpenStreetMap contributors" line.
 - **Privacy of the map:** the map service sees the phone's internet address and which area is looked at. It never receives the homes, prices, notes or status.

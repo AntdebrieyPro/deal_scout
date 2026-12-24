@@ -110,3 +110,10 @@ test("Find: buttons next to Photos and Map, sorting next to the number of homes"
   );
   assert.match(html, /id="goneReport"[^>]*>\s*Sold report PDF\s*</);
 });
+
+// Why: a file that is missing must be announced, also when it is one of the first
+test("errors.js loads before all the other scripts", () =>
+  assert.equal(
+    files.find((f) => f.endsWith(".js")),
+    "js/errors.js",
+  ));

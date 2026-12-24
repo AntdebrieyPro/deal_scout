@@ -45,6 +45,9 @@ $("goneReport").onclick = () => {
   gonePDF(win);
 };
 
+// Tap on "Open PDF" at the top of Finance
+$("openPdf").onclick = () => openFinancePdf();
+
 // Tap on the cross of the map of one home
 $("homeMapClose").onclick = closeHomeMap;
 

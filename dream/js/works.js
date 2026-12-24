@@ -220,7 +220,7 @@ function drawWorks() {
   if (!isLoaded()) return ($("works").innerHTML = `<p class="empty">Loading your works…</p>`);
   const { o } = simLinked();
   $("works").innerHTML = worksHtml(o);
-  $("linkedHome").onchange = linkHome;
+  $("works").querySelector(".homeChoice").onchange = linkHome;
   $("addWork").onclick = () => addToWorks(o.id);
   $("works").onclick = (e) => {
     const part = e.target.closest(".partTabs [data-part]");
