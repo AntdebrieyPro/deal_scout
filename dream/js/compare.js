@@ -6,7 +6,8 @@
   in bold only when every home has a figure that can be compared. Otherwise a home could look
   the cheapest only because its works are missing, or because its auction is still open.
 
-  Short names: o = one home, id = its id, s = its inputs in Finance, c = the results of Finance.
+  Short names: o = one home, id = its id, s = the inputs of its main simulation,
+  c = the results of Finance.
 */
 
 // How many homes can be compared
@@ -109,13 +110,12 @@ function priceCell(o, text, value) {
 function costRemark(o, s) {
   if (!s.works) return { note: "without works", open: "works", isFair: false };
 
-  // Finance keeps the bid of the day you opened it. Since then, the auction may have gone higher.
+  // A simulation keeps the bid you gave it. Since then, the auction may have gone higher.
   if (isOpenAuction(o) && s.bid < o.price)
     return { note: `bid is now ${eur(o.price)}`, open: "finance", isFair: false };
   if (isOpenAuction(o) && s.bid === o.price)
     return { note: "at the current bid", open: "finance", isFair: false };
 
-  if (worksDiffer(o)) return { note: "other works estimate", open: "works", isFair: true };
   if (s.bid !== o.price) {
     const word = s.sale === "auction" ? "bid" : "price";
     return { note: `with a ${word} of ${eur(s.bid)}`, open: "finance", isFair: true };
@@ -123,22 +123,46 @@ function costRemark(o, s) {
   return { note: "", isFair: true };
 }
 
+// The name of the simulation used for the figures below
+function simCell(o) {
+  const one = mainSim(o.id);
+  return { text: one ? one.name : "Add one", value: null, open: "finance" };
+}
+
 // A figure of Finance. write = how to write it, pick = which one to take from the results.
-function financeCell(o, pick, write) {
-  const s = simState(o);
+// needsLoan = true for a figure that means nothing before the bank loan is filled in.
+function financeCell(o, pick, write, needsLoan = false) {
+  const one = mainSim(o.id);
+  if (!one) return { text: "–", value: null };
+  const s = inputsOf(one);
   if (!s.bid) return { text: "Add price", value: null, open: "finance" };
+  const c = simFull(forMath(s), s.bid);
+  if (needsLoan && !isLoanReady(s, c)) return { text: "Add loan", value: null, open: "finance" };
   const { note, open, isFair } = costRemark(o, s);
-  const value = pick(simFull(s, s.bid));
+  const value = pick(c);
   if (value == null) return { text: "–", value: null };
   return { text: write(value), value: isFair ? value : null, note, open };
 }
 
 // The return needs a rent. Without one it would be very low, and mean nothing.
 function returnCell(o) {
-  const s = simState(o);
-  if (s.bid && !s.coloc) return { text: "Add rent", value: null, open: "finance" };
+  const one = mainSim(o.id);
+  const s = one && inputsOf(one);
+  if (s?.bid && !s.coloc) return { text: "Add rent", value: null, open: "finance" };
   const percent = (value) => value.toFixed(1) + "% /y";
-  return financeCell(o, (c) => c.r10Tot, percent);
+  return financeCell(o, (c) => c.r10Tot, percent, true);
+}
+
+// Do these homes have the same cash and loans? Each simulation has its own: with more cash, the
+// payment is lower, and that says nothing about the home.
+function haveSameLoan(homes) {
+  const loans = homes.map((o) => {
+    const one = mainSim(o.id);
+    if (!one) return null;
+    const s = forMath(inputsOf(one));
+    return [s.own, s.fam, s.famY, s.famRate, s.rate, s.years, s.deed].join();
+  });
+  return loans.every((loan) => loan === loans[0]);
 }
 
 // ---------- The lines ----------
@@ -174,6 +198,11 @@ const COMPARE_LINES = [
     help: "The price divided by the living area. A low price per m² can also mean a lot of works.",
   },
   {
+    title: "Simulation",
+    cell: simCell,
+    help: "The simulation used for the figures below. A home with several uses the main one: you choose it in Finance, with Edit.",
+  },
+  {
     title: "Total project cost",
     cell: (o) => financeCell(o, (c) => c.total, eurF),
     lowest: true,
@@ -181,22 +210,26 @@ const COMPARE_LINES = [
   },
   {
     title: "Bank payment per month",
-    cell: (o) => financeCell(o, (c) => c.pay, eurF),
+    cell: (o) => financeCell(o, (c) => c.pay, eurF, true),
     lowest: true,
-    help: "What you pay the bank each month, with the cash and the loan you filled in in Finance.",
+    needsSameLoan: true,
+    help: "What you pay the bank each month, with the cash and the loan of each simulation. There is only a best when those are the same.",
   },
   {
     title: "Yearly ROI on cash",
     cell: returnCell,
-    help: "What all the cash put in brings per year over 10 years: your own, the family loan and what you pay out of pocket. You can compare it with the stock market.",
+    needsSameLoan: true,
+    help: "What all the cash put in brings per year over 10 years: your own, the family loan and what you pay out of pocket. You can compare it with the stock market. There is only a best when the cash and the loan are the same.",
   },
 ];
 
 // The lines with their cells, for these homes. My needs only when you chose some.
 function compareLines(homes) {
   const lines = COMPARE_LINES.filter((line) => line.title !== "My needs" || hasNeeds());
-  return lines.map(({ title, help, cell, lowest }) => {
-    const cells = homes.map(cell);
+  const isSameLoan = haveSameLoan(homes);
+  return lines.map(({ title, help, cell, lowest, needsSameLoan }) => {
+    let cells = homes.map(cell);
+    if (needsSameLoan && !isSameLoan) cells = cells.map((x) => ({ ...x, value: null }));
     const best = bestOf(
       cells.map((x) => x.value),
       lowest,
@@ -282,6 +315,6 @@ function openCompare() {
     const head = e.target.closest("[data-open]");
     if (head) openHome(head.dataset.open);
     const link = e.target.closest("[data-go]");
-    if (link) openPageFor(link.dataset.home, link.dataset.go);
+    if (link) openHomeSims(link.dataset.home, link.dataset.go);
   };
 }

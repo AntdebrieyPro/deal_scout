@@ -117,14 +117,17 @@ const gainText = (v) => (v == null ? "–" : (v > 0 ? "+" : "") + v.toFixed(0) +
 const rateText = (v) => (v == null ? "–" : v.toFixed(1) + "%");
 const yearText = (v) => (v == null ? "–" : rateText(v) + " /y");
 
+// The type of sale of a home: "auction" (Biddit) or "private"
+const saleOf = (o) =>
+  o.sale_type === "Online auction" || /biddit/.test(o.link || "") ? "auction" : "private";
+
 // Inputs for one home: the starting values, then your shared finances, then this home's own.
 // The last one wins. First time for this home: take the price and type of sale from the listing.
 function simState(o) {
   const s = { ...SIM0, ...(rv("_finance").sim || {}), ...(rv(o.id).sim || {}) };
   if (!rv(o.id).sim) {
     s.bid = o.price || 0;
-    s.sale =
-      o.sale_type === "Online auction" || /biddit/.test(o.link || "") ? "auction" : "private";
+    s.sale = saleOf(o);
   }
   return s;
 }

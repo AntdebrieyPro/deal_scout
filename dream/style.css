@@ -667,16 +667,46 @@ select {
   -webkit-appearance: none;
   appearance: none;
 }
-/* The linked home, under the title of the page. The text is at the top of the field: the rest of
-   its 44px is only there for the finger. */
-select.homeChoice {
-  height: 44px;
-  margin: -20px 0 -4px;
-  padding: 0 24px 12px 0;
-  border-radius: 0;
-  background-color: transparent;
-  background-position: right 2px top 13px;
+/* The name of the open simulation: a tap opens the list */
+.simName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: var(--soft);
+  text-align: left;
+}
+.simName > span {
+  flex: 1;
+  min-width: 0;
+}
+.simName b {
+  font-weight: 650;
+}
+.simName .signed {
+  margin-left: 8px;
   color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+}
+.simName small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.simButtons {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.btn.small.ghost {
+  margin: 0;
 }
 .actions {
   display: flex;

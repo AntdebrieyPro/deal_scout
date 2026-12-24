@@ -34,6 +34,11 @@ function showChosen(box, selector, isChosen) {
   box.querySelectorAll(selector).forEach((b) => b.setAttribute("aria-pressed", isChosen(b)));
 }
 
+// ---------- Ids ----------
+//
+// A new id, made from the time and a random number, so it is never used twice
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
 // ---------- Parts of a form ----------
 //
 // One field of a form: its title, and what you type. settings = the attributes of the field,

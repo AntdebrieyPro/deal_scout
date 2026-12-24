@@ -10,7 +10,9 @@ Deal Scout is the old app (`/deal_scout/`), Dream is the new one (`/deal_scout/d
 - **The all-in-one Simulator page**: Finance has all its figures, spread over four parts.
 - **Small things on the homes**: the "Reviewed" switch, the filter by status in Shortlist, the coloured dot for the age of a listing, the yield on the card, the land area and the date of the last online check.
 
-Homes, statuses, notes, hearts, works and finances do not change: both apps read the same data.
+Homes, statuses, notes, hearts and works do not change: both apps read the same data.
+
+**The figures you typed in the Simulator** are in Dream as "First simulation" and "Manual figures". Dream reads them from the records `_finance`, `_sim` and the record of each home, so keep those records. What you change in Dream is not in Deal Scout.
 
 ## To decide first
 
@@ -42,6 +44,7 @@ One commit per step. After each one: run the checks and open Dream.
    - `js/core/helpers.js`: `stFilter`, `simBuilt`, `items`, `col`, `stColor`, `ageDays`, `ageColor`, and what is about companies (`opps`, `updated`, `ds_mode`).
    - `js/homes/homes.js`: `homeChips`, `homeSubtitle`, `yld`.
    - `js/core/storage.js`: the companies in `loadData`.
+   - `js/homes/simulator-inputs.js`: `simLinked`, `simChoices` and `saveSim`. Keep `simState` and `FIN_KEYS` in `simulator-math.js`: Dream needs them to read your earlier figures.
 6. **Checks:** `index.test.mjs` looks at the old page. Remove those checks. The ones about the icons and the PDF stay.
 7. **Notes:** shorten `CLAUDE.md` and `README.md`: one app, one table of files.
 

@@ -179,8 +179,8 @@ function openHome(id) {
   const badge = $("sheet").querySelector("[data-score]");
   if (badge) badge.onclick = () => openScore(id);
 
-  $("toFinance").onclick = () => openPageFor(id, "finance");
-  $("toWorks").onclick = () => openPageFor(id, "works");
+  $("toFinance").onclick = () => openHomeSims(id, "finance");
+  $("toWorks").onclick = () => openHomeSims(id, "works");
 
   // A home without any known place has no map button
   if ($("seeMap")) $("seeMap").onclick = () => openHomeMap(o);

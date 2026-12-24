@@ -22,6 +22,11 @@ for (const file of [
   "./find.js",
   "./needs.js",
   "./home-page.js",
+  "./overview.js",
+  "./tools.js",
+  "./rates.js",
+  "./simulations.js",
+  "./sim-panels.js",
   "./finance.js",
   "./quotes.js",
   "./works.js",
@@ -31,7 +36,8 @@ for (const file of [
 // Saving is simulated: change only the app's memory
 vm.runInContext(`function setReview(id, patch) { reviews[id] = { ...rv(id), ...patch }; }`, ctx);
 
-// Run a line of code with these reviews, and give back plain data. The home is always h1.
+// Run a line of code with these reviews, and give back plain data. The home is always h1, and its
+// works are the ones of before simulations had a name: their id is the id of the home.
 const home = { id: "h1", title: "House in Rue Exemple", price: 400000 };
 function run(code, reviews = {}) {
   ctx.example = { home, reviews };
@@ -97,71 +103,46 @@ test("A suggestion disappears once it is in the list, and never has a price", ()
   assert.ok(names.every((name) => !/\d/.test(name)));
 });
 
-// The contingency is added by Finance. Copying 57,500 would count it twice.
-test("Use in Finance copies the total without the contingency", () => {
-  const used = run(`(useInFinance(props[0]), rv("h1").sim)`, saved());
-  assert.equal(used.works, 50000);
-  assert.equal(used.bid, 400000);
-  const c = run(`(useInFinance(props[0]), simCalc(simState(props[0]), 400000))`, saved());
-  assert.equal(Math.round(c.worksT), 57500);
+// ---------- The link with Finance ----------
+//
+// A finance simulation of the home, with 15% contingency and its own amount of works
+const finance = {
+  "dream:sim-a": { name: "One", home: "h1", sim: { bid: 400000, cont: 15, works: 80000 } },
+};
+const page = (reviews) => run(`worksHtml(allSims("works")[0])`, reviews);
+
+// The contingency is added by Finance. Giving 57,500 would count it twice.
+test("Finance uses the total without the contingency, and adds it itself", () => {
+  const code = `(() => { const s = forMath(inputsOf(allSims("finance")[0]));
+    return [s.works, Math.round(simCalc(s, s.bid).worksT)]; })()`;
+  assert.deepEqual(run(code, saved(finance)), [50000, 57500]);
+  assert.deepEqual(run(code, finance), [80000, 92000]); // no works simulation: your own amount
 });
 
-test("Use in Finance keeps the other figures of the home, its status and notes", () => {
-  const record = {
-    status: "Shortlisted",
-    notes: "Nice",
-    sim: { bid: 390000, coloc: 1500, works: 1 },
-  };
-  const after = run(`(useInFinance(props[0]), rv("h1"))`, saved({ h1: record }));
-  assert.equal(after.status, "Shortlisted");
-  assert.equal(after.notes, "Nice");
-  assert.equal(after.sim.bid, 390000);
-  assert.equal(after.sim.coloc, 1500);
-});
+test("The page says which finance simulation uses the amount", () => {
+  assert.match(page(saved(finance)), /Finance uses this amount in &quot;One&quot;/);
+  assert.match(page(saved(finance)), /Contingency 15%.*€7,500/s);
+  assert.match(page(saved()), /Every finance simulation of this home will use/);
 
-// Each line: [what it is, reviews, works used in Finance, is there a difference to show?]
-const sim = (works) => ({ h1: { sim: { works } } });
-const comparisons = [
-  ["other amount in Finance", saved(sim(80000)), true],
-  ["same amount", saved(sim(50000)), false],
-  ["no estimate at all", sim(80000), false],
-  ["only lines without an amount", { "dream:h1": { works: [lines[2]] }, ...sim(80000) }, false],
-];
-for (const [name, reviews, expected] of comparisons)
-  test(`Finance and Works differ: ${name} -> ${expected}`, () =>
-    assert.equal(run("worksDiffer(props[0])", reviews), expected));
-
-test("Both pages say it when the amounts differ", () => {
-  const reviews = saved(sim(80000));
-  const works = run("worksHtml(props[0])", reviews);
-  assert.match(works, /Finance uses €80,000/);
-  assert.match(works, /Use €50,000 in Finance/);
-  assert.match(run("worksNote(props[0])", reviews), /works estimate is €50,000/);
-  assert.equal(run("worksNote(props[0])", saved(sim(50000))), "");
-  assert.match(run("worksHtml(props[0])", saved(sim(50000))), /Finance uses this amount/);
-
-  // Manual figures have no home, so there is nothing to compare
-  assert.equal(run("worksNote(null)"), "");
+  // Nobody chose a percentage yet: "€0 untouched" would look like a choice
+  assert.match(page(saved()), /No contingency chosen yet/);
+  assert.ok(!page(saved()).includes("Contingency"));
 });
 
 test("The page says when lines have no amount", () => {
-  assert.match(run("worksHtml(props[0])", saved()), /1 line without an amount is not counted/);
+  assert.match(page(saved()), /1 line without an amount is not counted/);
 });
 
-test("Without a home, the page asks to choose one", () =>
-  assert.match(run("worksHtml(null)"), /Choose a home/));
+test("A new works simulation is empty, and saves nothing until you add a line", () => {
+  assert.match(run(`worksHtml(currentSim("works"))`), /No works yet/);
+  const code = `(() => { const before = Object.keys(reviews).length; const id = worksId();
+    addLine(id, "Roof"); return [before, currentSim("works").id === id, worksLines(id).length]; })()`;
+  assert.deepEqual(run(`(startNew("works"), ${code})`), [0, true, 1]);
+});
 
 test("Names and notes are shown as text, never run as code", () => {
   const bad = [{ id: "x", name: "<b>x</b>", amount: 1, note: "<i>y</i>", source: "guess" }];
-  const html = run("worksHtml(props[0])", { "dream:h1": { works: bad } });
+  const html = page({ "dream:h1": { works: bad } });
   assert.ok(!html.includes("<b>x</b>") && !html.includes("<i>y"));
   assert.ok(!run("lineHtml(worksLines('h1')[0])", { "dream:h1": { works: bad } }).includes("<i>y"));
-});
-
-// Why: Finance and Works both have a home chooser, and both pages stay in the document. With an id,
-// the app always found the one of Finance: in Works, choosing another home did nothing.
-test("The home chooser has no id, because two pages have one", () => {
-  assert.ok(!/\bid=/.test(run(`linkedChoice(props[0], "None")`)));
-  const code = readFileSync(new URL("./works.js", import.meta.url), "utf8");
-  assert.match(code, /\$\("works"\)\.querySelector\("\.homeChoice"\)\.onchange = linkHome/);
 });

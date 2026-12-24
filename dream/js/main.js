@@ -85,9 +85,12 @@ $("gear").onclick = settings;
 
 // When you come back to the app: load the latest data
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && token) loadData();
+  if (document.hidden || !token) return;
+  loadData();
+  loadRate();
 });
 
 // Start: draw the empty page, then ask for the PIN, or show the setup if there is no token
 render();
+loadRate();
 vault ? showLock() : showSetup();

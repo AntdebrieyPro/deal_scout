@@ -23,6 +23,10 @@ for (const file of [
   "./needs.js",
   "./home-page.js",
   "./overview.js",
+  "./tools.js",
+  "./rates.js",
+  "./simulations.js",
+  "./sim-panels.js",
   "./finance.js",
   "./quotes.js",
   "./works.js",
@@ -133,6 +137,7 @@ test("The lines and their order. My needs only when you chose some.", () => {
     "Score",
     "Price",
     "Price per m²",
+    "Simulation",
     "Total project cost",
     "Bank payment per month",
     "Yearly ROI on cash",
@@ -213,7 +218,7 @@ test("Without a rent: no return, but a button to add it", () => {
 
 test("Without a price: nothing is calculated", () => {
   const list = [home("a", null), homes[1]];
-  const reviews = { a: short(), b: sim({ bid: 500000 }) };
+  const reviews = { a: sim({ bid: null }), b: sim({ bid: 500000 }) };
   assert.equal(line("Price", list, reviews).cells[0].text, "–");
   for (const title of ["Total project cost", "Bank payment per month", "Yearly ROI on cash"])
     assert.equal(line(title, list, reviews).cells[0].text, "Add price", title);
@@ -231,11 +236,44 @@ test("An auction calculated at the current bid or lower is never the best", () =
   assert.deepEqual([cell(380000).note, cell(380000).best], ["with a bid of €380k", true]);
 });
 
-test("Another works estimate than in Finance is announced", () => {
+test("Works of the home are used in its cost", () => {
   const works = [{ id: "x", name: "Roof", amount: 70000 }];
-  const reviews = { a: sim({ bid: 400000 }), b: sim({ bid: 500000 }), "dream:a": { works } };
-  const cell = line("Total project cost", homes, reviews).cells[0];
-  assert.deepEqual([cell.note, cell.open], ["other works estimate", "works"]);
+  const reviews = { a: sim({ bid: 400000 }), b: sim({ bid: 500000 }) };
+  const cost = (more) => line("Total project cost", homes, { ...reviews, ...more }).cells[0].text;
+  assert.equal(cost({ "dream:a": { works } }), cost({ a: sim({ bid: 400000, works: 70000 }) }));
+});
+
+// Why: figures nobody chose would look like a real calculation
+test("A home without a simulation: no costs, but a button to add one", () => {
+  const reviews = { a: short(), b: sim({ bid: 500000 }) };
+  const cell = line("Simulation", homes, reviews).cells[0];
+  assert.deepEqual([cell.text, cell.open], ["Add one", "finance"]);
+  for (const title of ["Total project cost", "Bank payment per month", "Yearly ROI on cash"]) {
+    const { cells } = line(title, homes, reviews);
+    assert.equal(cells[0].text, "–", title);
+    assert.ok(!cells[1].best, title);
+  }
+});
+
+// Why: with more cash the payment is lower, and that says nothing about the home
+test("Another cash or loan: no best payment or return, but still a best cost", () => {
+  const own = (id, bid, cash) => ({
+    [`dream:sim-${id}`]: {
+      name: "S",
+      home: id,
+      sim: { bid, sale: "private", works: 50000, coloc: 2000, years: 25, rate: 4, own: cash },
+    },
+  });
+  const bests = (cash) =>
+    ["Total project cost", "Bank payment per month", "Yearly ROI on cash"].map((title) =>
+      line(title, homes, {
+        ...all,
+        ...own("a", 400000, 50000),
+        ...own("b", 500000, cash),
+      }).cells.some((cell) => cell.best),
+    );
+  assert.deepEqual(bests(50000), [true, true, true]);
+  assert.deepEqual(bests(90000), [true, false, false]);
 });
 
 // ---------- The page ----------

@@ -24,17 +24,29 @@ for (const file of [
   "./find.js",
   "./needs.js",
   "./home-page.js",
+  "./overview.js",
   "./tools.js",
+  "./rates.js",
+  "./simulations.js",
+  "./sim-panels.js",
   "./finance.js",
   "./quotes.js",
   "./works.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
-// Run a line of code with these homes and reviews, and give back plain data
+// Saving is simulated: change only the app's memory
+vm.runInContext(`function setReview(id, patch) { reviews[id] = { ...rv(id), ...patch }; }`, ctx);
+
+// Run a line of code with these homes and reviews, and give back plain data.
+// The page starts with a new simulation. The average bank rate is 4%.
 function run(code, homes = [], reviews = {}) {
-  ctx.example = { homes, reviews };
-  vm.runInContext(`mode = "home"; props = example.homes; reviews = example.reviews;`, ctx);
+  ctx.example = structuredClone({ homes, reviews }); // a fresh copy: the code changes it
+  vm.runInContext(
+    `mode = "home"; props = example.homes; reviews = example.reviews;
+     averageRate = { month: "2026-10", rate: 4 }; startNew("finance"); startNew("works");`,
+    ctx,
+  );
   return JSON.parse(vm.runInContext(`JSON.stringify(${code})`, ctx));
 }
 
@@ -92,8 +104,8 @@ const part = (name, isLong = false, inputs = figures, home = "null") =>
 const PARTS = ["costs", "loan", "returns", "years"];
 
 test("The page follows the order of the mockup", () => {
-  const html = run("financeHtml(simLinked())", homes);
-  const order = ["homeChoice", 'class="payments"', "partTabs", 'class="large"', "data-works"];
+  const html = run(`(financePart = "costs", financeHtml(currentSim("finance")))`, homes);
+  const order = ["simName", 'class="payments"', "partTabs", 'class="large"', "data-works"];
   const places = order.map((text) => html.indexOf(text));
   assert.ok(!places.includes(-1), String(places));
   assert.deepEqual(
@@ -140,9 +152,9 @@ test("Every figure of the simulator is still somewhere, with its value", () => {
 
 // Why: the fields are no longer on the page. A field in no form could never be changed again.
 test("Every input is in exactly one form", () => {
+  const manual = `{ home: null, isAverage: false, sim: SIM0 }`;
   const inForms = run(
-    `Object.keys(FINANCE_FORMS).map((name) => formHtml(simLinked().s, null, name)).join("")`,
-    homes,
+    `Object.keys(FINANCE_FORMS).map((name) => formHtml(SIM0, ${manual}, name)).join("")`,
   );
   const fields = [...inForms.matchAll(/data-k="(\w+)"/g)].map((m) => m[1]).sort();
   const expected = run("Object.keys(SIM_FIELDS)").filter((k) => k !== "notaryA");
@@ -160,15 +172,80 @@ test("Every form can be opened from a line, without opening More details", () =>
 });
 
 test("Biddit has its own notary field, with the fixed scale as a hint", () => {
-  const html = run(`formHtml({ ...SIM0, bid: 600000, sale: "auction" }, null, "notary")`);
+  const html = run(`formHtml({ ...SIM0, bid: 600000, sale: "auction" }, { sim: SIM0 }, "notary")`);
   assert.match(html, /data-k="notaryA"/);
   assert.match(html, /placeholder="auto: /);
 });
 
-test("A form says if a change is for all homes", () => {
-  const form = (name) => run(`formHtml(SIM0, null, "${name}")`);
-  assert.match(form("cash"), /Shared by all homes/);
-  assert.ok(!form("price").includes("Shared by all homes"));
+// ---------- What is still empty ----------
+const blank = `currentSim("finance")`;
+
+// Why: €0 would look like a result
+test("A new simulation shows dashes, not €0", () => {
+  for (const name of PARTS) {
+    const html = run(`(financePart = "${name}", isMoreOpen = true, financeHtml(${blank}))`);
+    assert.ok(!/€\d/.test(html.split('class="help">Estimates')[0].replace(/data-\S+/g, "")), name);
+  }
+  assert.match(run(`financeHtml(${blank})`), /Fill in the figures/);
+});
+
+// Filled in: the price, the type of sale and the cash. Then the figures that need more stay empty.
+test("A figure appears once what it needs is filled in", () => {
+  const some = (more) =>
+    `(() => { const s = { ...${blank}.sim, bid: 300000, sale: "private", own: 50000, ${more} };
+      const c = simFull(forMath(s), s.bid);
+      return ["Bid / price", "Bank loan", "Bank / month", "Rent / month"].map((title) => figureFinder(s, c)(title)[1] !== "–"); })()`;
+  assert.deepEqual(run(some("rate: 4")), [true, true, false, false]);
+  assert.deepEqual(run(some("rate: 4, years: 25")), [true, true, true, false]);
+  assert.deepEqual(run(some("rate: null, years: 25, coloc: 900")), [true, true, false, true]);
+});
+
+test("The button Next goes through the empty forms, in order", () => {
+  const next = (from, sim) =>
+    run(`nextForm({ ...${blank}, sim: { ...${blank}.sim, ${sim} } }, "${from}") ?? null`);
+  assert.equal(next("price", ""), "duties");
+  assert.equal(next("duties", ""), "notary");
+  assert.equal(next("duties", `sale: "auction"`), "works"); // Biddit: the scale is known
+  assert.equal(next("cash", "fam: 0"), "bank");
+  assert.equal(next("stocks", ""), "price"); // back to the first empty one
+});
+
+test("All filled in: no Next, and no button to fill in", () => {
+  const full = `{ ...${blank}, sim: { ...SIM0, bid: 300000 } }`;
+  assert.equal(run(`nextForm(${full}, "price") ?? null`), null);
+  assert.ok(!run(`financeHtml(${full})`).includes("Fill in"));
+});
+
+test("The type of sale and the allowance are asked too: nothing is chosen for you", () => {
+  const without = (k) =>
+    run(`emptyForms({ ...${blank}, sim: { ...SIM0, bid: 300000, ${k}: null } })`);
+  assert.deepEqual(without("sale"), ["price"]);
+  assert.deepEqual(without("abat"), ["duties"]);
+  const form = run(`formHtml(${blank}.sim, ${blank}, "price")`);
+  assert.ok(!form.includes('aria-pressed="true"'));
+});
+
+// ---------- The bank rate and the works ----------
+test("The bank rate: Average shows the figure and its source, Manual a field", () => {
+  const form = (isAverage) =>
+    run(`(() => { const one = { ...${blank}, isAverage: ${isAverage} };
+      return formHtml(inputsOf(one), one, "bank"); })()`);
+  assert.match(form(true), /4\.00%.*October 2026.*European Central Bank/s);
+  assert.ok(!form(true).includes('data-k="rate"'));
+  assert.match(form(false), /data-k="rate"/);
+});
+
+test("Works linked to the home: their name and amount, and no field to type another amount", () => {
+  const roof = [{ id: "a", name: "Roof", amount: 50000 }];
+  const reviews = { "dream:works-a": { name: "Light", home: "h2", works: roof } };
+  const code = `(() => { const one = { ...${blank}, home: "h2", sim: { ...SIM0, bid: 1 } };
+    financePart = "costs";
+    return [formHtml(inputsOf(one), one, "works"), financeHtml(one)]; })()`;
+  const [form, page] = run(code, homes, reviews);
+  assert.ok(!form.includes('data-k="works"') && form.includes('data-k="cont"'));
+  assert.match(form, /Light.*€50,000/s);
+  assert.match(page, /Works: €50,000 from "Light"/);
+  assert.match(run(code, homes)[0], /data-k="works"/);
 });
 
 // Antoine's choice: the page says if you can afford it only in Loan
@@ -198,4 +275,6 @@ test("A linked home has a button to open it", () => {
 });
 
 test("A title with < is shown as text, never run as code", () =>
-  assert.ok(!run("financeHtml(simLinked())", homes).includes("<b>x")));
+  assert.ok(
+    !run(`(startNew("finance", "h1"), financeHtml(currentSim("finance")))`, homes).includes("<b>x"),
+  ));

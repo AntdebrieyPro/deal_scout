@@ -150,17 +150,18 @@ const SIMULATION_NOTE =
   "Estimates only. Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first €200,000 if the total price is at most €600,000. Check with your notary, bank and architect.";
 
 // The blue band: address, reference, price, type of sale and date
-function drawSimHeader({ C, P, text, box }, s, o) {
+function drawSimHeader({ C, P, text, box }, s, o, simName) {
   const x = P.left + 14;
   const reference = o ? o.ref || o.reference || o.id : "";
   const today = { day: "numeric", month: "long", year: "numeric" };
   const details = [
     reference && "Ref. " + reference,
+    o && simName,
     "Bid " + pdfEuro(s.bid),
     saleText(s),
     new Date().toLocaleDateString("en-GB", today),
   ];
-  const name = o ? o.address || o.title : "Manual scenario";
+  const name = o ? o.address || o.title : simName || "Manual scenario";
   const maxWidth = P.right - P.left - 28;
   box(P.left, 28, P.right - P.left, 70, C.navy);
   const label = appName().toUpperCase() + "  ·  LOAN SIMULATION";
@@ -322,14 +323,15 @@ function drawSimSection({ C, P, text, card, line, title }, section, number, y) {
 }
 
 // Build the report of a simulation and show it.
-// In: s = inputs, o = linked home (or null), win = the empty tab opened in advance (or null).
-async function simPDF(s, o, win) {
+// In: s = inputs, o = linked home (or null), win = the empty tab opened in advance (or null),
+// simName = the name of the simulation, only in Dream.
+async function simPDF(s, o, win, simName) {
   const doc = await newPdf(win);
   if (!doc) return;
   const c = simFull(s, s.bid);
   const t = pdfTools(doc, 0.2);
   t.page(1, SIMULATION_NOTE, PDF_PAGE.height - 24, PDF_PAGE.right - PDF_PAGE.left - 110);
-  let y = drawSimHeader(t, s, o);
+  let y = drawSimHeader(t, s, o, simName);
   y = drawSimKeyFigures(t, c, y);
   y = drawSimBar(t, s, c, y);
   y = drawSimAssumptions(t, s, c, y);
@@ -338,7 +340,7 @@ async function simPDF(s, o, win) {
   });
 
   // The name of the file keeps only letters, numbers and simple signs
-  const name = ("Loan simulation " + (o ? o.title : "manual"))
+  const name = ("Loan simulation " + (o ? o.title : simName || "manual"))
     .replace(/[^\p{L}\p{N} ._-]/gu, "")
     .replace(/\s+/g, " ")
     .trim()

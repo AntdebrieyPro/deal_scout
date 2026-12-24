@@ -7,11 +7,15 @@
 
   How it works:
     drawFinance()   is called by render(): it writes the whole page again, then connects its buttons
-    financeHtml()   the page: the linked home, the black card, and the open part
+    financeHtml()   the page: the open simulation, the black card, and the open part
     partHtml()      one part: a large figure and its lines
     openForm()      a tap on a line opens a panel, where you change the inputs behind that line
 
-  Short names: s = your inputs, c = the results, o = the linked home, k = the name of one input.
+  The simulation on the page, its name and its home are in simulations.js and sim-panels.js.
+  An input that is still empty is null. It counts as 0 (forMath), and the page says so.
+
+  Short names: one = the simulation, s = its inputs, c = the results, o = the linked home,
+  k = the name of one input.
 */
 
 // ---------- What is open ----------
@@ -61,6 +65,7 @@ const FINANCE_LINES = {
     large: "Bank loan",
     main: [
       ["Bank / month", "bank"],
+      ["Bank rate", "bank"],
       ["Bank vs your limit", "limit"],
       ["Family / month", "family"],
       ["Own cash in", "cash"],
@@ -121,13 +126,95 @@ const FINANCE_FORMS = {
     fields: ["fam", "famY", "famRate"],
     results: ["Family / month", "Bank loan", "Bank / month"],
   },
-  bank: { title: "Bank loan", fields: ["rate", "years"], results: ["Bank loan", "Bank / month"] },
+  bank: { title: "Bank loan", fields: ["years", "rate"], results: ["Bank loan", "Bank / month"] },
   limit: { title: "Your limit", fields: ["cap"], results: ["Bank / month", "Bank vs your limit"] },
   rent: { title: "Rent", fields: ["coloc", "vac"], results: ["Net rent", ...RETURN_RESULTS] },
   running: { title: "Tax & insurance", fields: ["tax", "ins"], results: RETURN_RESULTS },
   growth: { title: "Growth", fields: ["grow", "idx"], results: RETURN_RESULTS },
   stocks: { title: "Stock market", fields: ["stock"], results: ["Stocks at", "ROI 10 years"] },
 };
+
+// ---------- What is still empty ----------
+//
+// The order in which the forms are filled in, with the button Next
+const FORM_ORDER = [
+  "price",
+  "duties",
+  "notary",
+  "works",
+  "deed",
+  "cash",
+  "family",
+  "bank",
+  "limit",
+  "rent",
+  "running",
+  "growth",
+  "stocks",
+];
+
+// Is there something to fill in for input k? Not when the app knows it, or does not need it.
+function isMissing(one, s, k) {
+  if (k === "bid") return s.bid == null || s.sale == null; // the type of sale is in the same form
+  if (k === "reg") return s.abat == null; // the percentage is known, not if you get the allowance
+  if (s[k] != null || k === "grant") return false;
+  if (k === "notary") return s.sale !== "auction"; // Biddit has a fixed scale
+  if (k === "rate") return !one.isAverage;
+  if (k === "famY" || k === "famRate") return s.fam > 0;
+  if (k === "vac") return s.coloc > 0;
+  if (["cont", "wm", "util"].includes(k)) return s.works > 0;
+  return true;
+}
+
+// The forms with something to fill in, in order
+function emptyForms(one) {
+  const s = inputsOf(one);
+  return FORM_ORDER.filter((name) => FINANCE_FORMS[name].fields.some((k) => isMissing(one, s, k)));
+}
+
+// The next form to fill in after this one, or undefined when all the others are done
+function nextForm(one, name) {
+  const others = emptyForms(one).filter((x) => x !== name);
+  return others.find((x) => FORM_ORDER.indexOf(x) > FORM_ORDER.indexOf(name)) || others[0];
+}
+
+// What a figure needs before it means something: [the start of its title, the test].
+// Before that, the page shows a dash: €0 would look like a result. The others need the price.
+const isFilled = (s, ...names) => names.every((k) => s[k] != null);
+const isLoanReady = (s, c) => s.bid > 0 && (!c.bank || (s.years > 0 && isFilled(s, "rate")));
+const FIGURE_NEEDS = [
+  ["Own cash", (s) => isFilled(s, "own")],
+  ["Family loan", (s) => isFilled(s, "fam")],
+  ["Family / month", (s) => s.fam === 0 || isFilled(s, "fam", "famY")],
+  ["Works", (s) => isFilled(s, "works")],
+  ["Contingency", (s) => isFilled(s, "works", "cont")],
+  ["Grants", (s) => isFilled(s, "grant")],
+  ["Duration", (s) => isFilled(s, "wm")],
+  ["Costs during", (s) => isFilled(s, "wm")],
+  ["Maximum bid", (s) => isFilled(s, "cap", "years", "rate")],
+  ["Bank vs", (s, c) => isLoanReady(s, c) && isFilled(s, "cap")],
+  ["Bank rate", (s) => isFilled(s, "rate")],
+  ["Bank /", isLoanReady],
+  ["Bank interest", isLoanReady],
+  ["Rent covers", (s, c) => isLoanReady(s, c) && isFilled(s, "coloc")],
+  ["Rent", (s) => isFilled(s, "coloc")],
+  ["Vacancy", (s) => isFilled(s, "coloc", "vac")],
+  ["Net rental", (s) => s.bid > 0 && isFilled(s, "coloc")],
+  ["Net rent", (s) => isFilled(s, "coloc")],
+  ["Tax &", (s) => isFilled(s, "tax") || isFilled(s, "ins")],
+  ["Value growth", (s) => s.bid > 0 && isFilled(s, "grow")],
+  ["Stocks at", (s) => isFilled(s, "stock")],
+  ["You pay", isLoanReady],
+  ["Yearly ROI", isLoanReady],
+  ["ROI 10", isLoanReady],
+  ["Cash", isLoanReady],
+  ["Gain", isLoanReady],
+  ["My ", isLoanReady],
+];
+function isFigureReady(title, s, c) {
+  const rule = FIGURE_NEEDS.find(([start]) => title.startsWith(start));
+  return rule ? rule[1](s, c) : s.bid > 0;
+}
 
 // One field: its title, what you typed, and its unit. hint = the pale text when it is empty.
 function simField(s, k, hint = "") {
@@ -147,27 +234,36 @@ function signedMoney(amount) {
 }
 
 // The black "Monthly payments" card, pinned at the top while you scroll.
-// In: the results c, and withRent = which side of its switch is chosen.
-function paymentsHtml(c, withRent) {
+// In: the results c, withRent = which side of its switch is chosen, and isReady = false while the
+// price or the loan is missing: then dashes, because €0 per month would look like a result.
+function paymentsHtml(c, withRent, isReady = true) {
+  const money = (amount) => (isReady ? signedMoney(amount) : "–");
   const total = withRent ? -c.after : -c.y1;
   const [bank, family, costs] = withRent ? [c.rb, c.rf, c.rc] : [-c.pay, -c.famPay, c.ncNo];
-  const column = (name, amount) =>
-    `<span><small>${name}</small><b>${signedMoney(amount)}</b></span>`;
-  const isMissing = withRent && !c.revY;
-  return `<p>Monthly payments<b>${signedMoney(total)}</b></p>
+  const column = (name, amount) => `<span><small>${name}</small><b>${money(amount)}</b></span>`;
+  const noRent = isReady && withRent && !c.revY;
+  return `<p>Monthly payments<b>${money(total)}</b></p>
     <div class="rentSwitch">
       <button data-rent="no" aria-pressed="${!withRent}">No rent</button>
       <button data-rent="yes" aria-pressed="${withRent}">With rent</button>
     </div>
     <div class="payColumns">${column("Bank", bank)}${column("Family", family)}${column("Costs", costs)}</div>
-    ${isMissing ? `<small>No rent entered yet. You can add it in Returns.</small>` : ""}`;
+    ${noRent ? `<small>No rent entered yet. You can add it in Returns.</small>` : ""}`;
 }
 
 // A function that finds a figure by the start of its title. It gives [title, value].
 function figureFinder(s, c) {
-  const groups = simGroups(s, c, s.bid, maxBid(s), eurF, false);
-  const figures = [...simBoxes(c), ...groups.flatMap(([, boxes]) => boxes)];
-  return (start) => figures.find(([title]) => title.startsWith(start));
+  const ready = forMath(s);
+  const groups = simGroups(ready, c, ready.bid, maxBid(ready), eurF, false);
+  const figures = [
+    ["Bank rate", (+ready.rate).toFixed(2) + "% /y"],
+    ...simBoxes(c),
+    ...groups.flatMap(([, boxes]) => boxes),
+  ];
+  return (start) => {
+    const [title, value] = figures.find(([name]) => name.startsWith(start));
+    return [title, isFigureReady(title, s, c) ? value : "–"];
+  };
 }
 
 // The small arrow of a line that you can change
@@ -186,8 +282,9 @@ function figureLine([title, value], form) {
 // The warnings of the simulator are about the loan, except one: the allowance you just lose is
 // about the costs. Out: the warnings for this part, as text for the page.
 function warningsHtml(s, c, name) {
+  if (!isFilled(s, "bid", "own")) return ""; // too early to warn
   const isAboutCosts = (text) => text.includes("Allowance cliff");
-  return simWarnings(s, c)
+  return simWarnings(forMath(s), c)
     .filter((text) => name === (isAboutCosts(text) ? "costs" : "loan"))
     .map((text) => `<p class="warning">${text}</p>`)
     .join("");
@@ -203,24 +300,16 @@ const partTabs = (parts, chosen) =>
     )
     .join("")}</div>`;
 
-// The list of homes you can link, under the title of the page. Works uses it too, so it has no id:
-// both pages stay in the document, and an id would only find the first one.
-// none = the text of the first choice, without a home.
-function linkedChoice(o, none) {
-  const options = simChoices(o?.id).map((x) => {
-    const price = x.price ? " · " + eur(x.price) : "";
-    return `<option value="${esc(x.id)}" ${x.id === o?.id ? "selected" : ""}>${esc(x.title)}${price}</option>`;
-  });
-  return `<select class="homeChoice" aria-label="Linked listing">
-    <option value="">${none}</option>${options.join("")}</select>`;
-}
-
-// The open part of the page. In: your inputs, the results, and the linked home or null.
-function partHtml(s, c, o) {
+// The open part of the page. In: the inputs, the results, the linked home or null, the simulation.
+function partHtml(s, c, o, one = {}) {
   // 20 years: the table, and the two rates behind it
   if (financePart === "years") {
-    const rate = (k) => figureLine([SIM_FIELDS[k][0], `${+(s[k] || 0)}% /y`], "growth");
-    return `<div class="tableBox">${simTenYears(s, s.bid, c)}</div>${rate("grow")}${rate("idx")}`;
+    const rate = (k) =>
+      figureLine([SIM_FIELDS[k][0], isFilled(s, k) ? `${+s[k]}% /y` : "–"], "growth");
+    const table = isLoanReady(s, c)
+      ? `<div class="tableBox">${simTenYears(forMath(s), s.bid, c)}</div>`
+      : `<p class="empty">Fill in the price and the bank loan to see the next 20 years.</p>`;
+    return table + rate("grow") + rate("idx");
   }
 
   const find = figureFinder(s, c);
@@ -232,9 +321,13 @@ function partHtml(s, c, o) {
     ? `<button class="large" data-tip="${esc(title)}">${largeText}</button>`
     : `<div class="large">${largeText}</div>`;
 
-  // Only in Costs: the difference with your estimate, and the button to Works
+  // Only in Costs: where the amount of works comes from, and the button to Works
   const isCosts = financePart === "costs";
-  const toWorks = `${worksNote(o)}<button class="btn" data-works>Plan the works budget</button>`;
+  const works = worksOf(one);
+  const source = works
+    ? `<p class="help">Works: ${eurF(worksTotal(works.id))} from "${esc(works.name)}", before contingency.</p>`
+    : "";
+  const toWorks = `${source}<button class="btn ghost" data-works>${works ? "Open these works" : "Plan the works"}</button>`;
   const openHomeButton =
     isCosts && o ? `<button class="btn ghost" data-open>Open listing</button>` : "";
   return `${largeFigure}${lines(main)}<div class="strong">${lines(paidWith)}</div>
@@ -243,14 +336,28 @@ function partHtml(s, c, o) {
     ${isMoreOpen ? lines(more) + openHomeButton : ""}`;
 }
 
-// The whole page. In: the linked home (or null) and your inputs.
-function financeHtml({ o, s }) {
-  const c = simFull(s, s.bid);
+// The button that leads through the empty figures, or nothing when all is filled in
+function fillButton(one, s) {
+  const [first, ...others] = emptyForms(one);
+  if (!first) return "";
+  const text = s.bid ? `Fill in ${others.length + 1} more` : "Fill in the figures";
+  const help = s.bid
+    ? "What is still empty counts as 0."
+    : "Start with the price. What you type is kept.";
+  return `<button class="btn" data-form="${first}">${text}</button><p class="help">${help}</p>`;
+}
+
+// The whole page. In: the open simulation.
+function financeHtml(one) {
+  const s = inputsOf(one);
+  const ready = forMath(s);
+  const c = simFull(ready, ready.bid);
   simLast = c; // for the texts of the ⓘ buttons
-  return `${linkedChoice(o, "Not linked · manual figures")}
-    <div class="payments">${paymentsHtml(c, hasRent)}</div>
+  return `${simBar("finance")}
+    <div class="payments">${paymentsHtml(c, hasRent, isLoanReady(s, c))}</div>
+    ${fillButton(one, s)}
     ${partTabs(FINANCE_PARTS, financePart)}
-    ${partHtml(s, c, o)}
+    ${partHtml(s, c, homeOf(one), one)}
     <p class="help">Estimates only. Fee scale: Biddit Brussels sale conditions; check the allowance, the loan and the works budget with your notary, bank and architect. Your figures are saved in your private data repo.</p>`;
 }
 
@@ -259,13 +366,12 @@ function financeHtml({ o, s }) {
 // leave a page that looks good, but whose buttons are dead.
 function drawFinance() {
   if (!isLoaded()) return setHtml("finance", `<p class="empty">Loading your figures…</p>`);
-  const { o, s } = simLinked();
   const box = $("finance");
 
   // Nothing changed: the page and its buttons are still there
-  if (!setHtml("finance", financeHtml({ o, s }))) return;
+  if (!setHtml("finance", financeHtml(currentSim("finance")))) return;
 
-  box.querySelector(".homeChoice").onchange = linkHome;
+  connectSimBar("finance");
   onTap(box, "[data-part]", (b) => {
     financePart = b.dataset.part;
     openPage("finance");
@@ -280,23 +386,32 @@ function drawFinance() {
   });
   onTap(box, "[data-form]", (b) => openForm(b.dataset.form));
   onTap(box, "[data-tip]", (b) => simTip(b.dataset.tip));
-  onTap(box, "[data-works]", () => openPage("works"));
-  onTap(box, "[data-open]", () => openHome(o.id));
+  onTap(box, "[data-works]", planWorks);
+  onTap(box, "[data-open]", () => openHome(currentSim("finance").home));
 
   // Load the PDF tool in advance, so that the button reacts fast
   loadJsPDF().catch(() => {});
 }
 
-// Another home was chosen in the list, or none. Finance and Works always show the same home.
-function linkHome(e) {
-  setReview("_sim", { linked: e.target.value || null }, true);
-  render();
+// Go to the works of this simulation: the ones it uses, or those of its home, or new ones
+function planWorks() {
+  const one = currentSim("finance");
+  const works = worksOf(one) || (one.home && simsOfHome("works", one.home)[0]);
+  if (works) openSims.works = works.id;
+  else startNew("works", one.home);
+  openPage("works");
 }
 
-// The button "Open PDF", at the top of the page.
+// Can the simulation on the page be printed? Without a price or a loan, the PDF would say €0.
+function isPdfReady() {
+  const s = inputsOf(currentSim("finance"));
+  return isLoanReady(s, simCalc(forMath(s), s.bid || 0));
+}
+
+// The button "Open PDF", at the top of the page
 function openFinancePdf() {
-  const { o, s } = simLinked();
-  simPDF(s, o, openPdfTab());
+  const one = currentSim("finance");
+  simPDF(forMath(inputsOf(one)), homeOf(one), openPdfTab(), one.name);
 }
 
 // ---------- The panel of one form ----------
@@ -307,7 +422,7 @@ function formExtra(s, name) {
     return `<h3>Type of sale</h3>
       <div class="switch wide">
         <button data-sale="auction" aria-pressed="${s.sale === "auction"}">Biddit auction</button>
-        <button data-sale="private" aria-pressed="${s.sale !== "auction"}">Private sale</button>
+        <button data-sale="private" aria-pressed="${s.sale === "private"}">Private sale</button>
       </div>
       <p class="help">This changes the notary fees.</p>`;
   if (name === "duties")
@@ -315,7 +430,7 @@ function formExtra(s, name) {
       <p class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</p>`;
   if (name === "notary")
     return s.sale === "auction"
-      ? `<p class="help">Biddit: leave it empty to use the notary's fixed scale (${bidditNotary(s.bid)}% at this price, incl. Biddit and admin costs).</p>`
+      ? `<p class="help">Biddit: leave it empty to use the notary's fixed scale (${s.bid ? bidditNotary(s.bid) + "% at this price, " : ""}incl. Biddit and admin costs).</p>`
       : `<p class="help">Private sale: notary fees, deed costs and admin, about 1.5–2% of the price.</p>`;
   if (name === "growth")
     return `<p class="help">The value starts at price + works, then grows by the first rate. Rent and costs grow by the second one. More about it: the ⓘ of "Property value", in 20 years.</p>`;
@@ -324,7 +439,8 @@ function formExtra(s, name) {
 
 // The figures at the top of a form. They change while you type.
 function formResults(s, name) {
-  const c = simFull(s, s.bid);
+  const ready = forMath(s);
+  const c = simFull(ready, ready.bid);
   simLast = c;
   const find = figureFinder(s, c);
   const rows = FINANCE_FORMS[name].results
@@ -335,39 +451,82 @@ function formResults(s, name) {
   return rows.join("");
 }
 
-// The form. In: your inputs, the linked home or null, and the name of the form.
-function formHtml(s, o, name) {
+// The bank rate: the average one, or your own
+function rateChoice(one, s) {
+  const button = (value, text) =>
+    `<button data-average="${value}" aria-pressed="${Boolean(one.isAverage) === (value === "yes")}">${text}</button>`;
+  const about = `<b>${averageRate.rate.toFixed(2)}%</b> in ${rateMonth()}: what Belgian banks charged on average for new home loans, fixed for more than 10 years. Source: European Central Bank. It follows each new month.`;
+  return `<h3>Bank rate</h3>
+    <div class="switch wide">${button("yes", "Average")}${button("no", "Manual")}</div>
+    ${
+      one.isAverage
+        ? `<p class="help">${about}</p>`
+        : `<div class="fields one">${simField(s, "rate")}</div>
+      <p class="help">Your own rate stays as it is, for this simulation only.</p>`
+    }`;
+}
+
+// The amount of works: from a works simulation, or your own amount
+function worksChoiceHtml(one) {
+  const choices = worksChoices(one);
+  if (!choices.length) return "";
+  const used = worksOf(one);
+  const rows = choices.map(
+    (works) => `<button class="partLine" data-use-works="${esc(works.id)}">
+      <span>${esc(works.name)}</span>${works.id === used?.id ? `<i class="signed">Used</i>` : ""}<b>${eurF(worksTotal(works.id))}</b></button>`,
+  );
+  const own =
+    used && !one.home
+      ? `<button class="partLine" data-use-works=""><span>Type my own amount</span></button>`
+      : "";
+  return `<h3>From my works simulations</h3>${rows.join("")}${own}
+    ${one.home ? `<p class="help">This home has a works simulation, so its amount is used here. You change it in Works.</p>` : ""}`;
+}
+
+// The form. In: the inputs, the simulation, and the name of the form.
+function formHtml(s, one, name) {
   const { title, fields } = FINANCE_FORMS[name];
   const results = formResults(s, name);
-  const isAuction = s.sale === "auction";
-  const inputs = fields.map((k) => {
+  const works = name === "works" && worksOf(one);
+
+  // Two inputs are not always a field: the rate has a switch, and the works can have their own page
+  const typed = fields.filter((k) => k !== "rate" && !(k === "works" && works));
+  const inputs = typed.map((k) => {
     // Biddit and a private sale each have their own notary field
-    if (k === "notary" && isAuction) return simField(s, "notaryA", "auto: " + bidditNotary(s.bid));
-    return simField(s, k);
+    if (k === "notary" && s.sale === "auction")
+      return simField(s, "notaryA", s.bid ? "auto: " + bidditNotary(s.bid) : "auto");
+    return simField(s, k, k === "reg" ? "12.5" : "");
   });
-  const isShared = FIN_KEYS.includes(fields[0]);
-  const about = isShared ? "Shared by all homes" : o ? `Only for ${o.title}` : "Manual figures";
-  return `<div class="figureForm"><h2>${esc(title)}</h2><p class="muted">${esc(about)}</p>
+  const next = nextForm(one, name);
+  return `<div class="figureForm"><h2>${esc(title)}</h2><p class="muted">Only for this simulation</p>
     <dl class="totals" id="formResults">${results}</dl>
-    <div class="fields ${fields.length === 1 ? "one" : ""}">${inputs.join("")}</div>
+    ${name === "works" ? worksChoiceHtml(one) : ""}
+    <div class="fields ${inputs.length === 1 ? "one" : ""}">${inputs.join("")}</div>
+    ${name === "bank" ? rateChoice(one, s) : ""}
     ${formExtra(s, name)}
-    <button class="btn" id="formDone">Done</button></div>`;
+    ${next ? `<button class="btn" id="formNext">Next: ${esc(FINANCE_FORMS[next].title.toLowerCase())}</button>` : ""}
+    <button class="btn ${next ? "ghost" : ""}" id="formDone">Done</button></div>`;
 }
 
 // Open a form. Every change is saved at once. When the panel closes, the page is drawn again.
 function openForm(name) {
-  const { o, s } = simLinked();
-  openSheet(formHtml(s, o, name));
+  const one = currentSim("finance");
+  const s = inputsOf(one);
+  openSheet(formHtml(s, one, name));
   const sheet = $("sheet");
 
   // Change one input: save it, then show the new figures. The fields stay as they are.
+  // Why not save s: it contains the average rate and the works, which are not yours to keep.
   const change = (k, value) => {
+    const now = currentSim("finance");
+    updateCurrent("finance", { sim: { ...now.sim, [k]: value } });
     s[k] = value;
-    saveSim(s, k, o?.id);
-    $("formResults").innerHTML = formResults(s, name);
+    $("formResults").innerHTML = formResults(inputsOf(currentSim("finance")), name);
   };
+
+  // A field you empty again is unknown, not 0
   sheet.querySelectorAll("[data-k]").forEach((field) => {
-    field.oninput = () => change(field.dataset.k, readSimField(field));
+    field.oninput = () => change(field.dataset.k, field.value.trim() ? readSimField(field) : null);
   });
   onTap(sheet, "[data-sale]", (b) => {
     change("sale", b.dataset.sale);
@@ -377,5 +536,32 @@ function openForm(name) {
     change("abat", !s.abat);
     b.setAttribute("aria-checked", s.abat);
   });
-  $("formDone").onclick = closeSheet;
+
+  // Average or manual. Manual starts with the rate of the moment, and keeps it.
+  onTap(sheet, "[data-average]", (b) => {
+    const isAverage = b.dataset.average === "yes";
+    const now = currentSim("finance");
+    if (isAverage === Boolean(now.isAverage)) return;
+    const { rate } = inputsOf(now);
+    updateCurrent("finance", { isAverage, sim: { ...now.sim, rate } });
+    openForm(name);
+  });
+  onTap(sheet, "[data-use-works]", (b) => {
+    updateCurrent("finance", { worksId: b.dataset.useWorks || null });
+    openForm(name);
+  });
+  // Leaving the form of the duties without a tap on the switch means: no allowance
+  const confirmAllowance = () => {
+    const now = currentSim("finance");
+    if (name === "duties" && now.id && now.sim.abat == null) change("abat", false);
+  };
+  onTap(sheet, "#formNext", () => {
+    confirmAllowance();
+    const next = nextForm(currentSim("finance"), name);
+    next ? openForm(next) : closeSheet();
+  });
+  $("formDone").onclick = () => {
+    confirmAllowance();
+    closeSheet();
+  };
 }

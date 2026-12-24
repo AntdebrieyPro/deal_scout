@@ -109,15 +109,17 @@ The same inputs, calculations, names and one-page PDF as the current simulator, 
 
 Chosen by Antoine after using it: the page stays as clean as the mockup. A tap on a line opens a small form to change it. The black card has a switch No rent / With rent. Each part shows its main lines, the others are behind "More details". Whether the loan is affordable is said only in Loan. To show the figures to family or the bank, the one-page PDF is enough.
 
+**Saved simulations** (asked by Antoine after using it): Finance opens with an empty simulation. You fill it in, give it a name, and link it to a home if you want. Started from the page of a home, it takes the price and the type of sale of the listing, nothing else. Each simulation has its own cash and loan. The bank rate is the average of Belgium (European Central Bank), or typed by hand. A home can have several simulations: Compare uses the main one. Works has its own saved simulations, in the same way.
+
 ### Works
 
 An estimate for one home, to use **before** making an offer.
 
-- Choose a home, then add lines. Each line has a name, an amount and an optional note. Amounts include VAT, as in the simulator.
+- Add lines, then give the simulation a name and link it to a home. Each line has a name, an amount and an optional note. Amounts include VAT, as in the simulator.
 - **Suggested lines**, without any amount: roof and insulation, façade, windows, electricity, plumbing and heating, kitchen, bathroom, floors and paint, splitting into units, architect and permits. The app never invents a price.
 - Each line is marked **rough guess** or **from a professional**, so it is clear how solid the total is.
 - At the bottom: total of the lines, contingency (the % from Finance) and the total with contingency.
-- **One total, not two:** the button "Use in Finance" copies the total of the lines to the "Works" amount of the simulator, which adds the contingency itself. If the two differ later, both pages say so. Nothing is replaced without a tap.
+- **One total, not two:** once saved and linked to a home, the total of the lines is used in every Finance simulation of that home, which adds the contingency itself. Without works for that home, you type an amount in Finance.
 - **Later, after buying:** each line also gets its signed quote and what was paid, as in the mockup. The lines are stored so that these can be added without redoing the estimate.
 
 ### My search

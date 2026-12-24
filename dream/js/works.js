@@ -6,10 +6,10 @@
   Before an offer, it is an estimate. Later, its quotes and payments are compared with it.
   The app never suggests a price: a wrong price would look like a real one.
 
-  Link with Finance: "Use in Finance" copies the total WITHOUT the contingency, because Finance adds
-  it itself. Nothing is copied without a tap. If both amounts differ later, both pages say so.
+  Link with Finance: a works simulation gives its total to the finance simulations of the same home
+  (see worksOf in simulations.js). WITHOUT the contingency, because Finance adds it itself.
 
-  Short names: o = the linked home (the same as in Finance), id = its id, s = the inputs of Finance.
+  Short names: one = the works simulation on the page, id = its id.
 */
 
 // Works you may forget. Only names, without any price.
@@ -42,10 +42,10 @@ let worksPart = "budget";
 
 // ---------- The lines ----------
 //
-// They are saved in the same record as the hearts (see home-page.js). A line is:
+// They are saved in the record of their simulation (see simulations.js). A line is:
 //   { id, name, amount, source, note, quotes, payments }     amount = null when it is not known yet
 // allLines gives everything that is saved, worksLines leaves out the lines that are still empty.
-const allLines = (id) => rv(heartsKey(id)).works || [];
+const allLines = (id) => rv(simKey(id)).works || [];
 const worksLines = (id) =>
   allLines(id).filter(
     (line) =>
@@ -56,10 +56,7 @@ const worksLines = (id) =>
       partsOf(line, "payments").length,
   );
 
-const saveLines = (id, works) => setReview(heartsKey(id), { works }, true);
-
-// A new id, made from the time and a random number, so it is never used twice
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const saveLines = (id, works) => setReview(simKey(id), { works }, true);
 
 // Add a line, and give back its id
 function addLine(id, name) {
@@ -104,29 +101,24 @@ function worksTotals(lines, percent) {
   };
 }
 
-// The total of the estimate of home o, without the contingency
-const worksTotal = (o) => worksTotals(worksLines(o.id), 0).total;
+// The total of a works simulation, without the contingency
+const worksTotal = (id) => worksTotals(worksLines(id), 0).total;
 
 // ---------- The link with Finance ----------
 //
-// Copy the total to the "Works" amount of Finance. The other figures of the home stay.
-function useInFinance(o) {
-  const s = simState(o);
-  s.works = worksTotal(o);
-  saveSim(s, "works", o.id);
-}
+// The finance simulations that use these works
+const usedIn = (one) => allSims("finance").filter((x) => worksOf(x)?.id === one.id);
 
-// Does Finance use another amount than your estimate? Without an estimate, there is nothing to compare.
-function worksDiffer(o) {
-  const total = worksTotal(o);
-  return total > 0 && Math.round(total) !== Math.round(simState(o).works);
-}
+// The contingency in %, from the first finance simulation that uses these works. Or 0.
+const contingencyOf = (one) => usedIn(one)[0]?.sim.cont || 0;
 
-// The message in Finance when the amounts differ, or nothing
-function worksNote(o) {
-  if (!o || !worksDiffer(o)) return "";
-  return `<p class="notice"><span>Your works estimate is ${eurF(worksTotal(o))}, before contingency.</span>
-    <button data-works>Open Works</button></p>`;
+// Where the amount goes, in words
+function usedText(one) {
+  const names = usedIn(one).map((x) => `"${x.name || SIM_WORDS.finance.fresh}"`);
+  if (names.length) return "✓ Finance uses this amount in " + esc(names.join(", ")) + ".";
+  if (one.isDraft) return "Finance can use this amount once you save these works.";
+  if (one.home) return "Every finance simulation of this home will use this amount.";
+  return "Link a home, and its finance simulations use this amount.";
 }
 
 // ---------- The page ----------
@@ -155,39 +147,35 @@ function forecastHtml(lines, percent) {
     <b>${eurF(totals.forecast)}</b></div>`;
 }
 
-// How the budget is made up, and the button to Finance
-function totalsHtml(o, lines) {
-  const s = simState(o);
-  const totals = worksTotals(lines, s.cont);
-  // Without a budget there is nothing to copy, but a signed quote already gives a forecast
-  if (!totals.total) return budgetTotals(lines).forecast ? forecastHtml(lines, s.cont) : "";
+// How the budget is made up, and where it is used
+function totalsHtml(one, lines) {
+  const percent = contingencyOf(one);
+  const totals = worksTotals(lines, percent);
+  // Without a budget there is nothing to add up, but a signed quote already gives a forecast
+  if (!totals.total) return budgetTotals(lines).forecast ? forecastHtml(lines, percent) : "";
   const row = (title, amount, look = "") =>
     `<div class="${look}"><dt>${title}</dt><dd>${eurF(amount)}</dd></div>`;
   const { missing } = totals;
   const noun = missing === 1 ? "line without an amount is" : "lines without an amount are";
-  const finance = worksDiffer(o)
-    ? `<p class="help">Finance uses ${eurF(s.works)} for the works of this home.</p>
-      <button class="btn" id="useInFinance">Use ${eurF(totals.total)} in Finance</button>`
-    : `<p class="help">✓ Finance uses this amount.</p>`;
-  return `${forecastHtml(lines, s.cont)}<dl class="totals">
+  const contingency = percent
+    ? row(`Contingency ${+percent}%`, totals.contingency) +
+      row("Total with contingency", totals.withContingency, "strong")
+    : "";
+  return `${forecastHtml(lines, percent)}<dl class="totals">
       ${row("Rough guesses", totals.guess)}
       ${row("From a professional", totals.pro)}
       ${row("Total of the lines", totals.total, "strong")}
-      ${row(`Contingency ${+s.cont}%`, totals.contingency)}
-      ${row("Total with contingency", totals.withContingency, "strong")}
+      ${contingency}
     </dl>
     ${missing ? `<p class="warning">${missing} ${noun} not counted.</p>` : ""}
-    ${finance}
-    <p class="help">Finance adds the contingency itself, so only the total of the lines is copied. You can change the % there. Grants are in Finance too.</p>`;
+    <p class="help">${usedText(one)}</p>
+    <p class="help">Finance adds the contingency (extra for surprises) itself. You choose its % there, and the grants too.</p>`;
 }
 
-// The page. In: the linked home, or null.
-function worksHtml(o) {
-  const choice = linkedChoice(o, "Choose a home");
-  if (!o)
-    return `${choice}<p class="empty">Choose a home to estimate its works, line by line, before you make an offer.</p>`;
-  const lines = worksLines(o.id);
-  const top = `${choice}${partTabs(WORKS_PARTS, worksPart)}`;
+// The page. In: the works simulation.
+function worksHtml(one) {
+  const lines = one.id ? worksLines(one.id) : [];
+  const top = `${simBar("works")}${partTabs(WORKS_PARTS, worksPart)}`;
   if (worksPart === "quotes") return top + quotesHtml(lines);
   if (worksPart === "payments") return top + paymentsListHtml(lines, todayText());
 
@@ -199,45 +187,51 @@ function worksHtml(o) {
   ]);
   const list = lines.length
     ? card + lines.map(lineHtml).join("")
-    : `<p class="muted">No works yet. Tap below what this home needs, then add your own amounts. The app never suggests a price.</p>`;
+    : `<p class="muted">No works yet. Tap below what is needed, then add your own amounts. The app never suggests a price.</p>`;
   const ideas = suggestedLines(lines).map(
     (idea) => `<button data-idea="${esc(idea)}">+ ${esc(idea)}</button>`,
   );
-  return `${top}${list}${totalsHtml(o, lines)}
+  return `${top}${list}${totalsHtml(one, lines)}
     <section><h2>Add works</h2>
       <div class="statuses">${ideas.join("")}<button data-idea="">+ Something else</button></div>
     </section>`;
 }
 
+// The id of the works on the page. New works get their record here, when you add the first line.
+const worksId = () => currentSim("works").id || updateCurrent("works", {});
+
+// Add a line of works with this name, and open it
+function startLine(name) {
+  const id = worksId();
+  openLine(id, addLine(id, name));
+}
+
 // The + at the top of the page: a line of works, a quote or a payment, depending on the open part
-function addToWorks(id) {
-  if (worksPart === "budget") openLine(id, addLine(id, ""));
-  else choosePartLine(id, worksPart);
+function addToWorks() {
+  if (worksPart === "budget") return startLine("");
+  const { id } = currentSim("works");
+  if (id) choosePartLine(id, worksPart);
+  else toast("First add the works in Budget");
 }
 
 // Draw the Works tab. Called by render().
 function drawWorks() {
   if (!isLoaded()) return setHtml("works", `<p class="empty">Loading your works…</p>`);
-  const { o } = simLinked();
-  setHtml("works", worksHtml(o));
-  $("works").querySelector(".homeChoice").onchange = linkHome;
-  $("addWork").onclick = () => addToWorks(o.id);
+  const one = currentSim("works");
+  setHtml("works", worksHtml(one));
+  connectSimBar("works");
+  $("addWork").onclick = addToWorks;
   $("works").onclick = (e) => {
     const part = e.target.closest(".partTabs [data-part]");
     if (part) {
       worksPart = part.dataset.part;
       return openPage("works");
     }
-    tapPart(o?.id, e, closeSheet);
+    tapPart(one.id, e, closeSheet);
     const line = e.target.closest("[data-line]");
-    if (line) openLine(o.id, line.dataset.line);
+    if (line) openLine(one.id, line.dataset.line);
     const idea = e.target.closest("[data-idea]");
-    if (idea) openLine(o.id, addLine(o.id, idea.dataset.idea));
-    if (e.target.closest("#useInFinance")) {
-      useInFinance(o);
-      render();
-      toast("Finance updated");
-    }
+    if (idea) startLine(idea.dataset.idea);
   };
 }
 

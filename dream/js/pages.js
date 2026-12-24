@@ -45,24 +45,16 @@ function openPage(id) {
   scrollTo({ top: 0 });
 }
 
-// Open Finance or Works for one home (buttons on the page of a home)
-function openPageFor(id, pageId) {
-  setReview("_sim", { linked: id }, true);
-  page = pageId;
-  closeSheet();
-  scrollTo({ top: 0 });
-}
-
 // The top of the page: its title, the date of the listings, and the button that belongs to the page.
-// Finance and Works show the linked home under the title instead of the date.
+// Finance and Works show the name of the simulation under the title instead of the date.
 // Their buttons wait until your data is loaded, because they need it.
 function drawHeader() {
-  const hasHome = page === "finance" || page === "works";
+  const hasSim = page === "finance" || page === "works";
   $("pageTitle").textContent = PAGES.find(([id]) => id === page)[1];
   $("sub").textContent = propsUpdated ? "Updated " + fmtDate(propsUpdated) : "";
-  $("sub").hidden = hasHome;
-  $("openPdf").hidden = page !== "finance" || !isLoaded();
-  $("addWork").hidden = page !== "works" || !isLoaded() || !simLinked().o;
+  $("sub").hidden = hasSim;
+  $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
+  $("addWork").hidden = page !== "works" || !isLoaded();
 }
 
 // Redraw the bar and the open page, from the app's memory

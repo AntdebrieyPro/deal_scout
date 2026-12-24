@@ -12,7 +12,7 @@
     paid       the payments you made
     forecast   what it will probably cost: the signed quotes, or the budget while nothing is signed
 
-  Short names: id = the id of the home, kind = "quotes" or "payments".
+  Short names: id = the id of the works simulation, kind = "quotes" or "payments".
 */
 
 // The words of the form of each kind. flag = the name of its switch in the data.
@@ -117,6 +117,7 @@ function contingencyText({ budget, forecast }, percent) {
     return { text: `${eurF(used - contingency)} more than budget and contingency`, isOver: true };
   if (used > 0)
     return { text: `${eurF(used)} of the ${eurF(contingency)} contingency used`, isOver: false };
+  if (!percent) return { text: "No contingency chosen yet", isOver: false };
   return { text: `Contingency of ${eurF(contingency)} untouched`, isOver: false };
 }
 
