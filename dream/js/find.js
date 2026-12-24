@@ -140,6 +140,9 @@ function drawFind() {
   $("mapBox").hidden = !onMap;
   $("list").hidden = onMap;
 
+  // Compare: only on the Shortlist, from two homes. Not on the map, which needs all the height.
+  $("compareButton").hidden = onMap || tab !== "short" || shortlist().length < 2;
+
   // The two sorting buttons
   $("sort")
     .querySelectorAll("button")

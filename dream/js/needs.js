@@ -77,12 +77,14 @@ function compareFigure(value, isEnough) {
   return isEnough(figure) ? "met" : "not met";
 }
 
+// Is this an auction where you can still bid?
+const isOpenAuction = (o) => o.sale_type === "Online auction" && !isGone(o);
+
 // The price. During an auction the bids can still go up, so a price below your limit proves
 // nothing yet: unknown. A price above it is already too high.
 function comparePrice(o, highest) {
   const result = compareFigure(o.price, (price) => price <= highest);
-  const isRunning = o.sale_type === "Online auction" && !isGone(o);
-  return isRunning && result === "met" ? "unknown" : result;
+  return isOpenAuction(o) && result === "met" ? "unknown" : result;
 }
 
 // The type. A text that is not one of the three types is unknown.

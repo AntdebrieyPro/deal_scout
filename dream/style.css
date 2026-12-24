@@ -810,6 +810,98 @@ select {
   min-height: 90px;
 }
 
+/* ---------- Compare ---------- */
+/* The homes to choose from, on one line that you can move sideways */
+.choices {
+  display: flex;
+  gap: 8px;
+  margin: 12px -20px 16px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.choices button {
+  flex: none;
+  max-width: 190px;
+  height: 44px;
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 22px;
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.choices button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #ffffff;
+}
+#compareButton {
+  margin: 4px 0 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 10px;
+}
+/* The names of the homes stay at the top while you scroll. The top of the panel is 56px high.
+   -52px: the photo (84px), the status (16px) and the gaps (8px) slide behind it, the names stay. */
+.columns.heads {
+  position: sticky;
+  top: -52px;
+  z-index: 1;
+  padding-bottom: 8px;
+  background: #ffffff;
+}
+.compareHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+.compareHead .title {
+  font-size: 14px;
+  line-height: 18px;
+}
+.compareHead small,
+.cell small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.compareLine {
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.compareTitle {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+}
+.compareLine .help {
+  margin: 0 0 10px !important;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-size: 16px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.cell .best {
+  font-weight: 750;
+}
+/* Underlined: a tap opens Finance or Works */
+.cell.toPage small,
+.cell.toPage span:only-child {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* The 20-year table */
 .tbl {
   width: 100%;

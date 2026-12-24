@@ -35,6 +35,9 @@ $("sort").onclick = (e) => {
   render();
 };
 
+// Tap on "Compare my shortlist" in Find
+$("compareButton").onclick = openCompare;
+
 // Typing in the search field
 $("search").oninput = (e) => {
   searchText = e.target.value;
@@ -50,8 +53,9 @@ document.querySelector("main").onclick = (e) => {
   openHome(id);
 };
 
-// Tap on "See all in Find" on the Home tab: open Find on To review
+// Tap on "Compare my shortlist" on the Home tab, or on "See all in Find": open Find on To review
 $("overview").onclick = (e) => {
+  if (e.target.closest("[data-compare]")) return openCompare();
   if (!e.target.closest("[data-all]")) return;
   tab = "todo";
   openPage("find");

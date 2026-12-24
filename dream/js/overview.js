@@ -89,7 +89,7 @@ function homeLine(o, text, end) {
   </button>`;
 }
 
-// The shortlist: the first home large, the others in two columns
+// The shortlist: the first home large, the others in two columns. From two homes: Compare.
 function shortlistHtml() {
   const list = shortlist();
   if (!list.length)
@@ -98,7 +98,8 @@ function shortlistHtml() {
   const [first, ...others] = list;
   const cards = others.map((o) => stepCard(o, 150)).join("");
   return `<section><h2>My shortlist</h2>${stepCard(first, 240)}
-    ${cards ? `<div class="gallery even">${cards}</div>` : ""}</section>`;
+    ${cards ? `<div class="gallery even">${cards}</div>` : ""}
+    ${cards ? `<button class="btn ghost" data-compare>Compare my shortlist</button>` : ""}</section>`;
 }
 
 // The auctions that end soon, or nothing if there are none
