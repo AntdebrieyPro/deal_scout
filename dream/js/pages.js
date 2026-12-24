@@ -45,11 +45,11 @@ function openPage(id) {
   scrollTo({ top: 0 });
 }
 
-// A tap on the bar at the bottom. Finance always starts blank: the simulations you made, also the
-// ones without a name yet, are in its list "My simulations".
-// Why not in openPage: it is also used inside Finance, which must keep the simulation you see.
+// A tap on the bar at the bottom. Finance and Works always start blank: the simulations
+// you made, also the ones without a name yet, are in the list at the top of their page.
+// Why not in openPage: it is also used inside these pages, which must keep what you see.
 function openTab(id) {
-  if (id === "finance") startNew("finance");
+  if (id in openSims) startNew(id); // only Finance and Works have simulations
   openPage(id);
 }
 

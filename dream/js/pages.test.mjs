@@ -50,7 +50,15 @@ test("A tap on Finance opens a blank simulation, without a home. The one before 
 test("Changing something on the page itself keeps the simulation", () =>
   assert.equal(run(`openPage("finance")`)[1].id, "sim-a"));
 
-test("The other tabs change no simulation", () => {
+test("A tap on Works opens blank works. The ones before stay in the list, and Finance is not touched.", () => {
   const [page, one, works] = run(`openTab("works")`);
-  assert.deepEqual([page, one.id, works], ["works", "sim-a", "works-a"]);
+  assert.deepEqual([page, one.id, works], ["works", "sim-a", null]);
+  assert.equal(run(`openTab("works"); page = allSims("works").length`)[0], 1);
+});
+
+test("Home and Find change no simulation", () => {
+  for (const id of ["overview", "find"]) {
+    const [page, one, works] = run(`openTab("${id}")`);
+    assert.deepEqual([page, one.id, works], [id, "sim-a", "works-a"]);
+  }
 });
