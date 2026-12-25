@@ -1535,6 +1535,7 @@ select {
   display: grid;
   justify-items: center;
   gap: 3px;
+  margin: 0 2px;
   padding: 6px 0;
   border-radius: 14px;
 }
@@ -1564,6 +1565,24 @@ select {
 }
 .weekDays .auction {
   background: var(--warn);
+}
+/* A day with something to do has a soft background, so that you see it without looking for the dot:
+   blue = a visit, orange = the end of an auction, white = the rest. A little stronger than the soft
+   colours at the top of this file, which would disappear on the gray of the calendar. */
+.weekDays [data-look] {
+  background: #ffffff;
+}
+.weekDays [data-look~="visit"] {
+  background: #d6e8f0;
+  color: var(--sky);
+}
+.weekDays [data-look~="auction"] {
+  background: #fbe0ce;
+  color: var(--warn);
+}
+.weekDays [data-look~="visit"] small,
+.weekDays [data-look~="auction"] small {
+  color: inherit;
 }
 /* The day you tapped is black: a dark dot would disappear on it */
 .weekDays [aria-pressed="true"] .busy {

@@ -216,7 +216,7 @@ function todoLook(item) {
   return item.kind === "own" && isVisit(item) ? "visit" : "";
 }
 
-// The dot under a day: "" = nothing to do. With several things, the auction wins: it is the only
+// The dot and the soft colour of a day: "" = nothing to do. With several things, the auction wins: it is the only
 // one you cannot move.
 function dayLook(items, day) {
   const looks = items.filter((item) => item.date === day && !item.doneOn).map(todoLook);
@@ -238,7 +238,7 @@ function weekHtml(items, today = todayText()) {
   const buttons = days.map((day) => {
     const look = dayLook(items, day);
     const name = dayText(day, { weekday: "long", day: "numeric", month: "long" });
-    return `<button data-day="${day}" aria-pressed="${day === agendaDay}" aria-label="${name}${look ? ", something to do" : ""}"
+    return `<button data-day="${day}" ${look ? `data-look="${look}"` : ""} aria-pressed="${day === agendaDay}" aria-label="${name}${look ? ", something to do" : ""}"
       ${day === today ? 'aria-current="date"' : ""}><small>${dayText(day, { weekday: "short" })}</small>
       <b>${dayText(day, { day: "numeric" })}</b><i ${look ? `class="${look}"` : ""}></i></button>`;
   });

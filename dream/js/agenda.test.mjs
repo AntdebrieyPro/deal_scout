@@ -378,3 +378,10 @@ test("The colours are on the lines and in the strip of days", () => {
   assert.ok(html.includes('class="tick visit"'));
   assert.ok(html.includes('class="busy visit"'));
 });
+
+test("The whole day has the colour of what happens, and a free day has none", () => {
+  const visit = [{ kind: "own", title: "Visit", date: today }];
+  const html = run(`weekHtml(${JSON.stringify(visit)}, "${today}")`);
+  assert.equal(html.match(/data-look="busy visit"/g).length, 1);
+  assert.equal(html.match(/data-look=/g).length, 1); // the six other days are free
+});
