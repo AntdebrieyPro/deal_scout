@@ -362,7 +362,7 @@ test("The button Next goes through the empty forms, in order", () => {
   assert.equal(next("duties", ""), "notary");
   assert.equal(next("duties", `sale: "auction"`), "works"); // Biddit: the scale is known
   assert.equal(next("cash", "fam: 0"), "bank");
-  assert.equal(next("stocks", ""), "price"); // back to the first empty one
+  assert.equal(next("growth", ""), "price"); // back to the first empty one
 });
 
 test("All filled in: no Next, and no button to fill in", () => {
@@ -527,4 +527,91 @@ test("Your area: kept in a copy, gone after a reset or for another home", () => 
   assert.equal(after(`"h1"`, `linkHome("finance", "h2")`), null);
   // Typed without a home, then linked: what you typed stays
   assert.equal(after("null", `linkHome("finance", "h1")`), 200);
+});
+
+// ---------- The steps of "Fill in the figures" ----------
+//
+// Antoine's rule: the deed costs are a % of the bank loan, so they come after it
+test("The order of the steps: what it costs, how you pay it, what it brings in", () =>
+  assert.deepEqual(run("FORM_ORDER"), [
+    "price",
+    "duties",
+    "notary",
+    "works",
+    "cash",
+    "family",
+    "bank",
+    "deed",
+    "rent",
+    "running",
+    "growth",
+  ]));
+
+test("Every form is a step, once", () =>
+  assert.deepEqual(run("[...FORM_ORDER].sort()"), run("Object.keys(FINANCE_FORMS).sort()")));
+
+const step = (name, sim = "") =>
+  run(`(() => { const one = { ...${blank}, sim: { ...${blank}.sim, ${sim} } };
+    return formHtml(inputsOf(one), one, "${name}"); })()`);
+
+test("Back is next to Agree and continue, except on the first step", () => {
+  assert.match(step("deed"), /id="formBack">Back<.*id="formNext">Agree and continue</s);
+  assert.match(step("deed"), /Step 8 of 11/);
+  assert.ok(!step("price").includes("formBack"));
+  assert.equal(run(`previousForm("deed")`), "bank");
+  assert.equal(run(`previousForm("price") ?? null`), null);
+});
+
+test("The last step says finish. A complete form has only Done.", () => {
+  const last = run(`(() => { const one = { ...${blank}, sim: { ...SIM0, bid: 1, stock: null } };
+    return formHtml(inputsOf(one), one, "growth"); })()`);
+  assert.match(last, /id="formNext">Agree and finish</);
+  const done = run(`formHtml({ ...SIM0, bid: 1 }, { sim: { ...SIM0, bid: 1 } }, "deed")`);
+  assert.ok(done.includes(">Done<") && !done.includes("formBack") && !done.includes("Agree"));
+});
+
+test("A box is only shown when it matters: no works, no loan or no rent, no details", () => {
+  const hidden = (name, sim) =>
+    [...step(name, sim).matchAll(/data-box="(\w+)" hidden/g)].map((found) => found[1]);
+  assert.deepEqual(hidden("works", "works: 0"), ["cont", "grant", "wm", "util"]);
+  assert.deepEqual(hidden("works", "works: 5000"), []);
+  assert.deepEqual(hidden("family", "fam: 0"), ["famY", "famRate"]);
+  assert.deepEqual(hidden("family", "fam: 50000"), []);
+  assert.deepEqual(hidden("rent", "coloc: 0"), ["vac"]);
+});
+
+// Why: a contingency of 0% saved while there are no works would stay 0% once there are works
+test("Agreeing never saves a suggestion you could not see", () => {
+  const kept = (sim, suggested) => run(`visibleOnly({ ...SIM0, ${sim} }, ${suggested})`);
+  assert.deepEqual(kept("works: 0", "{ works: 0, cont: 0, wm: 0 }"), { works: 0 });
+  assert.deepEqual(kept("works: 9", "{ cont: 0, wm: 0 }"), { cont: 0, wm: 0 });
+});
+
+test("The figures of a step: what it changes, and no empty dash before the loan is known", () => {
+  const early = `bid: 300000, sale: "private", reg: 12.5, abat: false`;
+  const results = (name, sim) => step(name, sim).match(/id="formResults">(.*?)<\/dl>/s)[1];
+  // By hand: 12.5% of 300,000 = 37,500
+  assert.match(results("duties", early), /Registration duties 12.5%.*€37,500.*Total project cost/s);
+  assert.ok(!results("duties", early).includes("–"));
+  assert.ok(!results("duties", early).includes("Bank / month"));
+  assert.match(
+    results("deed", early + ", own: 0, years: 25"),
+    /Mortgage deed costs.*Bank \/ month/s,
+  );
+  // Without a price there is nothing yet: one line, so that the box is not empty
+  assert.equal(results("price").match(/<dt>/g).length, 1);
+});
+
+test("The allowance: said when the price is too high for it", () => {
+  assert.match(step("duties", "bid: 640000"), /does not apply/);
+  assert.ok(!step("duties", "bid: 600000").includes("does not apply"));
+});
+
+// Why: "todo" was also the name of a line of the agenda, so its layout squashed the type of sale
+test("The highlight of a box has names that no other part of the app uses", () => {
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  const form = step("price") + step("deed");
+  const looks = new Set([...form.matchAll(/class="mark (\w+)"/g)].map((found) => found[1]));
+  assert.equal(looks.size, 2);
+  for (const look of looks) assert.ok(!new RegExp(`(^|[\\s,])\\.${look}\\b`, "m").test(css), look);
 });

@@ -64,7 +64,7 @@ test("What belongs to the project starts at 0, also if another simulation has an
 
 test("What is common comes from your latest simulation that has it", () => {
   assert.deepEqual(suggested("cash", {}, earlier), { own: 60000 });
-  assert.deepEqual(suggested("limit", {}, earlier), { cap: 1800 }); // empty in the latest one
+  assert.equal(suggested("bank", {}, earlier).cap, 1800); // empty in the latest one
   assert.equal(suggested("running", {}, earlier).tax, 900);
   assert.equal(suggested("duties", {}, earlier).abat, true);
 });
@@ -73,7 +73,6 @@ test("Without an earlier one: the usual figures, but never your own cash, limit 
   assert.deepEqual(suggested("deed"), { deed: 2 });
   assert.deepEqual(suggested("bank"), { years: 25 });
   assert.deepEqual(suggested("cash"), {});
-  assert.deepEqual(suggested("limit"), {});
   assert.equal(suggested("duties").abat, false);
 });
 
@@ -92,16 +91,16 @@ test("What you typed is never replaced, and a complete form gets no suggestions"
 });
 
 test("The form shows what to fill in, what is suggested, and what is already done", () => {
-  assert.match(form("cash"), /class="mark todo".*To fill in.*data-k="own"/s);
+  assert.match(form("cash"), /class="mark toFill".*To fill in.*data-k="own"/s);
   const works = form("works", { works: 5000 });
   assert.equal(works.match(/class="mark guess"/g).length, 4);
   assert.match(works, /value="5,000"/);
-  assert.match(form("price"), /class="mark todo".*data-sale/s);
+  assert.match(form("price"), /class="mark toFill".*data-sale/s);
 });
 
 test("The button: Agree and continue while there is something to do, otherwise Done", () => {
   assert.match(form("works"), /id="formNext">Agree and continue</);
-  assert.match(form("works"), /Next: mortgage deed costs/);
+  assert.match(form("works"), /Next: own cash/);
   const full = run(`formHtml({ ...SIM0, bid: 1 }, { sim: { ...SIM0, bid: 1 } }, "works")`);
   assert.ok(!full.includes("Agree") && full.includes(">Done<"));
 });

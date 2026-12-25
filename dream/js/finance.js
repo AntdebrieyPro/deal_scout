@@ -28,51 +28,77 @@ let hasRent = false; // the black card: false = no rent, true = with rent
 //
 // One form per subject. fields = the names of its inputs, their titles are in SIM_FIELDS.
 // results = the figures that change while you type, shown at the top of the form.
-const COST_RESULTS = ["Total project cost", "Bank / month"];
+// The order of this list is the order of the steps, with the button "Agree and continue":
+// first what the home costs, then how you pay it, then what it brings in.
+// The deed costs are a % of the bank loan, so they come after it.
 const RETURN_RESULTS = ["ROI on investment", "ROI 10 years"];
 const FINANCE_FORMS = {
-  price: { title: "Price", fields: ["bid"], results: COST_RESULTS },
-  duties: { title: "Registration duties", fields: ["reg"], results: COST_RESULTS },
-  notary: { title: "Notary & fees", fields: ["notary"], results: COST_RESULTS },
+  price: { title: "Price", fields: ["bid"], results: ["Total project cost"] },
+  duties: {
+    title: "Registration duties",
+    fields: ["reg"],
+    results: ["Registration duties", "Total project cost"],
+  },
+  notary: {
+    title: "Notary & fees",
+    fields: ["notary"],
+    results: ["Notary & fees", "Total project cost"],
+  },
   works: {
     title: "Works",
     fields: ["works", "cont", "grant", "wm", "util"],
-    results: ["Works, all-in", ...COST_RESULTS],
+    results: ["Works, all-in", "Total project cost"],
   },
-  deed: { title: "Mortgage deed costs", fields: ["deed"], results: COST_RESULTS },
   cash: { title: "Own cash", fields: ["own"], results: ["Bank loan", "Bank / month"] },
   family: {
     title: "Family loan",
     fields: ["fam", "famY", "famRate"],
     results: ["Family / month", "Bank loan", "Bank / month"],
   },
-  bank: { title: "Bank loan", fields: ["years", "rate"], results: ["Bank loan", "Bank / month"] },
-  limit: { title: "Your limit", fields: ["cap"], results: ["Bank / month", "Bank vs your limit"] },
+  bank: {
+    title: "Bank loan",
+    fields: ["years", "rate", "cap"],
+    results: ["Bank loan", "Bank / month", "Bank vs your limit"],
+  },
+  deed: {
+    title: "Mortgage deed costs",
+    fields: ["deed"],
+    results: ["Mortgage deed costs", "Total project cost", "Bank / month"],
+  },
   rent: { title: "Rent", fields: ["coloc", "vac"], results: ["Net rent", ...RETURN_RESULTS] },
-  running: { title: "Tax & insurance", fields: ["tax", "ins"], results: RETURN_RESULTS },
-  growth: { title: "Growth", fields: ["grow", "idx"], results: RETURN_RESULTS },
-  stocks: { title: "Stock market", fields: ["stock"], results: ["Stocks at", "ROI 10 years"] },
+  running: {
+    title: "Tax & insurance",
+    fields: ["tax", "ins"],
+    results: ["Tax & insurance", ...RETURN_RESULTS],
+  },
+  growth: {
+    title: "Growth & stock market",
+    fields: ["grow", "idx", "stock"],
+    results: [...RETURN_RESULTS, "Stocks at"],
+  },
 };
+const FORM_ORDER = Object.keys(FINANCE_FORMS);
+
+// Some inputs only matter when another one is above 0. Example: no works, so no works duration.
+// Their boxes stay hidden until then: { the input: the one it depends on }
+const DEPENDS_ON = {
+  cont: "works",
+  grant: "works",
+  wm: "works",
+  util: "works",
+  famY: "fam",
+  famRate: "fam",
+  vac: "coloc",
+};
+const isShown = (s, k) => !DEPENDS_ON[k] || s[DEPENDS_ON[k]] > 0;
+
+// Only the suggestions you can see. In: the inputs with the suggestions, and the suggestions.
+// Why: a hidden "0% contingency" saved now would still be there on the day you add works.
+const visibleOnly = (s, suggested) =>
+  Object.fromEntries(Object.entries(suggested).filter(([k]) => isShown(s, k)));
 
 // ---------- What is still empty ----------
 //
-// The order in which the forms are filled in, with the button "Agree and continue"
-const FORM_ORDER = [
-  "price",
-  "duties",
-  "notary",
-  "works",
-  "deed",
-  "cash",
-  "family",
-  "bank",
-  "limit",
-  "rent",
-  "running",
-  "growth",
-  "stocks",
-];
-
 // Is there something to fill in for input k? Not when the app knows it, or does not need it.
 function isMissing(one, s, k) {
   if (k === "bid") return s.bid == null || s.sale == null; // the type of sale is in the same form
@@ -80,10 +106,7 @@ function isMissing(one, s, k) {
   if (s[k] != null || k === "grant") return false;
   if (k === "notary") return s.sale !== "auction"; // Biddit has a fixed scale
   if (k === "rate") return !one.isAverage;
-  if (k === "famY" || k === "famRate") return s.fam > 0;
-  if (k === "vac") return s.coloc > 0;
-  if (["cont", "wm", "util"].includes(k)) return s.works > 0;
-  return true;
+  return isShown(s, k);
 }
 
 // The forms with something to fill in, in order
@@ -97,6 +120,9 @@ function nextForm(one, name) {
   const others = emptyForms(one).filter((x) => x !== name);
   return others.find((x) => FORM_ORDER.indexOf(x) > FORM_ORDER.indexOf(name)) || others[0];
 }
+
+// The step before this one, or undefined for the first
+const previousForm = (name) => FORM_ORDER[FORM_ORDER.indexOf(name) - 1];
 
 // One field: its title, what you typed, and its unit. hint = the pale text when it is empty.
 function simField(s, k, hint = "") {
@@ -366,12 +392,17 @@ function formExtra(s, name, suggested) {
         <button data-sale="auction" aria-pressed="${s.sale === "auction"}">Biddit auction</button>
         <button data-sale="private" aria-pressed="${s.sale === "private"}">Private sale</button>
       </div>`;
-    return `<h3>Type of sale</h3>${marked(choice, s.sale == null ? "todo" : "")}
+    return `<h3>Type of sale</h3>${marked(choice, s.sale == null ? "toFill" : "")}
       <p class="help">This changes the notary fees.</p>`;
   }
-  if (name === "duties")
+  if (name === "duties") {
+    const isTooHigh = s.bid > ABAT_CAP;
+    const about = isTooHigh
+      ? `Your price is above €600k, so the allowance does not apply.`
+      : `€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.`;
     return `${marked(onOffSwitch("allowance", "First home: registration allowance", s.abat), "abat" in suggested ? "guess" : "")}
-      <p class="help">€200k with no registration duties if the price is ≤ €600k and it becomes your main residence. Above €600k you lose all of it.</p>`;
+      <p class="help">${about}</p>`;
+  }
   if (name === "notary")
     return s.sale === "auction"
       ? `<p class="help">Biddit: leave it empty to use the notary's fixed scale (${s.bid ? bidditNotary(s.bid) + "% at this price, " : ""}incl. Biddit and admin costs).</p>`
@@ -382,16 +413,17 @@ function formExtra(s, name, suggested) {
 }
 
 // The figures at the top of a form. They change while you type.
+// What is not known yet is left out. The first one always stays, so that the box is never empty.
 function formResults(s, name) {
   const ready = forMath(s);
   const c = simFull(ready, ready.bid);
   simLast = c;
   const find = figureFinder(s, c);
-  const rows = FINANCE_FORMS[name].results
-    .map(find)
-    .map(
-      ([title, value]) => `<div class="strong"><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`,
-    );
+  const figures = FINANCE_FORMS[name].results.map(find);
+  const known = figures.filter(([, value]) => value !== "–");
+  const rows = (known.length ? known : figures.slice(0, 1)).map(
+    ([title, value]) => `<div class="strong"><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`,
+  );
   return rows.join("");
 }
 
@@ -429,38 +461,61 @@ function worksChoiceHtml(one) {
     ${one.home ? `<p class="help">This home has a works simulation, so its amount is used here. You change it in Works.</p>` : ""}`;
 }
 
+// Is there still something to agree with, in this form or in another one?
+function isToAgree(one, name) {
+  const s = inputsOf(one);
+  return (
+    Boolean(nextForm(one, name)) || FINANCE_FORMS[name].fields.some((k) => isMissing(one, s, k))
+  );
+}
+
+// The buttons at the bottom: Back and Agree while you fill in the figures, otherwise only Done.
+// The cross at the top closes the form without agreeing.
+function formButtons(one, name) {
+  if (!isToAgree(one, name)) return `<button class="btn" id="formDone">Done</button>`;
+  const next = nextForm(one, name);
+  const back = previousForm(name) ? `<button class="btn ghost" id="formBack">Back</button>` : "";
+  const agree = `<button class="btn" id="formNext">Agree and ${next ? "continue" : "finish"}</button>`;
+  const about = next
+    ? `<p class="help next">Next: ${esc(FINANCE_FORMS[next].title.toLowerCase())}</p>`
+    : "";
+  return `<div class="pair steps">${back}${agree}</div>${about}`;
+}
+
 // The form. In: the inputs, the simulation, and the name of the form.
 // What is still empty is highlighted, with a suggestion if there is one (suggestions.js).
 function formHtml(inputs, one, name) {
   const { title, fields } = FINANCE_FORMS[name];
   const suggested = suggestionsFor(one, inputs, name);
   const s = { ...inputs, ...suggested };
-  const results = formResults(s, name);
   const works = name === "works" && worksOf(one);
 
-  // Two inputs are not always a field: the rate has a switch, and the works can have their own page
-  const typed = fields.filter((k) => k !== "rate" && !(k === "works" && works));
-  const typedFields = typed.map((k) => {
+  // One box. A box that does not matter yet is there, but hidden: it appears while you type.
+  const box = (k) => {
     // Biddit and a private sale each have their own notary field
     if (k === "notary" && s.sale === "auction")
       return simField(s, "notaryA", s.bid ? "auto: " + bidditNotary(s.bid) : "auto");
-    const look = k in suggested ? "guess" : s[k] == null && isMissing(one, s, k) ? "todo" : "";
-    return marked(simField(s, k, k === "reg" ? "12.5" : ""), look);
-  });
-  const next = nextForm(one, name);
-  const isToAgree = next || fields.some((k) => isMissing(one, inputs, k));
-  const about = Object.keys(suggested).length
-    ? "Check the suggested figures. Change what is not right, then agree."
+    const look = k in suggested ? "guess" : s[k] == null && isMissing(one, s, k) ? "toFill" : "";
+    const html = marked(simField(s, k, k === "reg" ? "12.5" : ""), look);
+    if (!DEPENDS_ON[k]) return html;
+    return `<div data-box="${k}"${isShown(s, k) ? "" : " hidden"}>${html}</div>`;
+  };
+  const boxes = (list) => `<div class="fields one">${list.map(box).join("")}</div>`;
+
+  // Not always a field: the rate has a switch, your limit comes after it, and the works can have
+  // their own page
+  const typed = fields.filter((k) => !["rate", "cap"].includes(k) && !(k === "works" && works));
+  const hasGuess = Object.keys(visibleOnly(s, suggested)).length > 0;
+  const about = isToAgree(one, name)
+    ? `Step ${FORM_ORDER.indexOf(name) + 1} of ${FORM_ORDER.length}${hasGuess ? " · Check the suggested figures" : ""}`
     : "Only for this simulation";
   return `<div class="figureForm" data-panel="form:${name}"><h2>${esc(title)}</h2><p class="muted">${about}</p>
-    <dl class="totals" id="formResults">${results}</dl>
+    <dl class="totals" id="formResults">${formResults(s, name)}</dl>
     ${name === "works" ? worksChoiceHtml(one) : ""}
-    <div class="fields ${typedFields.length === 1 ? "one" : ""}">${typedFields.join("")}</div>
-    ${name === "bank" ? rateChoice(one, s) : ""}
+    ${boxes(typed)}
+    ${name === "bank" ? `${rateChoice(one, s)}<h3>Your limit</h3>${boxes(["cap"])}` : ""}
     ${formExtra(s, name, suggested)}
-    ${isToAgree ? `<button class="btn" id="formNext">Agree and continue</button>` : ""}
-    ${next ? `<p class="help next">Next: ${esc(FINANCE_FORMS[next].title.toLowerCase())}</p>` : ""}
-    <button class="btn ${isToAgree ? "ghost" : ""}" id="formDone">${isToAgree ? "Close" : "Done"}</button></div>`;
+    <div id="formButtons">${formButtons(one, name)}</div></div>`;
 }
 
 // Open a form. Every change is saved at once. When the panel closes, the page is drawn again.
@@ -480,6 +535,12 @@ function openForm(name) {
     delete suggested[k]; // now it is yours, also if you emptied it
     const shown = { ...inputsOf(currentSim("finance")), ...suggested };
     $("formResults").innerHTML = formResults(shown, name);
+    sheet.querySelectorAll("[data-box]").forEach((box) => {
+      box.hidden = !isShown(shown, box.dataset.box);
+    });
+    // Works typed in a form that was complete: its new boxes have to be agreed with.
+    // The other way round, Back and Agree stay until you leave the form.
+    if ($("formDone") && isToAgree(currentSim("finance"), name)) drawButtons();
   };
 
   // What you change is no longer highlighted. An empty field stays highlighted: it is still to do.
@@ -487,7 +548,7 @@ function openForm(name) {
     const mark = element.closest(".mark");
     if (!mark) return;
     const isEmpty = element.matches("input") && !element.value.trim();
-    mark.className = isEmpty ? "mark todo" : "mark";
+    mark.className = isEmpty ? "mark toFill" : "mark";
     mark.querySelector("i").textContent = isEmpty ? "To fill in" : "";
   };
 
@@ -523,12 +584,23 @@ function openForm(name) {
     updateCurrent("finance", { worksId: b.dataset.useWorks || null });
     openForm(name);
   });
-  // Agree: the suggestions you did not change are saved, then the next form opens
-  onTap(sheet, "#formNext", () => {
-    if (Object.keys(suggested).length)
-      updateCurrent("finance", { sim: { ...currentSim("finance").sim, ...suggested } });
+  // Agree: the suggestions you see and did not change are saved, then the next form opens.
+  // Back saves no suggestion: they are there again when you come back.
+  const agree = () => {
+    const kept = visibleOnly({ ...inputsOf(currentSim("finance")), ...suggested }, suggested);
+    if (Object.keys(kept).length)
+      updateCurrent("finance", { sim: { ...currentSim("finance").sim, ...kept } });
     const next = nextForm(currentSim("finance"), name);
     next ? openForm(next) : closeSheet();
-  });
-  $("formDone").onclick = closeSheet;
+  };
+  const connectButtons = () => {
+    onTap(sheet, "#formNext", agree);
+    onTap(sheet, "#formBack", () => openForm(previousForm(name)));
+    onTap(sheet, "#formDone", closeSheet);
+  };
+  const drawButtons = () => {
+    $("formButtons").innerHTML = formButtons(currentSim("finance"), name);
+    connectButtons();
+  };
+  connectButtons();
 }

@@ -58,7 +58,7 @@ const FINANCE_LINES = {
       ["Bank interest", "bank"],
       ["Mortgage deed costs", "deed"],
       ["Bank / month", "bank"],
-      ["Bank vs your limit", "limit"],
+      ["Bank vs your limit", "bank"],
     ],
   },
   rent: {
@@ -78,7 +78,7 @@ const FINANCE_LINES = {
     lines: [
       ["Property value growth", "growth"],
       ["Rent & cost indexation", "growth"],
-      ["Stock market return", "stocks"], // only to compare: it is in the ⓘ of Return and the PDF
+      ["Stock market return", "growth"], // only to compare: it is in the ⓘ of Return and the PDF
     ],
   },
   // Only the large figure: the table of the next 20 years, under it, says the rest
@@ -110,6 +110,8 @@ function forMath(s) {
 // Before that, the page shows a dash: €0 would look like a result. The others need the price.
 const isFilled = (s, ...names) => names.every((k) => s[k] != null);
 const isLoanReady = (s, c) => s.bid > 0 && (!c.bank || (s.years > 0 && isFilled(s, "rate")));
+// No works at all (0): then the contingency and the duration are known too, they are 0.
+const noWorks = (s) => s.works === 0;
 const FIGURE_NEEDS = [
   // Biddit has its own fixed scale, so its notary fees are known without typing anything
   ["Notary", (s) => s.bid > 0 && (s.sale === "auction" || isFilled(s, "notary"))],
@@ -118,10 +120,10 @@ const FIGURE_NEEDS = [
   ["Family loan", (s) => isFilled(s, "fam")],
   ["Family / month", (s) => s.fam === 0 || isFilled(s, "fam", "famY")],
   ["Works", (s) => isFilled(s, "works")],
-  ["Contingency", (s) => isFilled(s, "works", "cont")],
-  ["Grants", (s) => isFilled(s, "grant")],
-  ["Duration", (s) => isFilled(s, "wm")],
-  ["Costs during", (s) => isFilled(s, "wm")],
+  ["Contingency", (s) => noWorks(s) || isFilled(s, "works", "cont")],
+  ["Grants", (s) => noWorks(s) || isFilled(s, "grant")],
+  ["Duration", (s) => noWorks(s) || isFilled(s, "wm")],
+  ["Costs during", (s) => noWorks(s) || isFilled(s, "wm")],
   ["Bank vs", (s, c) => isLoanReady(s, c) && isFilled(s, "cap")],
   ["Interest rate", (s) => isFilled(s, "rate")],
   ["Total cash", (s) => isFilled(s, "own", "fam")],
@@ -132,7 +134,7 @@ const FIGURE_NEEDS = [
   ["Rent & cost", (s) => isFilled(s, "idx")], // before "Rent": the first match counts
   ["Rent covers", (s, c) => isLoanReady(s, c) && isFilled(s, "coloc")],
   ["Rent", (s) => isFilled(s, "coloc")],
-  ["Vacancy", (s) => isFilled(s, "coloc", "vac")],
+  ["Vacancy", (s) => s.coloc === 0 || isFilled(s, "coloc", "vac")],
   ["Net rental", (s) => s.bid > 0 && isFilled(s, "coloc")],
   ["Net rent", (s) => isFilled(s, "coloc")],
   ["Tax &", (s) => isFilled(s, "tax") || isFilled(s, "ins")],

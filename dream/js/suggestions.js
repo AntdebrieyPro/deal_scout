@@ -31,9 +31,11 @@ function suggestedValue(one, k) {
 }
 
 // The suggestions for one form. Example: { deed: 2 }. Nothing when the form is complete.
+// The boxes that are still hidden get theirs too: they are ready when the box appears.
 function suggestionsFor(one, s, name) {
   const { fields } = FINANCE_FORMS[name];
-  if (!fields.some((k) => isMissing(one, s, k))) return {};
+  const isToFill = (k) => isMissing(one, s, k) || (s[k] == null && !isShown(s, k));
+  if (!fields.some(isToFill)) return {};
   const list = {};
   for (const k of name === "duties" ? [...fields, "abat"] : fields) {
     if (s[k] != null || NEVER_SUGGESTED.includes(k)) continue;
@@ -43,9 +45,9 @@ function suggestionsFor(one, s, name) {
   return list;
 }
 
-// Around a part of a form: "todo" = you have to fill it in, "guess" = a suggestion to check.
+// Around a part of a form: "toFill" = you have to fill it in, "guess" = a suggestion to check.
 // It becomes plain as soon as you change something in it.
 function marked(html, look) {
   if (!look) return html;
-  return `<div class="mark ${look}"><i>${look === "todo" ? "To fill in" : "Suggested"}</i>${html}</div>`;
+  return `<div class="mark ${look}"><i>${look === "toFill" ? "To fill in" : "Suggested"}</i>${html}</div>`;
 }
