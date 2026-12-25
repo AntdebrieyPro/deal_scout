@@ -820,6 +820,21 @@ select {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
+/* The large figure, with small texts on its right (the prices per m² in Costs).
+   On a narrow screen they go under it. */
+.largeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+.perArea > span {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 /* The next 20 years, under the lines of Return */
 #finance .figure + section {
   margin-top: 32px;

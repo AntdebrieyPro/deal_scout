@@ -333,10 +333,32 @@ const partTabs = (parts, chosen) =>
     )
     .join("")}</div>`;
 
+// The small texts next to the total project cost: what one m² of living area costs.
+// In: the inputs, the results, the linked home or null. Out: a list of texts, empty without a home.
+// Example: 150 m² listed at €450,000, total €600,000 -> €4,000/m² all-in and €3,000/m² listed price
+function areaPrices(s, c, o) {
+  if (!o) return [];
+  if (!o.living_m2) return ["Living area unknown"];
+  const texts = [];
+
+  // Works that are still empty count as 0: then the total is not "all-in" yet
+  const totalWord = s.works == null ? "without works" : "all-in";
+  if (s.bid > 0) texts.push(`${eurF(c.total / o.living_m2)}/m² ${totalWord}`);
+
+  // During an auction, the price of the listing is only the highest bid of the moment
+  const priceWord = isOpenAuction(o) ? "current bid" : "listed price";
+  if (o.price) texts.push(`${ppm(o)} ${priceWord}`);
+  return texts;
+}
+
 // The large figure at the top of a part. A tap opens its form (arrow) or its explanation (ⓘ).
-function largeFigure([title, value], form) {
+// notes = small texts next to the figure.
+function largeFigure([title, value], form, notes = []) {
   const hasInfo = !form && SIM_TIPS[title];
-  const text = `<small>${esc(title)}</small>${hasInfo ? ` <i class="info">i</i>` : ""}<b>${esc(value)}${form ? ARROW : ""}</b>`;
+  const notesText = notes.length
+    ? `<span class="perArea">${notes.map((note) => `<span>${esc(note)}</span>`).join("")}</span>`
+    : "";
+  const text = `<small>${esc(title)}</small>${hasInfo ? ` <i class="info">i</i>` : ""}<span class="largeRow"><b>${esc(value)}${form ? ARROW : ""}</b>${notesText}</span>`;
   if (form) return `<button class="large" data-form="${form}">${text}</button>`;
   if (hasInfo) return `<button class="large" data-tip="${esc(title)}">${text}</button>`;
   return `<div class="large">${text}</div>`;
@@ -369,7 +391,8 @@ function partHtml(s, c, o, one = {}) {
   // Only in Bank: an action in the agenda, to discuss these figures with the bank
   const seeBank =
     financePart === "bank" ? `<button class="btn ghost" data-ask>+ Add action</button>` : "";
-  return `${largeFigure(find(large[0]), large[1])}${linesText}
+  const notes = isCosts ? areaPrices(s, c, o) : [];
+  return `${largeFigure(find(large[0]), large[1], notes)}${linesText}
     ${warningsHtml(s, c, financePart)}${seeBank}${isCosts ? toWorks : ""}${openHomeButton}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
