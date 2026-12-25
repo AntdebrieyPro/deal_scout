@@ -296,3 +296,53 @@ test("Deleting a next step hides only that step of that home, and keeps the hear
     2,
   );
 });
+
+// ---------- Emptying the date ----------
+
+// Open a form without a screen: "html" is what it draws, "fields" are its elements by id
+const formTools = `
+  const fields = {};
+  let html = "";
+  const field = () => ({ value: "", querySelectorAll: () => [], classList: { add() {}, remove() {} } });
+  globalThis.document = { getElementById: (id) => (fields[id] ??= field()) };
+  globalThis.isLoaded = () => true;
+  globalThis.openSheet = (text) => (html = text);
+  globalThis.closeSheet = () => {};
+  globalThis.places = [];
+  const type = (id, value) => ((fields[id].value = value), fields[id].oninput({ target: fields[id] }));`;
+
+// Why: "Reset" in the calendar of an iPhone goes back to the value written in the HTML.
+// With the date in there, it could never be emptied.
+test("The date and time are not written in the HTML, so Reset on an iPhone empties them", () => {
+  const reviews = { "dream:todo-a": todo("Visit", "2099-03-09", { time: "11:00", home: "h1" }) };
+  const [html, date, time] = run(
+    `(() => { ${formTools} openTodo(ownTodos()[0]); return [html, fields.todoDate.value, fields.todoTime.value]; })()`,
+    reviews,
+  );
+  assert.doesNotMatch(html, /2099-03-09|11:00/);
+  assert.deepEqual([date, time], ["2099-03-09", "11:00"]);
+});
+
+test("Emptying the date also empties the time, and the action can be saved", () => {
+  const reviews = { "dream:todo-a": todo("Visit", "2099-03-09", { time: "11:00", home: "h1" }) };
+  const [time, saved] = run(
+    `(() => { ${formTools} openTodo(ownTodos()[0]); type("todoDate", ""); fields.todoSave.onclick();
+      return [fields.todoTime.value, ownTodos()[0]]; })()`,
+    reviews,
+  );
+  assert.equal(time, "");
+  assert.deepEqual([saved.date, saved.time, saved.home], ["", "", "h1"]);
+});
+
+test("The date of a payment can be emptied too", () => {
+  const payment = { id: "p1", name: "Deposit", amount: 3000, date: "2099-03-09", paid: false };
+  const works = [{ id: "l1", name: "Roof", amount: 40000, payments: [payment] }];
+  const [html, before, after] = run(
+    `(() => { ${formTools} openPart("works-w", "l1", "payments", "p1", () => {});
+      const before = fields.partDate.value; type("partDate", "");
+      return [html, before, allLines("works-w")[0].payments[0].date]; })()`,
+    { "dream:works-w": { name: "W", home: "h1", works } },
+  );
+  assert.doesNotMatch(html, /2099-03-09/);
+  assert.deepEqual([before, after], ["2099-03-09", ""]);
+});

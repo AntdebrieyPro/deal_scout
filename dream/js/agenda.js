@@ -388,8 +388,8 @@ function openTodo(todo) {
   openSheet(`<div class="lineForm" id="todoForm"><h2>${todo.id ? "Action" : "New action"}</h2>
     ${textField("What", `id="todoTitle" placeholder="For example: second visit"`, values.title)}
     <div class="choices">${ideas.join("")}</div>
-    <div class="fields">${textField("Date", `id="todoDate" type="date"`, values.date)}
-      ${textField("Time", `id="todoTime" type="time"`, values.time || "")}</div>
+    <div class="fields">${dateField("Date", "todoDate")}
+      ${dateField("Time", "todoTime", "time")}</div>
     <h3>Home</h3>
     <button class="partLine" id="todoHome"><span>${esc(o ? o.title : "No home linked")}</span><b>Change</b></button>
     <button class="btn" id="todoSave">Save</button>
@@ -397,8 +397,15 @@ function openTodo(todo) {
     ${todo.id ? `<button class="btn ghost" id="todoRemove">Remove this action</button>` : ""}</div>`);
 
   $("todoTitle").oninput = (e) => (values.title = e.target.value);
-  $("todoDate").onchange = (e) => (values.date = e.target.value);
-  $("todoTime").onchange = (e) => (values.time = e.target.value);
+  const setTime = (time) => (values.time = time);
+  connectDate("todoTime", values.time, setTime);
+  connectDate("todoDate", values.date, (date) => {
+    values.date = date;
+    if (date) return;
+    // A time without a day means nothing, and Save would refuse it
+    setTime("");
+    $("todoTime").value = "";
+  });
   onTap($("todoForm"), "[data-idea]", (b) => {
     values.title = b.dataset.idea;
     $("todoTitle").value = b.dataset.idea;

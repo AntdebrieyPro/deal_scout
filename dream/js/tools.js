@@ -46,6 +46,17 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const textField = (title, settings, value, unit = "") => `<label class="field"><span>${title}</span>
   <span class="unit"><input ${settings} autocomplete="off" value="${esc(value)}" />${unit && `<em>${unit}</em>`}</span></label>`;
 
+// A field for a date or a time. type = "date" or "time". Always fill it with connectDate.
+const dateField = (title, id, type = "date") => textField(title, `id="${id}" type="${type}"`, "");
+
+// Put the value in that field, and say what to do when it changes. An emptied field gives "".
+// Why the value is not written in the HTML: "Reset" in the calendar of an iPhone goes back to the
+// value of the HTML. With the date in there, it came back each time and could never be emptied.
+function connectDate(id, value, onChange) {
+  $(id).value = value || "";
+  $(id).oninput = (e) => onChange(e.target.value);
+}
+
 // An on/off switch with its text
 const onOffSwitch = (id, title, isOn) =>
   `<button class="onOff" id="${id}" role="switch" aria-checked="${Boolean(isOn)}"><span>${title}</span><i></i></button>`;

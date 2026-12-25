@@ -255,7 +255,7 @@ function openPart(id, lineId, kind, partId, back) {
   openSheet(`<div class="lineForm"><h2>${words.title}</h2><p class="muted">${esc(line.name || "")}</p>
     ${textField(words.name, `id="partName" placeholder="${words.example}"`, part.name || "")}
     ${amountField("partAmount", part.amount)}
-    ${kind === "payments" ? textField("Date", `id="partDate" type="date"`, part.date || "") : ""}
+    ${kind === "payments" ? dateField("Date", "partDate") : ""}
     ${onOffSwitch("partFlag", words.flagTitle, part[words.flag])}
     <p class="help">${words.help}</p>
     <button class="btn" id="partDone">Done</button>
@@ -266,7 +266,7 @@ function openPart(id, lineId, kind, partId, back) {
     writeCommas(e.target);
     change({ amount: readNumber(e.target.value) });
   };
-  if (kind === "payments") $("partDate").onchange = (e) => change({ date: e.target.value });
+  if (kind === "payments") connectDate("partDate", part.date, (date) => change({ date }));
   $("partFlag").onclick = () => {
     const isOn = $("partFlag").getAttribute("aria-checked") !== "true";
     $("partFlag").setAttribute("aria-checked", isOn);
