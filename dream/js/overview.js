@@ -106,7 +106,7 @@ function newHomesHtml() {
       <p class="muted">All caught up. New homes arrive every morning.</p></section>`;
   const best = list.slice(0, NEW_HOMES_SHOWN);
   const lines = best.map((o) => homeLine(o, cardFacts(o), score(o) ?? "–")).join("");
-  const all = list.length === 1 ? "See it in Find" : `See all ${list.length} in Find`;
+  const all = list.length === 1 ? "See it in Properties" : `See all ${list.length} in Properties`;
   return `<section><h2>New to review</h2>${lines}
     <button class="btn ghost" data-all>${all}</button></section>`;
 }

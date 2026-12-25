@@ -7,12 +7,13 @@
   To add a page: add a line to PAGES here, and an empty box with the same id in index.html.
 */
 
+// Properties was called Find before: its id and its file (find.js) still are.
 // The pages, in the order of the bar: [id, name on screen, drawing of the icon, how to draw it]
 const PAGES = [
   ["overview", "Home", "M3 11l9-7 9 7v9h-6v-6H9v6H3z", () => drawOverview()],
   [
     "find",
-    "Find",
+    "Properties",
     "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21",
     () => drawFind(),
   ],

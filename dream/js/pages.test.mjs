@@ -81,3 +81,9 @@ test("The highlight of the bar goes to the open page, and is as wide as one butt
   assert.deepEqual(place("overview"), { "--open": 0, "--pages": 4 });
   assert.deepEqual(place("works"), { "--open": 3, "--pages": 4 });
 });
+
+// Antoine's choice: "Find" looked odd next to Home, Finance and Works
+test("The names in the bar", () => {
+  const names = JSON.parse(vm.runInContext(`JSON.stringify(PAGES.map(([, name]) => name))`, ctx));
+  assert.deepEqual(names, ["Home", "Properties", "Finance", "Works"]);
+});
