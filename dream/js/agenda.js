@@ -26,6 +26,11 @@ const TODO_IDEAS = [
   "See the notary",
 ];
 
+// The last thing you deleted, for as long as "Undo" is on the screen: { text, undo }, or null
+let agendaUndo = null;
+let undoTimer = null;
+const UNDO_TIME = 6000; // in thousandths of a second
+
 // What the strip of days shows: how many weeks after this one, and the day you tapped (or null)
 let agendaWeek = 0;
 let agendaDay = null;
@@ -78,11 +83,55 @@ function tickTodo(id, today = todayText()) {
 const deleteTodo = (id) =>
   setReview("dream:" + id, { title: "", home: null, isDeleted: true }, true);
 
+// ---------- Delete from the list, and undo ----------
+//
+// Tap on Delete, after a swipe. In: delete = the id of your own action, or hide = the id of a home.
+// A next step is not saved anywhere, so there is nothing to erase: it is hidden for that home,
+// until the home gets another step. Example: "Plan a visit" stays away, "Wait for the seller's
+// answer" shows again. The black box on the page of the home always keeps its step.
+function deleteFromAgenda({ delete: todoId, hide: homeId }) {
+  if (todoId) {
+    const before = { ...rv("dream:" + todoId) };
+    deleteTodo(todoId);
+    return offerUndo(before.title, () =>
+      setReview("dream:" + todoId, { ...before, isDeleted: false }, true),
+    );
+  }
+  const o = props.find((x) => x.id === homeId);
+  const step = homeStep(o, ownTodos());
+  if (!step) return;
+  const hiddenBefore = rv("dream:" + homeId).hiddenStep || null;
+  setReview("dream:" + homeId, { hiddenStep: step.title }, true);
+  offerUndo(step.title, () => setReview("dream:" + homeId, { hiddenStep: hiddenBefore }, true));
+}
+
+// Show "Undo" for a few seconds
+function offerUndo(text, undo) {
+  agendaUndo = { text, undo };
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => {
+    agendaUndo = null;
+    render();
+  }, UNDO_TIME);
+}
+
+// Tap on "Undo"
+function undoDelete() {
+  clearTimeout(undoTimer);
+  agendaUndo?.undo();
+  agendaUndo = null;
+}
+
 // ---------- Everything there is to do ----------
 //
-// The next step of a shortlisted home, or null when a visit is already in the agenda.
+// The next step of a shortlisted home, or null when a visit is already in the agenda, or when you
+// deleted this step from the list.
 // plans = true when a tap opens the form of a visit.
 function homeStep(o, todos) {
+  const step = stepOf(o, todos);
+  return step?.title === rv("dream:" + o.id).hiddenStep ? null : step;
+}
+function stepOf(o, todos) {
   const visits = todos.filter((todo) => todo.home === o.id && isVisit(todo));
   if (visits.some((visit) => !visit.doneOn)) return null;
   if (statusOf(o) === "Offer made") return { title: nextStep(o) };
@@ -185,7 +234,27 @@ function weekHtml(items, today = todayText()) {
     <div class="weekDays">${buttons.join("")}</div></div>`;
 }
 
-// One line. A tap opens what it is about: your action, the payment, the home, or a new visit.
+// What a tap on a line opens: your action, the payment, the home, or a new visit
+function todoTarget(item) {
+  if (item.kind === "own") return `data-todo="${esc(item.id)}"`;
+  if (item.kind === "payment") return `data-pay="${esc(item.place.join(" "))}"`;
+  return `${item.plans ? "data-plan" : "data-id"}="${esc(item.home)}"`;
+}
+
+// One line that you can swipe, with its buttons Update and Delete.
+// A payment has no Delete: that would change the budget of the works, so it is done in its form.
+// The end of an auction has no buttons: there is nothing to change.
+function swipeLine(item, today) {
+  if (item.kind === "auction") return todoLine(item, today);
+  const update = `<button class="update" ${todoTarget(item)}>Update</button>`;
+  const target = { own: `data-delete="${esc(item.id)}"`, step: `data-hide="${esc(item.home)}"` };
+  const remove = target[item.kind]
+    ? `<button class="delete" ${target[item.kind]}>Delete</button>`
+    : "";
+  return `<div class="swipeRow"><div class="rowActions">${update}${remove}</div>${todoLine(item, today)}</div>`;
+}
+
+// One line. A tap opens what it is about.
 function todoLine(item, today) {
   const { kind, date, time } = item;
   const day =
@@ -194,17 +263,11 @@ function todoLine(item, today) {
       : "";
   const about = [[day, time].filter(Boolean).join(" "), item.about].filter(Boolean).join(" · ");
   const isDone = Boolean(item.doneOn);
-  const tap = {
-    own: () => `data-todo="${esc(item.id)}"`,
-    payment: () => `data-pay="${esc(item.place.join(" "))}"`,
-    auction: () => `data-id="${esc(item.home)}"`,
-    step: () => (item.plans ? "data-plan" : "data-id") + `="${esc(item.home)}"`,
-  }[kind]();
   const circle =
     kind === "own"
       ? `<button class="tick" data-tick="${esc(item.id)}" aria-pressed="${isDone}" aria-label="Done: ${esc(item.title)}"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" /></svg></button>`
       : `<span class="tick none"></span>`;
-  return `<div class="todo ${isDone ? "done" : ""}">${circle}<button class="todoText" ${tap}>
+  return `<div class="todo ${isDone ? "done" : ""}">${circle}<button class="todoText" ${todoTarget(item)}>
     <span>${esc(item.title)}</span>${about ? `<small>${esc(about)}</small>` : ""}</button></div>`;
 }
 
@@ -212,7 +275,7 @@ function todoLine(item, today) {
 function agendaHtml(today = todayText()) {
   const items = agendaItems(today);
   const group = (name, list) =>
-    `<h3 class="${name === "Late" ? "late" : ""}">${name}</h3>${list.map((item) => todoLine(item, today)).join("")}`;
+    `<h3 class="${name === "Late" ? "late" : ""}">${name}</h3>${list.map((item) => swipeLine(item, today)).join("")}`;
   let list;
   if (agendaDay) {
     const ofDay = items.filter((item) => item.date === agendaDay);
@@ -226,8 +289,11 @@ function agendaHtml(today = todayText()) {
       .join("");
     list ||= `<p class="muted">Nothing to do. Tap + Add for a visit, a call or an appointment.</p>`;
   }
+  const undo = agendaUndo
+    ? `<button class="undo" data-undo><span>Deleted: ${esc(agendaUndo.text)}</span><b>Undo</b></button>`
+    : "";
   return `<section class="agenda"><div class="titleRow"><h2>To do</h2>
-    <button class="btn small" data-add>+ Add</button></div>${weekHtml(items, today)}${list}</section>`;
+    <button class="btn small" data-add>+ Add</button></div>${weekHtml(items, today)}${list}${undo}</section>`;
 }
 
 // ---------- On the page of one home ----------
@@ -291,6 +357,12 @@ function tapAgenda(e) {
     render();
   } else if (tick) {
     tickTodo(tick);
+    render();
+  } else if (b.dataset.delete || b.dataset.hide) {
+    deleteFromAgenda(b.dataset);
+    render();
+  } else if ("undo" in b.dataset) {
+    undoDelete();
     render();
   } else if (todo) openTodo(ownTodos().find((x) => x.id === todo));
   else if (pay) {

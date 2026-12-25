@@ -74,6 +74,9 @@ $("overview").onclick = (e) => {
   openPage("find");
 };
 
+// Swipe a line of "To do" to see Update and Delete (swipe.js)
+connectSwipe($("overview"));
+
 // Tap on the bar at the bottom
 $("bar").onclick = (e) => {
   const b = e.target.closest("[data-page]");

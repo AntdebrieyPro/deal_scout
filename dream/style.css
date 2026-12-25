@@ -1456,6 +1456,90 @@ select {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A line you can swipe. It goes up to both edges of the screen, so that it slides out of view.
+   pan-y: the phone scrolls up and down, and leaves sideways movements to js/swipe.js. */
+.swipeRow {
+  position: relative;
+  margin: 0 -20px;
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.swipeRow .todo {
+  position: relative;
+  padding: 0 20px;
+  border-bottom: 0;
+  background: #ffffff;
+  transition: transform 0.25s ease-out;
+}
+.swipeRow.moving .todo {
+  transition: none;
+}
+.swipeRow .todo::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  bottom: 0;
+  left: 20px;
+  height: 1px;
+  background: var(--line);
+}
+/* The buttons are under the line, on the side that it uncovers */
+.rowActions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  visibility: hidden;
+  transition: visibility 0s 0.25s; /* hidden once the line has slid back */
+}
+.rowActions.on {
+  visibility: visible;
+  transition: none;
+}
+.rowActions.left {
+  right: auto;
+  left: 0;
+}
+.rowActions button {
+  width: 84px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rowActions .update {
+  background: #5c5c5c;
+}
+.rowActions .delete {
+  background: var(--heart);
+}
+/* "Undo", above the bar for a few seconds */
+.undo {
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--bar-top) + 16px);
+  left: 0;
+  z-index: 9;
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 24px;
+}
+.undo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .todo.done span {
   color: var(--muted);
   text-decoration: line-through;

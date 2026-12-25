@@ -33,7 +33,8 @@ for (const file of [
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 vm.runInContext(
   `function setReview(id, patch) { reviews[id] = { ...rv(id), ...patch }; }
-   globalThis.toast = () => {};`,
+   globalThis.toast = () => {}; globalThis.render = () => {};
+   globalThis.setTimeout = () => 0; globalThis.clearTimeout = () => {};`,
   ctx,
 );
 
@@ -240,4 +241,58 @@ test("In Finance, only the part Bank has the button to add an action", () => {
   assert.match(part("bank"), /data-ask/);
   for (const name of ["costs", "cash", "rent", "index", "return"])
     assert.doesNotMatch(part(name), /data-ask/, name);
+});
+
+// ---------- Swiping a line: Update and Delete ----------
+
+test("Swiping gives Update and Delete, but a payment can only be updated, and an auction neither", () => {
+  const line = (item) => run(`swipeLine(${JSON.stringify(item)}, "${today}")`);
+  const own = line({ kind: "own", id: "todo-a", title: "Call", date: "", about: "" });
+  assert.match(own, /data-todo="todo-a">Update/);
+  assert.match(own, /data-delete="todo-a">Delete/);
+  const step = line({ kind: "step", title: "Plan a visit", plans: true, date: "", home: "h1" });
+  assert.match(step, /data-plan="h1">Update/);
+  assert.match(step, /data-hide="h1">Delete/);
+  const payment = line({ kind: "payment", title: "Pay", date: "", place: ["w", "l", "p"] });
+  assert.match(payment, /data-pay="w l p">Update/);
+  assert.doesNotMatch(payment, /Delete/);
+  const auction = line({ kind: "auction", title: "Auction ends", date: today, home: "h1" });
+  assert.doesNotMatch(auction, /Update|Delete/);
+});
+
+test("Deleting your own action can be undone, with everything it had", () => {
+  const reviews = { "dream:todo-a": todo("Call", "2099-03-09", { time: "10:00", home: "h1" }) };
+  const [gone, message, back] = run(
+    `(deleteFromAgenda({ delete: "todo-a" }), [ownTodos().length, agendaUndo.text, (undoDelete(), ownTodos())])`,
+    reviews,
+  );
+  assert.equal(gone, 0);
+  assert.equal(message, "Call");
+  assert.equal(back.length, 1);
+  assert.deepEqual(
+    [back[0].title, back[0].date, back[0].time, back[0].home],
+    ["Call", "2099-03-09", "10:00", "h1"],
+  );
+});
+
+test("Deleting a next step hides only that step of that home, and keeps the hearts", () => {
+  const reviews = {
+    h1: { status: "Shortlisted" },
+    h2: { status: "Shortlisted" },
+    "dream:h1": { hearts: 4 },
+  };
+  const steps = `agendaItems("${today}").map((x) => [x.home, x.title])`;
+  const [after, hearts, status, next] = run(
+    `(deleteFromAgenda({ hide: "h1" }), [${steps}, heartsOf("h1"), rv("h1").status,
+      (setReview("h1", { status: "Visit planned" }), ${steps})])`,
+    reviews,
+  );
+  assert.deepEqual(after, [["h2", "Plan a visit"]]);
+  assert.deepEqual([hearts, status], [4, "Shortlisted"]);
+  // Another step for the same home: it shows again
+  assert.ok(next.some(([home, title]) => home === "h1" && title === "Set the date of the visit"));
+  assert.equal(
+    run(`(deleteFromAgenda({ hide: "h1" }), undoDelete(), ${steps}.length)`, reviews),
+    2,
+  );
 });
