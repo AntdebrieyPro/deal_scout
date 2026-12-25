@@ -111,6 +111,9 @@ function forMath(s) {
 const isFilled = (s, ...names) => names.every((k) => s[k] != null);
 const isLoanReady = (s, c) => s.bid > 0 && (!c.bank || (s.years > 0 && isFilled(s, "rate")));
 const FIGURE_NEEDS = [
+  // Biddit has its own fixed scale, so its notary fees are known without typing anything
+  ["Notary", (s) => s.bid > 0 && (s.sale === "auction" || isFilled(s, "notary"))],
+  ["Mortgage deed", (s, c) => isLoanReady(s, c) && isFilled(s, "deed")],
   ["Own cash", (s) => isFilled(s, "own")],
   ["Family loan", (s) => isFilled(s, "fam")],
   ["Family / month", (s) => s.fam === 0 || isFilled(s, "fam", "famY")],

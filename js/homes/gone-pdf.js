@@ -34,18 +34,13 @@ const goneScore = (v) => (v == null ? "–" : v.toFixed(1));
 // Start a page of the report: its background, its number and the small print
 const gonePage = (t, number) => t.page(number, GONE_NOTE, PDF_PAGE.height - 22);
 
-// The blue band and the four key figures. Out: the y where the next block starts.
+// The title and the four key figures. Out: the y where the next block starts.
 function drawGoneHeader(t, report) {
-  const { C, P, text, box, card } = t;
+  const { C, P, text, box, header } = t;
   const dates = report.gone.map((r) => r.goneOn).filter(Boolean);
   const since = dates.length ? "gone since " + fmtDate(dates.sort()[0]) : "";
-  box(P.left, 28, P.right - P.left, 64, C.navy);
-  const label = appName().toUpperCase() + "  ·  SOLD / GONE ANALYSIS";
-  text(label, P.left + 14, 46, { size: 7.5, color: C.peach, bold: true });
-  const name = "Brussels homes that left the market";
-  text(name, P.left + 14, 66, { size: 16, color: C.beige, bold: true });
-  const details = ["Report of " + fmtDate(todayText()), since].filter(Boolean).join("  ·  ");
-  text(details, P.left + 14, 81, { size: 8.5, color: C.faded });
+  const details = ["Report of " + fmtDate(todayText()), since];
+  const y = header("Sold / gone report", "Brussels homes that left the market", details);
 
   const all = groupFigures(report.gone);
   const boxes = [
@@ -57,20 +52,20 @@ function drawGoneHeader(t, report) {
   const width = (P.right - P.left - 24) / 4;
   boxes.forEach(([boxTitle, value], i) => {
     const x = P.left + i * (width + 8);
-    card(x, 102, width, 50);
-    text(boxTitle, x + 12, 118, { size: 8, color: C.muted });
-    text(value, x + 12, 140, { size: 17, bold: true, color: i === 2 ? C.accent : C.ink });
+    box(x, y, width, 54, C.soft);
+    text(boxTitle, x + 12, y + 17, { size: 8.5, color: C.muted });
+    text(value, x + 12, y + 41, { size: 19, bold: true });
   });
-  return 162;
+  return y + 64;
 }
 
-// Block 1: Passed / gone, Shortlisted / gone and Still for sale, side by side
+// Block 1: Passed, then gone, Shortlisted, then gone and Still for sale, side by side
 function drawGoneGroups(t, report, y) {
   const { C, P, text, card, line, title } = t;
   const groups = [
-    ["Passed / gone", groupFigures(report.passed), C.gray, 326],
-    ["Shortlisted / gone", groupFigures(report.shortlisted), C.accent, 441],
-    ["Still for sale", groupFigures(report.forSale), C.blue, P.right - 14],
+    ["Passed, then gone", groupFigures(report.passed), C.gray, 326],
+    ["Shortlisted, then gone", groupFigures(report.shortlisted), C.ink, 441],
+    ["Still for sale", groupFigures(report.forSale), C.ink, P.right - 14],
   ];
 
   // Each line: [title, how to write it for one group (f = its figures)]
@@ -86,7 +81,7 @@ function drawGoneGroups(t, report, y) {
   ];
   const height = 52 + lines.length * 17;
   card(P.left, y, P.right - P.left, height);
-  title(1, "What left the market, by your decision", P.left + 14, y + 20);
+  title("What left the market, by your decision", P.left + 14, y + 20);
   for (const [name, , color, x] of groups)
     text(name, x, y + 38, { color, bold: true, align: "right" });
   lines.forEach(([label, write], i) => {
@@ -112,7 +107,7 @@ function drawGonePerM2(t, report, y) {
   const highest = Math.max(1, ...bars.map((b) => b.perM2));
   const height = 42 + bars.length * 16 + groups.length * 17;
   card(P.left, y, P.right - P.left, height);
-  title(2, "Median price per m² of gone homes", P.left + 14, y + 20);
+  title("Median price per m² of gone homes", P.left + 14, y + 20);
   const hint = `Pale bar = fewer than ${GONE_MIN} homes: too few to conclude`;
   text(hint, P.right - 14, y + 20, { size: 8, color: C.muted, align: "right" });
 
@@ -126,7 +121,7 @@ function drawGonePerM2(t, report, y) {
       text(count, P.left + 134, lineY, { size: 8, color: C.muted, align: "right" });
 
       // 300 = the length of the longest bar
-      doc.setFillColor(...(bar.count < GONE_MIN ? C.pale : C.accent));
+      doc.setFillColor(...(bar.count < GONE_MIN ? C.pale : C.ink));
       doc.roundedRect(P.left + 146, lineY - 7.5, (bar.perM2 / highest) * 300, 9, 2, 2, "F");
       const amount = goneEuro(bar.perM2);
       text(amount, P.right - 14, lineY, { size: 9.5, bold: true, align: "right" });
@@ -140,7 +135,7 @@ function drawGonePerM2(t, report, y) {
 function drawGoneMap(t, report, y, width, height) {
   const { doc, C, P, text, card, title } = t;
   card(P.left, y, width, height);
-  title(3, "Where they were", P.left + 14, y + 20);
+  title("Where they were", P.left + 14, y + 20);
 
   // 110 = the room for the title above the map and the legend under it
   const box = { x: P.left + 10, y: y + 30, width: width - 20, height: height - 110 };
@@ -184,9 +179,16 @@ function drawGoneMap(t, report, y, width, height) {
 
   // The homes. Those too close to something else move slightly apart.
   const dots = homes.map((r) => ({ x: toX(r.lng), y: toY(r.lat) }));
-  spreadDots(dots, middles, 12).forEach(({ x, y }, i) => {
+  // 7 = a dot with its line stays completely inside the map
+  const edges = {
+    left: box.x + 7,
+    right: box.x + box.width - 7,
+    top: box.y + 7,
+    bottom: box.y + box.height - 7,
+  };
+  spreadDots(dots, middles, 12, edges).forEach(({ x, y }, i) => {
     const r = homes[i];
-    drawDot(t, x, y, 5.6, r.shortlisted ? C.accent : C.gray, r.approximate, r.number);
+    drawDot(t, x, y, 5.6, r.shortlisted ? C.ink : C.gray, r.approximate, r.number);
   });
 
   // The owners of the map data ask to be named
@@ -242,8 +244,8 @@ function drawGoneLegend(t, box, missing) {
 
   // Each entry: [text, how to draw its symbol at x and y]
   const entries = [
-    ["Passed / gone", (x, y) => drawDot(t, x, y, 4, C.gray, false)],
-    ["Shortlisted / gone", (x, y) => drawDot(t, x, y, 4, C.accent, false)],
+    ["Passed, then gone", (x, y) => drawDot(t, x, y, 4, C.gray, false)],
+    ["Shortlisted, then gone", (x, y) => drawDot(t, x, y, 4, C.ink, false)],
     ["Approximate place", (x, y) => drawDot(t, x, y, 3.6, C.gray, true)],
     ...LANDMARKS.map(([name, color, outlines]) => [
       name,
@@ -267,7 +269,7 @@ function drawGoneShortlist(t, report, x, y, height) {
   const { C, P, text, fit, card, line, title } = t;
   const right = P.right - 14;
   card(x, y, P.right - x, height);
-  title(4, "Your shortlist today", x + 14, y + 20);
+  title("Your shortlist today", x + 14, y + 20);
   text("Price per m² against gone homes", x + 14, y + 35, { size: 8, color: C.muted });
   text("in the same commune", x + 14, y + 45, { size: 8, color: C.muted });
 
@@ -312,8 +314,8 @@ function drawGoneList(t, report, startY) {
       gonePage(t, pageIndex + 2); // the list starts on page 2
     }
     card(P.left, y, P.right - P.left, 46 + lines.length * rowHeight);
-    title(5, pageIndex ? "All gone homes (continued)" : "All gone homes", P.left + 14, y + 20);
-    const hint = `Orange score = ${HIGH_SCORE} or more  ·  most expensive first`;
+    title(pageIndex ? "All gone homes (continued)" : "All gone homes", P.left + 14, y + 20);
+    const hint = `Bold score = ${HIGH_SCORE} or more  ·  most expensive first`;
     text(hint, P.right - 14, y + 20, { size: 8, color: C.muted, align: "right" });
     for (const [name, x, align] of GONE_COLUMNS)
       text(name, x, y + 38, { size: 7.5, color: C.muted, bold: true, align });
@@ -328,7 +330,7 @@ function drawGoneList(t, report, startY) {
 // The title line of a commune in the list. Example: "Ixelles · 12 homes"
 function drawGoneCommune(t, { commune, count, continued }, lineY) {
   const { doc, C, P, text } = t;
-  doc.setFillColor(...C.beige);
+  doc.setFillColor(...C.soft);
   doc.rect(P.left + 8, lineY - 11, P.right - P.left - 16, 15.5, "F");
   text(commune, P.left + 14, lineY, { size: 9, bold: true });
 
@@ -340,7 +342,7 @@ function drawGoneCommune(t, { commune, count, continued }, lineY) {
 
 // One home of the list. number = its number, the same as on the map.
 function drawGoneHome(t, r, number, lineY) {
-  const { C, P, text, fit, line } = t;
+  const { P, text, fit, line } = t;
   line(P.left + 14, P.right - 14, lineY - 11.5);
   const values = [
     number,
@@ -358,26 +360,28 @@ function drawGoneHome(t, r, number, lineY) {
   values.forEach((value, column) => {
     const [name, x, align] = GONE_COLUMNS[column];
     const isHigh = name === "Score" && r.score >= HIGH_SCORE;
-    const color = isHigh ? C.accent : C.ink;
-    text(value, x, lineY, { size: 8, bold: isHigh || name === "€/m²", color, align });
+    text(value, x, lineY, { size: 8, bold: isHigh || name === "€/m²", align });
   });
+}
+
+// Draw all the pages. In: the tools and the figures of goneReport().
+function drawGoneReport(t, report) {
+  gonePage(t, 1);
+  const groupsY = drawGoneHeader(t, report);
+  const barsY = drawGoneGroups(t, report, groupsY);
+  drawGonePerM2(t, report, barsY);
+
+  t.doc.addPage();
+  gonePage(t, 2);
+  drawGoneMap(t, report, 30, 300, 342);
+  drawGoneShortlist(t, report, 346, 30, 342);
+  drawGoneList(t, report, 382);
 }
 
 // Build the report and show it. win = the empty tab opened in advance (or null).
 async function gonePDF(win) {
   const doc = await newPdf(win);
   if (!doc) return;
-  const report = goneReport();
-  const t = pdfTools(doc, 0.8);
-  gonePage(t, 1);
-  const groupsY = drawGoneHeader(t, report);
-  const barsY = drawGoneGroups(t, report, groupsY);
-  drawGonePerM2(t, report, barsY);
-
-  doc.addPage();
-  gonePage(t, 2);
-  drawGoneMap(t, report, 30, 300, 342);
-  drawGoneShortlist(t, report, 346, 30, 342);
-  drawGoneList(t, report, 382);
+  drawGoneReport(pdfTools(doc, 0.6), goneReport());
   showPDF(doc, "Gone homes " + todayText() + ".pdf", win);
 }

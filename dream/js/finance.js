@@ -312,10 +312,13 @@ function isPdfReady() {
   return isLoanReady(s, simCalc(forMath(s), s.bid || 0));
 }
 
-// The button "Open PDF", at the top of the page
+// The button "Open PDF", at the top of the page. What is still empty stays a dash on paper.
 function openFinancePdf() {
   const one = currentSim("finance");
-  simPDF(forMath(inputsOf(one)), homeOf(one), openPdfTab(), one.name);
+  const s = inputsOf(one);
+  const ready = forMath(s);
+  const perArea = areaOf(one) ? areaPrices(s, simFull(ready, ready.bid), one) : [];
+  simPDF(s, homeOf(one), openPdfTab(), { name: one.name, perArea });
 }
 
 // ---------- The panel of the living area ----------

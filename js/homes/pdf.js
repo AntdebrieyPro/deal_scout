@@ -7,8 +7,9 @@
     x goes from left to right, y from TOP to BOTTOM, in points (an A4 page is 595 x 842)
     each function that draws a block gets the y where it starts, and gives the y of the next block
 
-  The figures come from simulator-math.js. The simulation must stay on ONE page.
-  The PDF font cannot print every character: no arrows, no ✓.
+  Both have the look of Dream: white, black and light gray. The report of a simulation is a summary of
+  the Finance tab: its parts, names and lines come from finance-parts.js, so both always match.
+  It must stay on ONE page. The PDF font cannot print every character: no arrows, no ✓.
 
   Short names: s = your inputs, c = the results, o = the linked home, t = the drawing tools.
 */
@@ -47,29 +48,26 @@ async function newPdf(win) {
 // The page, in points. left and right are the edges of the content.
 const PDF_PAGE = { width: 595, height: 842, left: 36, right: 559, bottom: 800 };
 
-// Colours, as [red, green, blue] from 0 to 255
+// Colours, as [red, green, blue] from 0 to 255. The first five are those of dream/style.css.
 const PDF_COLORS = {
-  navy: [15, 27, 45],
-  ink: [20, 32, 46],
-  muted: [107, 114, 128],
-  faded: [180, 186, 196],
-  line: [230, 224, 212],
-  beige: [244, 241, 234],
-  sand: [236, 231, 221],
-  card: [255, 253, 248],
-  accent: [200, 116, 58],
-  amber: [199, 154, 43],
-  pale: [236, 208, 186],
-  peach: [240, 178, 122],
-  gray: [138, 143, 152],
-  steel: [120, 130, 145],
-  blue: [59, 108, 168],
+  ink: [17, 17, 17],
+  muted: [102, 102, 102],
+  soft: [243, 243, 242],
+  line: [232, 232, 230],
+  warn: [176, 74, 18],
+  gray: [140, 140, 138],
+  pale: [212, 212, 210],
+  faded: [170, 170, 168], // muted text on black
+  mint: [143, 214, 168], // rent left over, on black
   green: [47, 125, 91],
   red: [181, 71, 58],
-  land: [250, 247, 240],
-  border: [190, 182, 168],
+  land: [250, 250, 249],
+  border: [190, 190, 188],
   white: [255, 255, 255],
 };
+
+// A text as the PDF font can print it: a normal minus sign, and no tick
+const printable = (value) => String(value).replaceAll("−", "-").replace(" ✓", "");
 
 // The drawing tools. In: the jsPDF document, and how thick the lines are.
 function pdfTools(doc, lineWidth) {
@@ -82,7 +80,7 @@ function pdfTools(doc, lineWidth) {
     doc.setFont("helvetica", bold ? "bold" : "normal");
     doc.setFontSize(size);
     doc.setTextColor(...color);
-    doc.text(String(value), x, y, { align, maxWidth });
+    doc.text(printable(value), x, y, { align, maxWidth });
   };
 
   // Shorten a text that is too wide for its column. Example: "Avenue Louis Berta…"
@@ -103,7 +101,7 @@ function pdfTools(doc, lineWidth) {
 
   // A white box with round corners and a thin line around
   const card = (x, y, width, height) => {
-    doc.setFillColor(...C.card);
+    doc.setFillColor(...C.white);
     doc.setDrawColor(...C.line);
     doc.setLineWidth(lineWidth);
     doc.roundedRect(x, y, width, height, 10, 10, "FD");
@@ -116,231 +114,259 @@ function pdfTools(doc, lineWidth) {
     doc.line(x1, y, x2, y);
   };
 
-  // A numbered circle and the title of a block
-  const title = (number, label, x, y) => {
-    doc.setFillColor(...C.accent);
-    doc.circle(x + 8, y - 3.5, 7.5, "F");
-    text(number, x + 8, y - 0.3, { color: C.white, bold: true, align: "center" });
-    text(label, x + 22, y, { size: 10.5, bold: true });
+  // The title of a block
+  const title = (label, x, y) => text(label, x, y, { size: 11.5, bold: true });
+
+  // The top of the first page: a small label, a large title and a line of details.
+  // Out: the y where the next block starts.
+  const header = (label, name, details) => {
+    const maxWidth = P.right - P.left;
+    text(`${appName()}  ·  ${label}`, P.left, 42, { size: 8.5, color: C.muted, bold: true });
+    text(fit(name, maxWidth * 0.9, 21), P.left, 64, { size: 21, bold: true });
+    text(fit(details.filter(Boolean).join("  ·  "), maxWidth, 9), P.left, 80, { color: C.muted });
+    return 94;
   };
 
-  // The background of a page, its number, and its small print (which starts at noteY)
+  // The number of a page, and its small print (which starts at noteY)
   const page = (number, note, noteY, maxWidth) => {
-    doc.setFillColor(...C.beige);
-    doc.rect(0, 0, P.width, P.height, "F");
     const small = { size: 7.5, color: C.muted };
     text(note, P.left, noteY, { ...small, maxWidth });
     text(appName() + " · page " + number, P.right, noteY, { ...small, align: "right" });
   };
-  return { doc, C, P, text, fit, box, card, line, title, page };
+  return { doc, C, P, text, fit, box, card, line, title, header, page };
 }
 
 // ---------- The report of a simulation ----------
 //
-// How to write the figures. They use a normal minus sign, which the PDF font can print.
-const pdfEuro = (v) => (v < 0 ? "-" : "") + "€" + Math.round(Math.abs(v)).toLocaleString("en-GB");
-const pdfPercent = (v) => (+v).toLocaleString("en-GB", { maximumFractionDigits: 2 }) + "%";
-
-// With a + for what you receive. Less than 50 cents is nothing.
-const pdfSigned = (v) => (Math.abs(v) <= 0.5 ? "€0" : (v > 0 ? "+" : "") + pdfEuro(v));
+// The blocks, from top to bottom: header, two key figures, monthly payments, where the money goes,
+// the parts of Finance in two columns, the next 20 years, and the warnings.
+const SIMULATION_NOTE =
+  "Estimates only. A dash = not filled in yet, counted as 0. Biddit fee scale: Brussels sale conditions, art. 25. Check the allowance, the loan and the works with your notary, bank and architect.";
 
 const saleText = (s) => (s.sale === "auction" ? "Biddit auction" : "Private sale");
 
-const SIMULATION_NOTE =
-  "Estimates only. Biddit fee scale: Brussels sale conditions, art. 25. First-home allowance: no duties on the first €200,000 if the total price is at most €600,000. Check with your notary, bank and architect.";
-
-// The blue band: address, reference, price, type of sale and date
-function drawSimHeader({ C, P, text, box }, s, o, simName) {
-  const x = P.left + 14;
+// The address, then the reference, the name of the simulation, the type of sale and the date
+function drawSimHeader(t, s, o, simName) {
   const reference = o ? o.ref || o.reference || o.id : "";
   const today = { day: "numeric", month: "long", year: "numeric" };
   const details = [
-    reference && "Ref. " + reference,
     o && simName,
-    "Bid " + pdfEuro(s.bid),
-    saleText(s),
+    reference && "Ref. " + reference,
+    s.sale && saleText(s),
     new Date().toLocaleDateString("en-GB", today),
   ];
-  const name = o ? o.address || o.title : simName || "Manual scenario";
-  const maxWidth = P.right - P.left - 28;
-  box(P.left, 28, P.right - P.left, 70, C.navy);
-  const label = appName().toUpperCase() + "  ·  LOAN SIMULATION";
-  text(label, x, 46, { size: 7.5, color: C.peach, bold: true });
-  text(name, x, 66, { size: 15, color: C.beige, bold: true, maxWidth });
-  text(details.filter(Boolean).join("  ·  "), x, 84, { size: 8.5, color: C.faded });
-  return 108;
+  return t.header(
+    "Loan simulation",
+    o ? o.address || o.title : simName || "Manual figures",
+    details,
+  );
 }
 
-// The three key figures, side by side
-function drawSimKeyFigures({ C, P, text, card }, c, y) {
-  const about = "bid + duties + notary + works + mortgage deed";
-  const boxes = [
-    ["Total project cost", pdfEuro(c.total), C.ink, about],
-    ["ROI on investment", yearText(c.r10Tot), C.accent, ""],
-    ["ROI 10 years", gainText(c.roi10), C.accent, ""],
-  ];
-  const width = (P.right - P.left - 16) / 3;
-  boxes.forEach(([title, value, color, note], i) => {
+// The two key figures. perArea = the prices per m², written next to the total (only from Dream).
+function drawSimKeyFigures({ C, P, text, box }, find, perArea, y) {
+  const width = (P.right - P.left - 8) / 2;
+  const notes = [perArea, ["over the first 10 years"]];
+  ["Total project cost", "ROI on investment"].forEach((start, i) => {
     const x = P.left + i * (width + 8);
-    const maxWidth = width - 24;
-    card(x, y, width, 58);
-    text(title, x + 12, y + 16, { size: 8, color: C.muted, maxWidth });
-    text(value, x + 12, y + 38, { size: 17, color, bold: true });
-    text(note, x + 12, y + 50, { size: 7, color: C.muted, maxWidth }); // 7: fits on one line
+    const [title, value] = find(start);
+    box(x, y, width, 54, C.soft);
+    text(title, x + 14, y + 17, { size: 8.5, color: C.muted });
+    text(value, x + 14, y + 41, { size: 21, bold: true });
+
+    // Up to three short lines, the last one at the height of the figure
+    notes[i].forEach((note, k) => {
+      const lineY = y + 41 - (notes[i].length - 1 - k) * 11;
+      text(note, x + width - 14, lineY, { size: 8, color: C.muted, align: "right" });
+    });
+  });
+  return y + 62;
+}
+
+// The black card of the app, with both sides of its switch: no rent and with rent
+function drawSimPayments({ C, P, text, box }, s, c, y) {
+  const columns = [250, 345, 440, P.right - 14]; // where the amounts end
+  box(P.left, y, P.right - P.left, 62, C.ink);
+  text("Monthly payments", P.left + 14, y + 18, { size: 10.5, color: C.white, bold: true });
+  ["Total", "Bank", "Family", "Costs"].forEach((name, i) =>
+    text(name, columns[i], y + 18, { size: 8.5, color: C.faded, align: "right" }),
+  );
+
+  // Without a loan or a rent, an amount would look like a result: then a dash
+  const lines = [
+    ["No rent", false, isLoanReady(s, c)],
+    ["With rent", true, isLoanReady(s, c) && c.revY > 0],
+  ];
+  lines.forEach(([name, withRent, isReady], i) => {
+    const lineY = y + 35 + i * 16;
+    const { total, bank, family, costs } = monthlyAmounts(c, withRent);
+    text(name, P.left + 14, lineY, { color: C.faded });
+    [total, bank, family, costs].forEach((amount, column) => {
+      // Less than 50 cents is nothing
+      const isNothing = Math.abs(amount) <= 0.5;
+      const sign = amount > 0 ? "+" : "";
+      const value = !isReady ? "–" : isNothing ? "€0" : sign + eurF(amount);
+      const color = isReady && !isNothing && amount > 0 ? C.mint : C.white;
+      text(value, columns[column], lineY, { size: 10.5, color, bold: true, align: "right" });
+    });
   });
   return y + 70;
 }
 
-// "Where the money goes": one bar cut into parts, with a legend under it
-function drawSimBar({ doc, C, P, text, card }, s, c, y) {
+// "Where the money goes": the total project cost as one bar cut into parts, with a legend under it
+function drawSimBar({ doc, C, P, text, title }, s, c, find, y) {
   const parts = [
-    ["Bid", s.bid, C.navy],
-    ["Registration duties", c.regC, C.accent],
-    ["Notary & fees", c.notC, C.amber],
-    ["Works all-in", c.worksT, C.green],
-    ["Mortgage deed", c.deedC, C.steel],
+    ["Bid / price", s.bid, C.ink],
+    ["Registration duties", c.regC, [84, 84, 84]],
+    ["Notary & fees", c.notC, [128, 128, 126]],
+    ["Works, all-in", c.worksT, [172, 172, 170]],
+    ["Mortgage deed costs", c.deedC, C.pale],
   ];
   const total = parts.reduce((sum, [, amount]) => sum + Math.max(0, amount), 0) || 1;
-  const left = P.left + 14;
-  const right = P.right - 14;
-  card(P.left, y, P.right - P.left, 70);
-  text("Where the money goes", left, y + 19, { size: 10, bold: true });
-  text(pdfEuro(total), right, y + 19, { size: 10, bold: true, align: "right" });
+  title("Where the money goes", P.left, y + 14);
 
-  let barX = left;
+  let barX = P.left;
   parts.forEach(([name, amount, color], i) => {
-    const width = (Math.max(0, amount) / total) * (right - left);
+    const width = (Math.max(0, amount) / total) * (P.right - P.left);
     doc.setFillColor(...color);
-    doc.rect(barX, y + 27, width, 10, "F");
+    doc.rect(barX, y + 22, width, 9, "F");
     barX += width;
 
     // The legend: a dot, the name, the amount and its share
-    const x = left + (i * (right - left)) / parts.length;
+    const x = P.left + (i * (P.right - P.left)) / parts.length;
     const share = Math.round((amount / total) * 100);
-    doc.circle(x + 4, y + 51, 3.5, "F");
-    text(name, x + 12, y + 48, { size: 8, color: C.muted });
-    text(`${pdfEuro(amount)}  (${share}%)`, x + 12, y + 60, { size: 9.5, bold: true });
+    doc.circle(x + 3.5, y + 41, 3, "F");
+    text(name, x + 11, y + 44, { size: 8, color: C.muted });
+    const isEmpty = find(name)[1] === "–"; // not filled in yet
+    text(isEmpty ? "–" : `${eurF(amount)} (${share}%)`, x + 11, y + 55, { bold: true });
   });
-  return y + 80;
+  return y + 66;
 }
 
-// The assumptions behind the figures, in 3 columns
-function drawSimAssumptions({ C, P, text, box }, s, c, y) {
-  const isScale = s.sale === "auction" && s.notaryA == null;
-  const assumptions = [
-    ["Sale", saleText(s)],
-    ["First-home allowance", s.abat ? "Yes" : "No"],
-    ["Registration duties", pdfPercent(s.reg ?? 12.5)],
-    ["Notary & fees", pdfPercent(c.notPct) + (isScale ? " (scale)" : "")],
-    ["Property tax", pdfEuro(s.tax) + "/y"],
-    ["Insurance", pdfEuro(s.ins) + "/y"],
-    ["Energy in works", pdfEuro(s.util) + "/mo"],
-    ["Vacancy", pdfPercent(s.vac || 0)],
-    ["Bank rate", pdfPercent(s.rate) + "/y"],
-    ["Bank loan", s.years + " years"],
-    ["Family loan", s.famY + " years, " + pdfPercent(s.famRate || 0)],
-    ["Mortgage deed", pdfPercent(s.deed) + " of loan"],
-    ["Value growth", pdfPercent(s.grow || 0) + "/y"],
-    ["Rent & cost indexation", pdfPercent(s.idx || 0) + "/y"],
-    ["Stock market (compare)", pdfPercent(s.stock || 0) + "/y"],
-  ];
-  const height = 20 + Math.ceil(assumptions.length / 3) * 12.5;
-  const width = (P.right - P.left - 28) / 3;
-  box(P.left, y, P.right - P.left, height, C.sand);
-  text("ASSUMPTIONS", P.left + 14, y + 16, { size: 8, color: C.muted, bold: true });
-  assumptions.forEach(([name, value], i) => {
-    const x = P.left + 14 + (i % 3) * width;
-    const lineY = y + 28 + Math.floor(i / 3) * 12.5;
-    text(name, x, lineY, { size: 8.5, color: C.muted });
-    text(value, x + width - 12, lineY, { size: 8.5, bold: true, align: "right" });
-  });
-  return y + height + 10;
-}
-
-// Figures of simGroups that are already somewhere else on the page
-const PDF_LEFT_OUT = [
-  "Total project cost",
-  "Price + costs",
-  "Maximum bid",
-  "Works, all-in",
-  "Bank / month",
-  "Family / month",
-  "Tax & insurance / year",
-  "You pay / year once rented",
-  "Yearly ROI on my cash",
-];
-
-// The numbered sections, in the order of the page: { title, total, figures: [name, value] }.
-// The total is written next to the title.
-function pdfSections(s, c) {
-  const groups = simGroups(s, c, s.bid, null, pdfEuro, true).map(([title, figures]) => ({
+// The parts of the Finance tab: { title, large, lines }, each line = [title, value].
+// Return has no lines: its table is drawn apart.
+function pdfParts(find) {
+  return FINANCE_PARTS.filter(([id]) => id !== "return").map(([id, title]) => ({
     title,
-    figures: figures.filter(([name]) => !PDF_LEFT_OUT.includes(name)),
+    large: find(FINANCE_LINES[id].large[0]),
+    lines: FINANCE_LINES[id].lines.map(([start]) => find(start)),
   }));
-  const [costs, works, returns, financing] = groups;
-  const payments = [
-    ["Bank loan / month", pdfEuro(-c.pay)],
-    ["Family loan / month", pdfEuro(-c.famPay)],
-    ["Property tax / month", pdfEuro(-s.tax / 12)],
-    ["Insurance / month", pdfEuro(-s.ins / 12)],
-    ["Vacancy / month", pdfEuro(-c.vacY / 12)],
-    ["Energy & water (works only)", pdfEuro(-s.util)],
-    ["Rent / month", pdfEuro(s.coloc)],
-    ["Tax & insurance / year", pdfEuro(-c.running * 12)],
-    ["You pay / year once rented", pdfEuro(-c.after * 12)],
-  ];
-  const perMonth = `No rent ${pdfSigned(-c.y1)}   ·   With rent ${pdfSigned(-c.after)}  / month`;
-  return [
-    { ...costs, total: pdfEuro(s.bid + c.fees) },
-    { ...works, total: pdfEuro(c.worksT) },
-    { ...financing, total: pdfEuro(c.total) },
-    { ...returns, total: "ROI on investment " + yearText(c.r10Tot) },
-    { title: "Monthly payments", figures: payments, total: perMonth },
-  ];
 }
 
-// One section: a numbered title with its total, then the figures in 2 columns
-function drawSimSection({ C, P, text, card, line, title }, section, number, y) {
-  const left = P.left + 14;
-  const right = P.right - 14;
-  const rowHeight = 13.2;
-  const height = 32 + Math.ceil(section.figures.length / 2) * rowHeight;
-  card(P.left, y, P.right - P.left, height);
-  title(number, section.title, left, y + 19);
-  text(section.total, right, y + 19, { size: 10, color: C.accent, bold: true, align: "right" });
-  line(left, right, y + 26);
+// The inputs that the app shows only in its forms. On paper you cannot open them.
+function pdfInputs(s) {
+  const write = (k) => {
+    const [title, unit] = SIM_FIELDS[k];
+    if (s[k] == null) return [title, "–"];
+    if (!SIM_MONEY.includes(k)) return [title, `${+s[k]} ${unit}`];
+    return [title, eurF(s[k]) + unit.replace("€", "")]; // "€/y" -> "€1,800/y"
+  };
+  const allowance = s.abat == null ? "–" : s.abat ? "Yes" : "No";
+  return {
+    title: "Also used",
+    large: ["", ""],
+    lines: [
+      ["First-home allowance", allowance],
+      ...["years", "cap", "famY", "tax", "ins", "util"].map(write),
+    ],
+  };
+}
 
-  const gap = 20; // between the 2 columns
-  const width = (right - left - gap) / 2;
-  section.figures.forEach(([name, value], i) => {
-    const x = left + (i % 2) * (width + gap);
-    const lineY = y + 39 + Math.floor(i / 2) * rowHeight;
-    const color = value.startsWith("-") ? C.red : C.ink;
-    text(name, x, lineY, { size: 8.8, color: C.muted });
-    text(value, x + width, lineY, { size: 9.5, color, bold: true, align: "right" });
+// One part: its title, its large figure on the right, then its lines
+function drawSimPart({ P, text, line, title, C }, part, x, width, y) {
+  const rowHeight = 11.6;
+  const right = x + width;
+  const [largeTitle, large] = part.large;
+  title(part.title, x, y + 12);
+  text(large, right, y + 12, { size: 11.5, bold: true, align: "right" });
+  text(largeTitle, right - 72, y + 12, { size: 8, color: C.muted, align: "right" });
+  part.lines.forEach(([name, value], i) => {
+    const lineY = y + 26 + i * rowHeight;
+    line(x, right, lineY - 8.4);
+    text(name, x, lineY, { size: 8.5, color: C.muted });
+    const color = value.startsWith("Over ") ? C.warn : C.ink;
+    text(value, right, lineY, { color, bold: true, align: "right" });
   });
-  return y + height + 8;
+  return y + 26 + part.lines.length * rowHeight + 4;
+}
+
+// All the parts in two columns
+function drawSimParts(t, s, find, startY) {
+  const { P } = t;
+  const [costs, cash, bank, rent, index] = pdfParts(find);
+  const gap = 24;
+  const width = (P.right - P.left - gap) / 2;
+  const columns = [
+    [costs, cash, index],
+    [bank, rent, pdfInputs(s)],
+  ];
+  const ends = columns.map((parts, i) => {
+    const x = P.left + i * (width + gap);
+    return parts.reduce((y, part) => drawSimPart(t, part, x, width, y), startY);
+  });
+  return Math.max(...ends);
+}
+
+// Return: the table of the next 20 years
+function drawSimYears({ C, P, text, line, title }, s, c, y) {
+  const { years, rows } = twentyYears(forMath(s), s.bid, c);
+  const columns = [330, 406, 482, P.right];
+  title("Return", P.left, y + 12);
+  text("after", 280, y + 12, { size: 8, color: C.muted, align: "right" });
+  years.forEach((year, i) => {
+    const label = year + (year === 1 ? " year" : " years");
+    text(label, columns[i], y + 12, { size: 8.5, bold: true, align: "right" });
+  });
+  rows.forEach(({ title: name, values, isStrong }, i) => {
+    const lineY = y + 25 + i * 11.2;
+    line(P.left, P.right, lineY - 8.1);
+    text(name, P.left, lineY, { size: 8.5, color: isStrong ? C.ink : C.muted, bold: isStrong });
+    values.forEach((value, k) => {
+      const shown = isLoanReady(s, c) ? value : "–";
+      text(shown, columns[k], lineY, { size: 8.5, bold: isStrong, align: "right" });
+    });
+  });
+  return y + 25 + rows.length * 11.2;
+}
+
+// The same warnings as in the app, without the bold parts. Too early without a price and your cash.
+function drawSimWarnings({ doc, C, P, text }, s, c, startY) {
+  if (!isFilled(s, "bid", "own")) return;
+  let y = startY + 2;
+  for (const warning of simWarnings(forMath(s), c)) {
+    const plain = printable(warning.replace(/<\/?b>/g, ""));
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5); // before cutting the text into lines: their length depends on it
+    for (const part of doc.splitTextToSize(plain, P.right - P.left)) {
+      text(part, P.left, y, { size: 7.5, color: C.warn });
+      y += 8.6;
+    }
+  }
+}
+
+// Draw the whole page. In: the tools, the inputs (null = still empty), the linked home or null, and
+// what only Dream knows: { name of the simulation, perArea = its prices per m² }.
+function drawSimulation(t, s, o, { name = "", perArea = [] } = {}) {
+  const c = simFull(forMath(s), s.bid);
+  const find = figureFinder(s, c);
+  t.page(1, SIMULATION_NOTE, PDF_PAGE.height - 24, PDF_PAGE.right - PDF_PAGE.left - 110);
+  let y = drawSimHeader(t, s, o, name);
+  y = drawSimKeyFigures(t, find, perArea, y);
+  y = drawSimPayments(t, s, c, y);
+  y = drawSimBar(t, s, c, find, y);
+  y = drawSimParts(t, s, find, y);
+  y = drawSimYears(t, s, c, y);
+  drawSimWarnings(t, s, c, y);
 }
 
 // Build the report of a simulation and show it.
-// In: s = inputs, o = linked home (or null), win = the empty tab opened in advance (or null),
-// simName = the name of the simulation, only in Dream.
-async function simPDF(s, o, win, simName) {
+// win = the empty tab opened in advance (or null). The others: see drawSimulation.
+async function simPDF(s, o, win, more = {}) {
   const doc = await newPdf(win);
   if (!doc) return;
-  const c = simFull(s, s.bid);
-  const t = pdfTools(doc, 0.2);
-  t.page(1, SIMULATION_NOTE, PDF_PAGE.height - 24, PDF_PAGE.right - PDF_PAGE.left - 110);
-  let y = drawSimHeader(t, s, o, simName);
-  y = drawSimKeyFigures(t, c, y);
-  y = drawSimBar(t, s, c, y);
-  y = drawSimAssumptions(t, s, c, y);
-  pdfSections(s, c).forEach((section, i) => {
-    y = drawSimSection(t, section, i + 1, y);
-  });
+  drawSimulation(pdfTools(doc, 0.4), s, o, more);
 
   // The name of the file keeps only letters, numbers and simple signs
-  const name = ("Loan simulation " + (o ? o.title : simName || "manual"))
+  const name = ("Loan simulation " + (o ? o.title : more.name || "manual"))
     .replace(/[^\p{L}\p{N} ._-]/gu, "")
     .replace(/\s+/g, " ")
     .trim()
