@@ -43,7 +43,9 @@ let worksPart = "budget";
 // ---------- The lines ----------
 //
 // They are saved in the record of their simulation (see simulations.js). A line is:
-//   { id, name, amount, source, note, quotes, payments }     amount = null when it is not known yet
+//   { id, name, amount, source, note, subs, quotes, payments }
+// amount = the total you typed, null when there is none. The amount that counts is lineAmount(line):
+// without a total, it is the sum of the sub-categories, subs (see sub-works.js).
 // allLines gives everything that is saved, worksLines leaves out the lines that are still empty.
 const allLines = (id) => rv(simKey(id)).works || [];
 const worksLines = (id) =>
@@ -52,6 +54,7 @@ const worksLines = (id) =>
       line.name?.trim() ||
       line.amount ||
       line.note?.trim() ||
+      subsOf(line).length ||
       partsOf(line, "quotes").length ||
       partsOf(line, "payments").length,
   );
@@ -88,14 +91,15 @@ function suggestedLines(lines) {
 // In: the lines, and the contingency (extra for surprises) in %.
 // Example: 30,000 + 20,000 with 15% -> total 50,000, contingency 7,500, together 57,500
 function worksTotals(lines, percent) {
-  const total = sumAmounts(lines);
-  const pro = sumAmounts(lines.filter((line) => line.source === "pro"));
+  const add = (list) => list.reduce((sum, line) => sum + lineAmount(line), 0);
+  const total = add(lines);
+  const pro = add(lines.filter((line) => line.source === "pro"));
   const contingency = (total * percent) / 100;
   return {
     total,
     guess: total - pro,
     pro,
-    missing: lines.filter((line) => !line.amount).length,
+    missing: lines.filter((line) => !lineAmount(line)).length,
     contingency,
     withContingency: total + contingency,
   };
@@ -129,14 +133,19 @@ function usedText(one) {
 function lineHtml(line) {
   const source = SOURCES.find(([value]) => value === line.source)?.[1] || SOURCES[0][1];
   const { paid, signed, budget, forecast } = lineBudget(line);
-  const money = paid || signed ? `${eurF(paid)} paid` : line.amount ? source : "";
-  const about = [money, line.note?.trim()].filter(Boolean).join(" · ");
+  const money = paid || signed ? `${eurF(paid)} paid` : budget ? source : "";
+  const count = subsOf(line).length;
+  const about = [money, count ? subsCount(count) : "", line.note?.trim()].filter(Boolean);
+
+  // The sub-categories cost more than the total you typed: that comes first
+  const above = aboveTotal(line);
+  if (above) about.unshift(`${eurF(above)} above your total`);
   const gap = budgetGap(line);
   const width = barWidths(line);
   const look = gap.isOver ? "over" : budget && signed && forecast < budget ? "under" : "";
   return `<button class="workLine" data-line="${esc(line.id)}">
-    <span><b>${esc(nameOf(line))}</b><b>${line.amount ? eurF(line.amount) : "–"}</b></span>
-    <span><small>${esc(about)}</small><small class="${look}">${gap.text}</small></span>
+    <span><b>${esc(nameOf(line))}</b><b>${budget ? eurF(budget) : "–"}</b></span>
+    <span><small class="${above ? "over" : ""}">${esc(about.join(" · "))}</small><small class="${look}">${gap.text}</small></span>
     <i class="budgetBar"><u style="width:${width.signed}%"></u><u class="dark" style="width:${width.paid}%"></u></i></button>`;
 }
 
@@ -265,7 +274,8 @@ function lineFormHtml(line) {
   const sources = SOURCES.map(([value, name]) => `<button data-source="${value}">${name}</button>`);
   return `<div class="lineForm"><h2>${esc(line.name?.trim() || "New works")}</h2>${lineBox(line)}
     ${textField("Name", `id="lineName" placeholder="For example: new stairs"`, line.name)}
-    ${amountField("lineAmount", line.amount, "Not known yet")}
+    ${amountField("lineAmount", line.amount, totalHint(line), "Total amount, VAT included")}
+    <div id="lineSubs">${subsHtml(line)}</div>
     <h3>How sure is this amount?</h3>
     <div class="switch wide" id="lineSource">${sources.join("")}</div>
     <label class="field"><span>Note</span>
@@ -288,7 +298,9 @@ function openLine(id, lineId) {
   $("lineAmount").oninput = (e) => {
     writeCommas(e.target);
     change({ amount: readNumber(e.target.value) });
+    refreshSubs(id, lineId);
   };
+  connectSubs(id, lineId);
 
   // Rough guess, or from a professional
   const showSource = (source) =>

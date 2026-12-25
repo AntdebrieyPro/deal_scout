@@ -79,7 +79,7 @@ const sumAmounts = (list) => list.reduce((total, x) => total + (x.amount || 0), 
 // The forecast is never below what is paid: extra works are often paid without a new quote.
 // Example: budget 16,000, signed 17,900, paid 5,370 -> forecast 17,900
 function lineBudget(line) {
-  const budget = line.amount || 0;
+  const budget = lineAmount(line);
   const signed = sumAmounts(partsOf(line, "quotes").filter((quote) => quote.signed));
   const paid = sumAmounts(partsOf(line, "payments").filter((payment) => payment.paid));
   const forecast = Math.max(signed || budget, paid);
@@ -179,7 +179,7 @@ function quotesHtml(lines) {
   return lines
     .map((line) => {
       const rows = partsOf(line, "quotes").map((quote) => quoteRow(line, quote));
-      const budget = line.amount ? `Budget ${eurF(line.amount)}` : "No budget yet";
+      const budget = lineAmount(line) ? `Budget ${eurF(lineAmount(line))}` : "No budget yet";
       return `<section class="quotes"><div class="lineTitle"><h3>${esc(nameOf(line))}</h3><small>${budget}</small></div>
         ${rows.join("")}<div class="addParts">${addButton(line, "quotes", "Add a quote")}${askButton(line)}</div></section>`;
     })
@@ -237,9 +237,9 @@ function choosePartLine(id, kind) {
 }
 
 // The field for an amount. hint = the pale text when it is empty.
-const amountField = (id, amount, hint = "") =>
+const amountField = (id, amount, hint = "", title = "Amount, VAT included") =>
   textField(
-    "Amount, VAT included",
+    title,
     `id="${id}" inputmode="numeric" placeholder="${hint}"`,
     amount ? amount.toLocaleString("en-GB") : "",
     "€",

@@ -1228,6 +1228,32 @@ select {
   font-weight: 650;
   font-style: normal;
 }
+/* One sub-category of a line of works: its name, its amount, and a bin for your own ones */
+.subRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 6px;
+}
+.subRow > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.subRow [data-sub-amount] {
+  text-align: right;
+}
+.subRow > .unit:nth-child(2) {
+  flex: none;
+  gap: 6px;
+  width: 124px;
+}
+.subRow .simDelete {
+  height: 44px;
+}
+#subsSummary .addPart {
+  text-decoration: underline;
+}
 .addParts {
   display: flex;
   justify-content: space-between;

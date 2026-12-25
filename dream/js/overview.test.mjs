@@ -24,6 +24,7 @@ for (const file of [
   "./simulations.js",
   "./sim-panels.js",
   "./quotes.js",
+  "./sub-works.js",
   "./works.js",
   "./overview.js",
 ])

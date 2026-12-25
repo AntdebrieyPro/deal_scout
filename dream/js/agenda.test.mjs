@@ -27,6 +27,7 @@ for (const file of [
   "./sim-panels.js",
   "./finance.js",
   "./quotes.js",
+  "./sub-works.js",
   "./works.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
