@@ -820,13 +820,25 @@ select {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
-/* The large figure, with small texts on its right (the prices per m² in Costs).
+/* The large figure, with small texts on its right (the prices per m² in Costs: a button).
    On a narrow screen they go under it. */
 .largeRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 14px;
+}
+.perArea {
+  min-height: 44px;
+  text-align: left;
+}
+.perArea > span svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+}
+#areaResults:empty {
+  display: none;
 }
 .perArea > span {
   display: block;

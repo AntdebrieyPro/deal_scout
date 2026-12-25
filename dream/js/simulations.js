@@ -3,8 +3,9 @@
   What you see of it (the list, the names, linking a home) is in sim-panels.js.
 
   There are two kinds, each with its own list:
-    finance   { name, home, sim, isAverage, worksId }   sim = the inputs, null = still empty
+    finance   { name, home, sim, isAverage, worksId, area }   sim = the inputs, null = still empty
     works     { name, home, works }                     works = the lines of works.js
+  area = the living area you typed, in m². null = the one of the listing.
   home = the id of the linked home, or null. isDraft = true until you give it a name.
 
   The rules:
@@ -125,6 +126,7 @@ function linkHome(kind, homeId) {
   if (kind === "finance") {
     const listing = o ? fromListing(o) : {};
     change.worksId = null; // the works you chose belong to the earlier home
+    if (one.home && one.home !== homeId) change.area = null; // and so does the area you typed
     change.sim = { ...one.sim };
     for (const k in listing) change.sim[k] ??= listing[k];
   }
@@ -138,7 +140,7 @@ function resetCurrent(kind) {
   const empty = Object.fromEntries(Object.keys(SIM0).map((k) => [k, null]));
   const o = homeOf({ home });
   const sim = { ...empty, ...(o ? fromListing(o) : {}) };
-  return updateCurrent(kind, { sim, isAverage: true, worksId: null });
+  return updateCurrent(kind, { sim, isAverage: true, worksId: null, area: null });
 }
 
 // Make a copy of the open simulation, and open it
@@ -157,6 +159,19 @@ function deleteSim(kind, id) {
   const empty = kind === "works" ? { works: [] } : { sim: null };
   setReview(simKey(id), { ...empty, name: "", ...(isOldWorks ? {} : { isDeleted: true }) }, true);
   if (openSims[kind] === id) startNew(kind);
+}
+
+// ---------- The living area ----------
+//
+// The living area in m²: the one you typed, otherwise the one of the listing. null = unknown.
+const areaOf = (one) => one.area || homeOf(one)?.living_m2 || null;
+
+// Save the area you typed, in the open simulation only: the listing itself never changes.
+// Empty, 0 or the same as the listing = nothing of your own, so it follows the listing again.
+function saveArea(typed) {
+  const listed = homeOf(currentSim("finance"))?.living_m2;
+  const area = typed && typed !== listed ? typed : null;
+  updateCurrent("finance", { area });
 }
 
 // ---------- The main one ----------

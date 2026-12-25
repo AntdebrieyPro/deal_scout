@@ -333,32 +333,43 @@ const partTabs = (parts, chosen) =>
     )
     .join("")}</div>`;
 
-// The small texts next to the total project cost: what one m² of living area costs.
-// In: the inputs, the results, the linked home or null. Out: a list of texts, empty without a home.
-// Example: 150 m² listed at €450,000, total €600,000 -> €4,000/m² all-in and €3,000/m² listed price
-function areaPrices(s, c, o) {
-  if (!o) return [];
-  if (!o.living_m2) return ["Living area unknown"];
+// The small texts next to the total project cost: what one m² of living area costs, and the area.
+// In: the inputs, the results, the simulation. Out: a list of texts.
+// Example: 150 m² listed at €450,000, total €600,000
+//          -> €4,000/m² all-in, €3,000/m² listed price, 150 m²
+function areaPrices(s, c, one) {
+  const area = areaOf(one);
+  const o = homeOf(one);
+  if (!area) return ["Add living area"];
   const texts = [];
 
   // Works that are still empty count as 0: then the total is not "all-in" yet
   const totalWord = s.works == null ? "without works" : "all-in";
-  if (s.bid > 0) texts.push(`${eurF(c.total / o.living_m2)}/m² ${totalWord}`);
+  if (s.bid > 0) texts.push(`${eurF(c.total / area)}/m² ${totalWord}`);
 
   // During an auction, the price of the listing is only the highest bid of the moment
-  const priceWord = isOpenAuction(o) ? "current bid" : "listed price";
-  if (o.price) texts.push(`${ppm(o)} ${priceWord}`);
+  if (o?.price) {
+    const priceWord = isOpenAuction(o) ? "current bid" : "listed price";
+    texts.push(`${eurF(o.price / area)}/m² ${priceWord}`);
+  }
+  texts.push(`${area} m²${one.area ? " (yours)" : ""}`);
   return texts;
 }
 
+// Those texts as one button: a tap changes the living area. The arrow is on the last line.
+function areaButton(texts) {
+  const lines = texts.map((text, i) => {
+    const arrow = i === texts.length - 1 ? ARROW : "";
+    return `<span>${esc(text)}${arrow}</span>`;
+  });
+  return `<button class="perArea" data-area>${lines.join("")}</button>`;
+}
+
 // The large figure at the top of a part. A tap opens its form (arrow) or its explanation (ⓘ).
-// notes = small texts next to the figure.
-function largeFigure([title, value], form, notes = []) {
+// beside = what comes next to the figure.
+function largeFigure([title, value], form, beside = "") {
   const hasInfo = !form && SIM_TIPS[title];
-  const notesText = notes.length
-    ? `<span class="perArea">${notes.map((note) => `<span>${esc(note)}</span>`).join("")}</span>`
-    : "";
-  const text = `<small>${esc(title)}</small>${hasInfo ? ` <i class="info">i</i>` : ""}<span class="largeRow"><b>${esc(value)}${form ? ARROW : ""}</b>${notesText}</span>`;
+  const text = `<small>${esc(title)}</small>${hasInfo ? ` <i class="info">i</i>` : ""}<span class="largeRow"><b>${esc(value)}${form ? ARROW : ""}</b>${beside}</span>`;
   if (form) return `<button class="large" data-form="${form}">${text}</button>`;
   if (hasInfo) return `<button class="large" data-tip="${esc(title)}">${text}</button>`;
   return `<div class="large">${text}</div>`;
@@ -391,8 +402,8 @@ function partHtml(s, c, o, one = {}) {
   // Only in Bank: an action in the agenda, to discuss these figures with the bank
   const seeBank =
     financePart === "bank" ? `<button class="btn ghost" data-ask>+ Add action</button>` : "";
-  const notes = isCosts ? areaPrices(s, c, o) : [];
-  return `${largeFigure(find(large[0]), large[1], notes)}${linesText}
+  const beside = isCosts ? areaButton(areaPrices(s, c, one)) : "";
+  return `${largeFigure(find(large[0]), large[1], beside)}${linesText}
     ${warningsHtml(s, c, financePart)}${seeBank}${isCosts ? toWorks : ""}${openHomeButton}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
@@ -442,6 +453,7 @@ function drawFinance() {
     render();
   });
   onTap(box, "[data-form]", (b) => openForm(b.dataset.form));
+  onTap(box, "[data-area]", openArea);
   onTap(box, "[data-tip]", (b) => simTip(b.dataset.tip));
   onTap(box, "[data-works]", planWorks);
   onTap(box, "[data-ask]", () => openTodo(newTodo("See the bank", currentSim("finance").home)));
@@ -471,6 +483,42 @@ function isPdfReady() {
 function openFinancePdf() {
   const one = currentSim("finance");
   simPDF(forMath(inputsOf(one)), homeOf(one), openPdfTab(), one.name);
+}
+
+// ---------- The panel of the living area ----------
+//
+// It is not an input of the calculations, only of the prices per m²: so it has its own small form.
+// The prices in it change while you type.
+function areaResults(one) {
+  const s = inputsOf(one);
+  const ready = forMath(s);
+  const texts = areaOf(one) ? areaPrices(s, simFull(ready, ready.bid), one).slice(0, -1) : [];
+  return texts.map((text) => `<div class="strong"><dt>${esc(text)}</dt></div>`).join("");
+}
+
+function areaForm(one) {
+  const listed = homeOf(one)?.living_m2;
+  const source = listed
+    ? `The listing says ${listed} m². Empty the field to use it again.`
+    : one.home
+      ? "The listing does not give it."
+      : "This simulation has no home linked.";
+  const settings = `id="areaField" inputmode="numeric" placeholder="${listed || ""}"`;
+  return `<div class="figureForm"><h2>Living area</h2><p class="muted">Only for this simulation</p>
+    <dl class="totals" id="areaResults">${areaResults(one)}</dl>
+    <div class="fields one">${textField("Living area", settings, areaOf(one) || "", "m²")}</div>
+    <p class="help">${source}</p>
+    <button class="btn" id="areaDone">Done</button></div>`;
+}
+
+// Every change is saved at once. When the panel closes, the page is drawn again.
+function openArea() {
+  openSheet(areaForm(currentSim("finance")));
+  $("areaField").oninput = (e) => {
+    saveArea(readNumber(e.target.value));
+    $("areaResults").innerHTML = areaResults(currentSim("finance"));
+  };
+  $("areaDone").onclick = closeSheet;
 }
 
 // ---------- The panel of one form ----------
