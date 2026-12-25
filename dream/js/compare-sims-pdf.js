@@ -169,7 +169,7 @@ const homesOfSims = (sims) => [...new Set(sims.map(homeOf).filter(Boolean))];
 // leaves room for its texts on the right: over the whole width, only a strip of it would be left.
 function photoSize(count) {
   const width = (PDF_PAGE.right - PDF_PAGE.left - (count - 1) * 12) / count;
-  return { width: count === 1 ? 225 : width, height: 150 };
+  return { width: count === 1 ? 225 : width, height: count === 1 ? 150 : 136 };
 }
 
 // The homes at the top: photo, title and main facts. In: photos = { home id: the picture }.
@@ -208,6 +208,28 @@ function drawComparedHomes({ doc, C, P, text, fit, box }, homes, photos, y) {
   return isBeside ? y + height + 12 : textY + 26;
 }
 
+// The main points of each simulation, under its name. Out: the next y.
+// Without the gray notes: the rates and the growth are in the lines below.
+function drawComparePoints(t, sims, startY) {
+  const lists = sims.map((one) => {
+    const s = inputsOf(one);
+    const ready = forMath(s);
+    const points = attentionPoints(s, simFull(ready, ready.bid));
+    return { one, shown: points.filter((point) => point.look !== "note") };
+  });
+  const filled = lists.filter(({ shown }) => shown.length);
+  if (!filled.length) return startY; // no price yet: nothing to say
+
+  let y = startY;
+  t.title("Main points", t.P.left, y + 10);
+  y += 26;
+  for (const { one, shown } of filled) {
+    t.text(one.name || SIM_WORDS.finance.fresh, t.P.left, y, { bold: true });
+    y = drawPoints(t, shown, y + 12) + 5;
+  }
+  return y + 2;
+}
+
 // The black bar with the name of each simulation, at the top of every page. Out: the next y.
 function drawCompareNames({ C, P, text, fit, box }, sims, columns, y) {
   const hasHomes = homesOfSims(sims).length > 1;
@@ -229,7 +251,8 @@ function drawCompareRow({ doc, C, P, text, line }, { title, cells, isStrong, isS
   line(P.left, P.right, y - 8.1);
   text(title, P.left, y, { size: 8.5, color: isStrong ? C.ink : C.muted, bold: isStrong });
   cells.forEach((cell, i) => {
-    const color = cell.text.startsWith("Over ") ? C.warn : isSame ? C.gray : C.ink;
+    const special = figureColor(cell.text, title);
+    const color = isSame && special === C.ink ? C.gray : special;
     text(cell.text, columns.right(i), y, {
       size: 8.5,
       color,
@@ -272,6 +295,7 @@ function drawComparison(t, sims, photos = {}) {
   ];
   let y = t.header("Comparison", name, details);
   y = drawComparedHomes(t, homes, photos, y);
+  y = drawComparePoints(t, sims, y);
   y = drawCompareNames(t, sims, columns, y);
 
   // A block that does not fit on the page goes to the next one as a whole
@@ -281,26 +305,6 @@ function drawComparison(t, sims, photos = {}) {
     title(block.title, P.left, y + 11);
     block.rows.forEach((row, i) => drawCompareRow(t, row, columns, y + 23 + i * COMPARE_ROW));
     y += height;
-  }
-
-  // The warnings of the app, for each simulation
-  for (const one of sims) {
-    const s = inputsOf(one);
-    if (!isFilled(s, "bid", "own")) continue; // too early to warn
-    const ready = forMath(s);
-    for (const warning of simWarnings(ready, simFull(ready, ready.bid))) {
-      const about = one.name || SIM_WORDS.finance.fresh;
-      const plain = printable(`${about}: ${warning.replace(/<\/?b>/g, "")}`);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5); // before cutting the text into lines: their length depends on it
-      const parts = doc.splitTextToSize(plain, P.right - P.left);
-      if (y + parts.length * 9 > COMPARE_BOTTOM) y = nextPage();
-      for (const part of parts) {
-        text(part, P.left, y + 6, { size: 7.5, color: C.warn });
-        y += 9;
-      }
-      y += 3;
-    }
   }
 }
 

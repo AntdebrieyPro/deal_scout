@@ -19,6 +19,7 @@ for (const file of [
   "../../js/homes/simulator-math.js",
   "../../js/homes/simulator-inputs.js",
   "../../js/homes/finance-parts.js",
+  "../../js/homes/attention-points.js",
   "../../js/homes/pdf.js",
   "../../js/homes/brussels-map.js",
   "../../js/homes/places.js",
@@ -246,6 +247,18 @@ test("A long figure never covers its difference", () => {
   assert.match(note.value, /points/);
   // Both are written towards the left. A letter of the fake paper is half as wide as its size.
   assert.ok(note.x <= value.x - value.value.length * 8.5 * 0.5);
+});
+
+test("The main points of each simulation are on the first page, before the figures", () => {
+  const { texts } = draw(both);
+  const first = texts.filter((t) => t.page === 1);
+  const y = (value) => first.find((t) => t.value.startsWith(value)).y;
+  assert.ok(y("Main points") < y("Monthly payments"));
+  const count = first.filter((t) => t.y > y("Main points") && t.y < y("Monthly payments"));
+  assert.ok(
+    count.some((t) => t.value === "Less cash") && count.some((t) => t.value === "More cash"),
+  );
+  assert.ok(count.some((t) => t.value.startsWith("Not filled in yet")));
 });
 
 // ---------- The copies of the photos ----------

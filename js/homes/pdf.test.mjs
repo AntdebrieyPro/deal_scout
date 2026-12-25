@@ -20,6 +20,7 @@ for (const file of [
   "simulator-math.js",
   "simulator-inputs.js",
   "finance-parts.js",
+  "attention-points.js",
   "pdf.js",
   "brussels-map.js",
   "places.js",
@@ -137,7 +138,7 @@ test("Simulation: the prices per m² and the name of the simulation, when the ap
 
 // The worst case: all three warnings, large amounts, a long address
 test("Simulation: always one page, inside its margins, with letters the font can print", () => {
-  const inputs = `{ ...SIM0, bid: 605000, abat: true, own: 1000, fam: 1000, works: 999000 }`;
+  const inputs = `{ ...SIM0, bid: 605000, abat: true, own: 1000, fam: 1000, works: 999000, cont: 0, coloc: 100, tax: null }`;
   const warnings = run(
     `(() => { const s = ${inputs}; return simWarnings(s, simFull(s, s.bid)); })()`,
   );
@@ -145,8 +146,10 @@ test("Simulation: always one page, inside its margins, with letters the font can
   const more = `{ name: "A very long name for a simulation, to see if it still fits", perArea: ["1"], areaLines: [["Living area", "107 m²"], ["Listed price per m²", "€3,048"]] }`;
   const texts = simTexts(inputs, more);
   const all = valuesOf(texts).join("\n");
-  assert.match(all, /Allowance cliff/);
-  assert.match(all, /Bank loan is \d+% of price/);
+  assert.match(all, /you lose the €25k allowance/);
+  assert.match(all, /loan is \d+% of price/);
+  assert.match(all, /No reserve for surprises/);
+  assert.match(all, /Not filled in yet/);
   assert.doesNotMatch(all, /[−✓→]|<b>/);
   const note = texts.find((t) => t.value.startsWith("Estimates only")).y;
   for (const { value, x, y, page } of texts) {
@@ -155,6 +158,31 @@ test("Simulation: always one page, inside its margins, with letters the font can
     const isFooter = value.startsWith("Estimates only") || value.includes("page 1");
     if (!isFooter) assert.ok(y <= note - 9, `${value}: y ${y}`);
   }
+});
+
+test("Colours: orange for what you pay or what is too high, green for what is good", () => {
+  const colorOf = (...words) => {
+    const color = run(`figureColor(${words.map((word) => JSON.stringify(word)).join()})`);
+    const colors = Object.entries(run("PDF_COLORS"));
+    return colors.find(([, value]) => value.join() === color.join())[0];
+  };
+  assert.equal(colorOf("−€2,400", "Tax & insurance"), "warn");
+  assert.equal(colorOf("Over by €200", "Bank vs your limit"), "warn");
+  assert.equal(colorOf("+€550"), "good");
+  assert.equal(colorOf("Within", "Bank vs your limit"), "good");
+  assert.equal(colorOf("€300,000"), "ink");
+  assert.equal(colorOf("-€0"), "ink");
+  // A minus sign that is not bad news
+  assert.equal(colorOf("−€10,000", "Grants"), "ink");
+  assert.equal(colorOf("−€285k", "Bank loan left"), "ink");
+});
+
+test("Simulation: the attention points come before the details", () => {
+  const values = valuesOf(simTexts());
+  const at = (text) => values.findIndex((value) => value.startsWith(text));
+  assert.ok(at("Main points") > at("Monthly payments"));
+  assert.ok(at("The rent covers") > at("Main points"));
+  assert.ok(at("The rent covers") < at("Where the money goes"));
 });
 
 test("Gone homes: the same names as in the Gone tab", () => {

@@ -373,31 +373,44 @@ function simBoxes(c) {
 
 // The warnings about these figures, as a list of texts. Empty if all is well.
 function simWarnings(s, c) {
+  return simProblems(s, c).map((problem) => WARNING_TEXTS[problem.kind](problem));
+}
+
+// The sentences of the warnings. The PDFs have shorter ones, in attention-points.js.
+const WARNING_TEXTS = {
+  loan: ({ percent }) =>
+    `<b>Bank loan is ${percent}% of price + works.</b> Belgian banks usually lend at most about 90% of the property's value, so they may refuse this as entered.`,
+  cash: ({ own, upfront }) =>
+    `<b>Your own cash (${own}) doesn't cover the duties, notary and mortgage deed (${upfront}).</b> Banks usually require these to be paid from your own funds.`,
+  allowance: ({ price, lost, limit }) =>
+    `<b>Allowance cliff:</b> at ${price} you lose the ${lost} allowance. Bidding exactly ${limit} is cheaper overall.`,
+};
+
+// What is wrong with a simulation: the rules, without the sentences.
+// Out: a list of { kind, and the figures as text }. The kinds are those of WARNING_TEXTS.
+function simProblems(s, c) {
   const P = s.bid;
-  const warnings = [];
+  const problems = [];
 
   // ltv = bank loan as a % of price + works
   const ltv = P + c.worksT > 0 ? (c.bank / (P + c.worksT)) * 100 : 0;
-  if (ltv > 90)
-    warnings.push(
-      `<b>Bank loan is ${ltv.toFixed(0)}% of price + works.</b> Belgian banks usually lend at most about 90% of the property's value, so they may refuse this as entered.`,
-    );
+  if (ltv > 90) problems.push({ kind: "loan", percent: ltv.toFixed(0) });
 
   // upfront = costs due at the purchase
   const upfront = c.fees + c.deedC;
-  if (s.own < upfront)
-    warnings.push(
-      `<b>Your own cash (${eurF(s.own)}) doesn't cover the duties, notary and mortgage deed (${eurF(upfront)}).</b> Banks usually require these to be paid from your own funds.`,
-    );
+  if (s.own < upfront) problems.push({ kind: "cash", own: eurF(s.own), upfront: eurF(upfront) });
 
   // Just above €600,000, bidding exactly €600,000 would cost less in total,
   // because of the allowance you lose
   const lost = ABAT_BASE * ((s.reg ?? 12.5) / 100);
   if (s.abat && P > ABAT_CAP && P <= ABAT_CAP + lost / 0.865)
-    warnings.push(
-      `<b>Allowance cliff:</b> at ${eurF(P)} you lose the €${(lost / 1000).toFixed(0)}k allowance. Bidding exactly ${eurF(ABAT_CAP)} is cheaper overall.`,
-    );
-  return warnings;
+    problems.push({
+      kind: "allowance",
+      price: eurF(P),
+      lost: `€${(lost / 1000).toFixed(0)}k`,
+      limit: eurF(ABAT_CAP),
+    });
+  return problems;
 }
 
 // The yearly return, in % (called IRR): one yearly rate that also counts WHEN each euro went in or out.
