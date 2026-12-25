@@ -307,7 +307,7 @@ header .muted {
   display: none !important;
 }
 
-/* Photos / Map: two buttons in one pill, the chosen one in white */
+/* Photos / Listings / Map: buttons in one pill, the chosen one in white */
 .switch {
   display: flex;
   padding: 3px;
@@ -319,6 +319,21 @@ header .muted {
   padding: 0 16px;
   border-radius: 19px;
   font-weight: 500;
+}
+/* Three views, and a button next to them: less space, so that all fit on one line */
+#view button {
+  padding: 0 11px;
+}
+#view ~ .btn {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+/* A very small screen: the button goes under the views when there is no room next to them */
+@media (max-width: 360px) {
+  .row:has(#view) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 }
 
 /* ---------- Map ---------- */
@@ -542,16 +557,19 @@ header .muted {
 }
 /* The colour of each step towards buying: on the photos, and on the chosen status button */
 .label.shortlisted,
+.chip.shortlisted,
 .statuses .shortlisted[aria-pressed="true"] {
   background: var(--violet-soft);
   color: var(--violet);
 }
 .label.visit,
+.chip.visit,
 .statuses .visit[aria-pressed="true"] {
   background: var(--sky-soft);
   color: var(--sky);
 }
 .label.offer,
+.chip.offer,
 .statuses .offer[aria-pressed="true"] {
   background: var(--green-soft);
   color: var(--green);
@@ -691,6 +709,48 @@ section p {
 .lineText {
   flex: 1;
   min-width: 0;
+}
+/* The lines of Listings, in Find. The score and the website are not on a photo here. */
+.listing .thumb {
+  width: 64px;
+}
+/* One line, cut at the last letter that fits */
+.listing .title {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.listing .notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 3px;
+}
+/* relative, not static: its larger area for the finger (::after) must stay around the score */
+.listing .score {
+  position: relative;
+  inset: auto;
+  flex: none;
+  padding: 12px 0 12px 12px; /* larger than the figure, for the finger */
+  font-size: 15px;
+}
+.listing .source {
+  position: static;
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.chip {
+  padding: 1px 8px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 650;
 }
 
 /* ---------- Finance ---------- */

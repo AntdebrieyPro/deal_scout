@@ -259,3 +259,46 @@ test("Fits is green only when every need is met, never with an unknown", () => {
   assert.ok(!card({ living_m2: 90, bedrooms: 3 }).includes("fit all"));
   assert.ok(!card({ living_m2: 120 }).includes("fit all"));
 });
+
+test("Listings: one line per home, with the same facts as its photo card", () => {
+  const o = { ...home, price: 485000, living_m2: 165, scores: { a: 4 } };
+  setUp([o], { h1: { status: "Visit planned" }, "dream:needs": { minArea: 100 } }, "short");
+  const line = run("listingLine(props[0])");
+  for (const part of [
+    'data-id="h1"',
+    'data-score="h1"',
+    "House in Rue Exemple",
+    "€485k · 165 m² · Ixelles",
+    'class="chip visit"',
+    'class="fit all"',
+  ])
+    assert.ok(line.includes(part), part);
+});
+
+test("Listings: a home without photo, figures or score is still a clean line", () => {
+  setUp([{ id: "x", title: "<b>Bad</b>" }], { x: { seen: true } });
+  const line = run("listingLine(props[0])");
+  assert.ok(!/undefined|null|NaN|<b>Bad/.test(line));
+  assert.ok(!line.includes("chip"));
+});
+
+test("Listings: in To review, the line says which website the home comes from", () => {
+  const o = { ...home, link: "https://www.immoweb.be/1" };
+  setUp([o]);
+  assert.ok(run("listingLine(props[0])").includes("Immoweb"));
+  setUp([o], { h1: { status: "Shortlisted" } }, "short");
+  assert.ok(!run("listingLine(props[0])").includes("Immoweb"));
+});
+
+test("Listings and Photos show the same homes in the same order, with the two groups of Gone", () => {
+  const homes = ["a", "b", "c"].map((id) => ({ id, title: "Home " + id, scores: { a: 3 } }));
+  const gone = { status: "Sold / gone" };
+  const reviews = { a: gone, b: { ...gone, before_gone: "Shortlisted" }, c: gone };
+  setUp(homes, reviews, "gone");
+  const html = run(`listHtml(homesToShow(""), "listings")`);
+  const ids = [...html.matchAll(/data-id="(.)"/g)].map((found) => found[1]);
+  assert.deepEqual(ids, ["b", "a", "c"]);
+  assert.ok(html.includes("Shortlisted, then gone · 1") && html.includes("Passed, then gone · 2"));
+  assert.ok(!html.includes("gallery"));
+  assert.ok(run(`listHtml(homesToShow(""), "photos")`).includes("gallery"));
+});

@@ -1,6 +1,6 @@
 /*
-  FIND: the page with all your homes: search, tabs, sorting, and two columns of photos.
-  The other way to see them, on a map, is in map.js.
+  FIND: the page with all your homes: search, tabs, sorting, and the homes as photos (two columns)
+  or as listings (one line each). The third way to see them, on a map, is in map.js.
 
   Uses the shared files of the current app (folder js/ at the top of the project):
     core/helpers.js   the app's memory, scores, statuses and small tools
@@ -13,7 +13,7 @@
 // What is typed in the search field
 let searchText = "";
 
-// How the homes are shown: "photos" or "map"
+// How the homes are shown: "photos", "listings" or "map"
 let findView = "photos";
 
 // Photo heights in pixels, used in turn. Why different: the page looks like a gallery, not a table.
@@ -142,6 +142,26 @@ function homeCard(o, i) {
   </button>`;
 }
 
+// One line of Listings: a small photo, the title, the facts with the commune, and the score.
+// Under them, what the photo card shows too: your status, the needs that fit, and the website.
+function listingLine(o) {
+  const label = cardLabel(o);
+  const fit = fitText(o);
+  const facts = [cardFacts(o), o.commune ? communeName(o.commune) : ""].filter(Boolean);
+  const notes = [
+    label ? `<span class="chip ${statusLook(label)}">${esc(label)}</span>` : "",
+    fit ? `<span class="fit ${fitLook(o)}">${fit}</span>` : "",
+    sourceLabel(o),
+  ].join("");
+  return `<button class="line listing" data-id="${esc(o.id)}">
+    <span class="thumb">${photoOrTile({ ...o, commune: " " }, 64)}</span>
+    <span class="lineText"><span class="title">${esc(o.title)}</span>
+      <span class="facts">${esc(facts.join(" · "))}</span>
+      ${notes ? `<span class="notes">${notes}</span>` : ""}</span>
+    ${scoreBadge(o)}
+  </button>`;
+}
+
 // The number of homes shown. missing = those that cannot be put on the map.
 // Example: "5 homes · 1 without a location"
 function countText(total, missing) {
@@ -163,16 +183,18 @@ function galleryHtml(list) {
   return `<div class="gallery">${columns.join("")}</div>`;
 }
 
-// All the photos of the open tab. In Gone, there are two groups with a title: the homes you were
+// All the homes of the open tab, as "photos" or as "listings". In Gone, there are two groups with a title: the homes you were
 // interested in, then the ones you passed or never decided on.
-function listHtml(list) {
+function listHtml(list, view = findView) {
   if (!list.length) return `<p class="empty">${emptyText()}</p>`;
-  if (tab !== "gone") return galleryHtml(list);
+  const draw = (homes) =>
+    view === "listings" ? homes.map(listingLine).join("") : galleryHtml(homes);
+  if (tab !== "gone") return draw(list);
   const liked = list.filter((o) => wasShortlisted(o));
   const passed = list.filter((o) => !wasShortlisted(o));
   return [liked, passed]
     .filter((group) => group.length)
-    .map((group) => goneTitle(group, 0) + galleryHtml(group))
+    .map((group) => goneTitle(group, 0) + draw(group))
     .join("");
 }
 
@@ -189,7 +211,7 @@ function drawFind() {
   // The button of My search is black once you have chosen a need
   $("needsButton").classList.toggle("active", hasNeeds());
 
-  // Photos or Map. On the map the order means nothing, so the sorting buttons go away.
+  // Photos, Listings or Map. On the map the order means nothing, so the sorting buttons go away.
   const onMap = findView === "map";
   showChosen($("view"), "button", (b) => b.dataset.v === findView);
   showChosen($("sort"), "button", (b) => b.dataset.s === sort);
@@ -203,7 +225,7 @@ function drawFind() {
   // The report: only on Gone, when there is a gone home. It always covers all of them.
   $("goneReport").hidden = tab !== "gone" || !props.some((o) => isGone(o));
 
-  // The same homes on both. On Map, the pins replace the photos.
+  // The same homes on all three. On Map, the pins replace the photos.
   const list = homesToShow(searchText);
   if (onMap) {
     const { pins, missing } = pinsOf(list);

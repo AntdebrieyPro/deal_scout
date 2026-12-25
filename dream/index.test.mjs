@@ -120,7 +120,7 @@ test("Dream loads the gone homes report, the same as the current app", () => {
     assert.ok(files.includes(file), file);
 });
 
-// The buttons of the Shortlist and of Gone share one line with Photos and Map. Sorting is lower.
+// The buttons of the Shortlist and of Gone share one line with Photos, Listings and Map. Sorting is lower.
 test("Find: buttons next to Photos and Map, sorting next to the number of homes", () => {
   const order = ["view", "compareButton", "goneReport", "count", "sort", "list"];
   const places = order.map((id) => html.indexOf(`id="${id}"`));
@@ -138,3 +138,10 @@ test("errors.js loads before all the other scripts", () =>
     files.find((f) => f.endsWith(".js")),
     "js/errors.js",
   ));
+
+// Antoine's choice: Listings is the second one
+test("Find: the three views are Photos, Listings and Map, in this order", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const views = [...html.matchAll(/data-v="(\w+)"/g)].map((found) => found[1]);
+  assert.deepEqual(views, ["photos", "listings", "map"]);
+});
