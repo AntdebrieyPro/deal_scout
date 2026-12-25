@@ -1,6 +1,8 @@
 /*
   SUB-WORKS: the sub-categories of a line of works. Example: Windows = front windows + rear windows.
 
+  The form shows only the ones you chose. "+ Add sub-category" opens the list of names.
+
   They are saved inside the line, so they stay with it:
     subs: { id, name, amount, isOwn }     isOwn = true when you typed the name yourself
 
@@ -11,7 +13,7 @@
   Short names: id = the id of the works simulation, sub = one sub-category.
 */
 
-// The sub-categories that are ready in the form. Only names, without any price.
+// The names to choose from. Only names, without any price.
 // The names on the left are the ones of WORKS_IDEAS in works.js.
 const SUB_IDEAS = {
   "Roof and insulation": [
@@ -104,7 +106,7 @@ const SUB_IDEAS = {
   ],
 };
 
-// The names ready for this line of works. Workforce is always the last one.
+// The names to choose from for this line of works. Workforce is always the last one.
 // Works that you named yourself get Materials and Workforce.
 function subIdeas(lineName) {
   const wanted = simpleText(lineName).trim();
@@ -114,9 +116,8 @@ function subIdeas(lineName) {
 
 // ---------- The amounts ----------
 //
-// The sub-categories of a line that hold something. One of yours also counts with only a name.
-const subsOf = (line) =>
-  (line.subs || []).filter((sub) => sub.amount || (sub.isOwn && sub.name?.trim()));
+// The sub-categories of a line. Left out: "Other" while it is still completely empty.
+const subsOf = (line) => (line.subs || []).filter((sub) => sub.amount || sub.name?.trim());
 
 // Their sum. Example: 12,000 + 8,500 = 20,500
 const subsTotal = (line) => sumAmounts(subsOf(line));
@@ -132,7 +133,7 @@ const subsCount = (count) => `${count} ${count === 1 ? "sub-category" : "sub-cat
 
 // ---------- The data ----------
 //
-// Add or change one sub-category. An empty one is not saved.
+// Add or change one sub-category
 // "...line" (in changeLine) and "...old" keep what this version does not know.
 function saveSub(id, lineId, sub) {
   const line = allLines(id).find((x) => x.id === lineId);
@@ -145,35 +146,37 @@ function saveSub(id, lineId, sub) {
   changeLine(id, lineId, { subs: subsOf({ subs: next }) });
 }
 
-// A row for one of your own: you type its name too
-const ownSub = () => ({ id: newId(), name: "", amount: null, isOwn: true });
+function removeSub(id, lineId, subId) {
+  const line = allLines(id).find((x) => x.id === lineId);
+  if (line) changeLine(id, lineId, { subs: subsOf(line).filter((sub) => sub.id !== subId) });
+}
 
-// The rows of the form: the names that are ready, filled in or not, then your own ones.
-// There is always one row of your own: "Other".
-function subRows(line) {
-  const saved = subsOf(line);
-  const ready = subIdeas(line.name).map(
-    (name) =>
-      saved.find((sub) => !sub.isOwn && sub.name === name) || { id: newId(), name, amount: null },
-  );
-  const others = saved.filter((sub) => !ready.includes(sub));
-  return [...ready, ...(others.length ? others : [ownSub()])];
+// The names you can still choose for this line
+function subChoices(line) {
+  const chosen = subsOf(line).map((sub) => sub.name);
+  return subIdeas(line.name).filter((name) => !chosen.includes(name));
 }
 
 // ---------- In the form of a line ----------
 //
-// One row: a name that is ready, or a field for your own name. Then the amount.
-// A row whose name does not belong to these works any more gets a field and a bin too.
-function subRowHtml(sub, isReady) {
+// One row: its name, or a field if it is one of your own, then the amount and a bin
+function subRowHtml(sub) {
   const name = esc(sub.name);
-  const amount = `<span class="unit"><input data-sub-amount inputmode="numeric" autocomplete="off"
-    aria-label="Amount: ${name || "other"}" placeholder="–" value="${sub.amount ? sub.amount.toLocaleString("en-GB") : ""}" /><em>€</em></span>`;
-  if (isReady)
-    return `<label class="subRow" data-sub="${esc(sub.id)}" data-name="${name}"><span>${name}</span>${amount}</label>`;
-  return `<div class="subRow own" data-sub="${esc(sub.id)}"><span class="unit"><input data-sub-name autocomplete="off"
-    aria-label="Name of the sub-category" placeholder="Other" value="${name}" /></span>${amount}
+  const title = sub.isOwn
+    ? `<span class="unit"><input data-sub-name autocomplete="off"
+        aria-label="Name of the sub-category" placeholder="Other" value="${name}" /></span>`
+    : `<span>${name}</span>`;
+  return `<div class="subRow" data-sub="${esc(sub.id)}">${title}
+    <span class="unit"><input data-sub-amount inputmode="numeric" autocomplete="off"
+      aria-label="Amount: ${name || "other"}" placeholder="–" value="${sub.amount ? sub.amount.toLocaleString("en-GB") : ""}" /><em>€</em></span>
     <button class="simDelete" data-sub-remove aria-label="Remove ${name || "this sub-category"}">${BIN}</button></div>`;
 }
+
+// The names to choose from, as buttons. "Other" is always the last one: you type its name yourself.
+const subChoicesHtml = (line) =>
+  [...subChoices(line), ""]
+    .map((name) => `<button data-choose="${esc(name)}">+ ${esc(name || "Other")}</button>`)
+    .join("");
 
 // Under the rows: the sum, and what it means next to the total you typed
 function subsSummary(line) {
@@ -193,21 +196,20 @@ function subsSummary(line) {
     above || left
       ? `<button class="addPart" data-use-sum>Use the sum instead of your total</button>`
       : "";
+  const rule = line.amount
+    ? "The total you typed counts, not the sum."
+    : "You typed no total, so this sum counts.";
   return `<dl class="totals">${row("Sum of the sub-categories", sum)}
     ${left ? row("Not detailed yet", left) : ""}${above ? row("Above your total", above, "over") : ""}</dl>
-    ${useSum}${warning}`;
+    <p class="help">${rule}</p>${useSum}${warning}`;
 }
 
-// The whole part "Sub-categories"
-function subsHtml(line) {
-  const ready = subIdeas(line.name);
-  const rows = subRows(line).map((sub) => subRowHtml(sub, !sub.isOwn && ready.includes(sub.name)));
-  return `<h3>Sub-categories</h3>
-    <p class="help">Fill in only what you know. A total typed above counts. Without a total, the sum counts.</p>
-    <div id="subRows">${rows.join("")}</div>
-    <button class="addPart" id="subAdd">+ Add sub-category</button>
-    <div id="subsSummary">${subsSummary(line)}</div>`;
-}
+// The whole part "Sub-categories". The list of names stays closed until you ask for it.
+const subsHtml = (line) => `<h3>Sub-categories</h3>
+  <div id="subRows">${subsOf(line).map(subRowHtml).join("")}</div>
+  <button class="addPart" id="subAdd" aria-expanded="false">+ Add sub-category</button>
+  <div class="statuses" id="subChoices" hidden></div>
+  <div id="subsSummary">${subsSummary(line)}</div>`;
 
 // The pale text in the field of the total when it is empty
 const totalHint = (line) =>
@@ -223,37 +225,57 @@ function refreshSubs(id, lineId) {
 // Connect the fields and buttons of this part. Every change is saved at once.
 function connectSubs(id, lineId) {
   const box = $("lineSubs");
+  const lineNow = () => allLines(id).find((x) => x.id === lineId);
+
   box.oninput = (e) => {
     const row = e.target.closest("[data-sub]");
-    const name = row.querySelector("[data-sub-name]");
+    const name = row.querySelector("[data-sub-name]"); // only for one of your own
     const amount = row.querySelector("[data-sub-amount]");
     if (e.target === amount) writeCommas(amount);
     saveSub(id, lineId, {
       id: row.dataset.sub,
-      name: name ? name.value : row.dataset.name,
       amount: readNumber(amount.value),
-      ...(name ? { isOwn: true } : {}),
+      ...(name ? { name: name.value, isOwn: true } : {}),
     });
     refreshSubs(id, lineId);
   };
 
-  const addRow = () => $("subRows").insertAdjacentHTML("beforeend", subRowHtml(ownSub(), false));
+  // Open or close the list of names
+  function showChoices(isOpen) {
+    $("subChoices").innerHTML = isOpen ? subChoicesHtml(lineNow()) : "";
+    $("subChoices").hidden = !isOpen;
+    $("subAdd").setAttribute("aria-expanded", isOpen);
+    $("subAdd").textContent = isOpen ? "Close the list" : "+ Add sub-category";
+  }
+
+  // A name was chosen: it gets its row. The list stays open, so that you can choose several.
+  // Other is different: the list closes, because you type its name first.
+  function choose(name) {
+    const sub = { id: newId(), name, amount: null, ...(name ? {} : { isOwn: true }) };
+    if (name) saveSub(id, lineId, sub);
+    $("subRows").insertAdjacentHTML("beforeend", subRowHtml(sub));
+    showChoices(Boolean(name));
+    if (!name) $("subRows").lastElementChild.querySelector("[data-sub-name]").focus();
+    refreshSubs(id, lineId);
+  }
+
+  function remove(row) {
+    const hasAmount = readNumber(row.querySelector("[data-sub-amount]").value);
+    if (hasAmount && !confirm("Remove this sub-category? This cannot be undone.")) return;
+    removeSub(id, lineId, row.dataset.sub);
+    row.remove();
+    if (!$("subChoices").hidden) showChoices(true); // its name can be chosen again
+    refreshSubs(id, lineId);
+  }
+
   box.onclick = (e) => {
-    if (e.target.closest("#subAdd")) {
-      addRow();
-      $("subRows").lastElementChild.querySelector("[data-sub-name]").focus();
-    } else if (e.target.closest("[data-use-sum]")) {
+    const chosen = e.target.closest("[data-choose]");
+    if (chosen) choose(chosen.dataset.choose);
+    else if (e.target.closest("#subAdd")) showChoices($("subChoices").hidden);
+    else if (e.target.closest("[data-sub-remove]")) remove(e.target.closest("[data-sub]"));
+    else if (e.target.closest("[data-use-sum]")) {
       changeLine(id, lineId, { amount: null });
       $("lineAmount").value = "";
-      refreshSubs(id, lineId);
-    } else if (e.target.closest("[data-sub-remove]")) {
-      const row = e.target.closest("[data-sub]");
-      const hasAmount = readNumber(row.querySelector("[data-sub-amount]").value);
-      if (hasAmount && !confirm("Remove this sub-category? This cannot be undone.")) return;
-      // Without a name and an amount, it is not saved any more
-      saveSub(id, lineId, { id: row.dataset.sub, name: "", amount: null });
-      row.remove();
-      if (!box.querySelector("[data-sub-name]")) addRow();
       refreshSubs(id, lineId);
     }
   };

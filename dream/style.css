@@ -865,7 +865,8 @@ select {
 #finance > .help {
   margin-top: 16px;
 }
-#finance .warning {
+#finance .warning,
+#subsSummary .warning {
   margin-top: 8px !important;
 }
 .tableBox {
@@ -1232,7 +1233,7 @@ select {
   font-weight: 650;
   font-style: normal;
 }
-/* One sub-category of a line of works: its name, its amount, and a bin for your own ones */
+/* One sub-category of a line of works: its name, its amount and a bin */
 .subRow {
   display: flex;
   align-items: center;
