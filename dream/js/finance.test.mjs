@@ -142,6 +142,7 @@ test("Costs: all the lines at once, without a button More details", () => {
   const titles = (html) => [...html.matchAll(/class="figure[^>]*><span>(.*?)</g)].map((m) => m[1]);
   assert.deepEqual(titles(part("costs")), [
     "Bid / price",
+    "Living area",
     "Registration duties 0% ✓",
     "Notary &amp; fees 0%",
     "Works budget",
@@ -452,57 +453,71 @@ const plain = `{ ...SIM0, bid: 600000, reg: 0, notary: 0, works: 0, own: 600000,
 const perArea = (home, inputs = plain, area = null) =>
   run(
     `(() => { const s = ${inputs}; const ready = forMath(s);
-    return areaPrices(s, simFull(ready, ready.bid), { home: "h1", area: ${area} }); })()`,
+    return areaFigures(s, simFull(ready, ready.bid), { home: "h1", area: ${area} }); })()`,
     home ? [home] : [],
   );
+const areaLines = (area, price, title = "Listed price per m²") => [
+  ["Living area", area],
+  [title, price],
+];
 
-test("The total per m², the listed price per m², and the area they use", () =>
-  assert.deepEqual(perArea(flat), ["€4,000/m² all-in", "€3,000/m² listed price", "150 m²"]));
+test("Next to the total: only the total per m². The area and the listed price are lines.", () =>
+  assert.deepEqual(perArea(flat), {
+    total: ["€4,000/m²", "all-in"],
+    lines: areaLines("150 m²", "€3,000"),
+  }));
 
 test("The area you typed replaces the one of the listing in both prices", () =>
-  assert.deepEqual(perArea(flat, plain, 200), [
-    "€3,000/m² all-in",
-    "€2,250/m² listed price",
-    "200 m² (yours)",
-  ]));
+  assert.deepEqual(perArea(flat, plain, 200), {
+    total: ["€3,000/m²", "all-in"],
+    lines: areaLines("200 m²", "€2,250"),
+  }));
 
 test("The price of an open auction is the current bid, not a listed price", () => {
   const auction = { ...flat, sale_type: "Online auction" };
-  assert.equal(perArea(auction)[1], "€3,000/m² current bid");
+  assert.deepEqual(perArea(auction).lines, areaLines("150 m²", "€3,000", "Current bid per m²"));
 });
 
-test("What is unknown is said or left out, never guessed", () => {
-  assert.deepEqual(perArea({ ...flat, living_m2: null }), ["Add living area"]);
-  assert.deepEqual(perArea(null), ["Add living area"]);
+test("What is unknown is a dash or left out, never guessed", () => {
+  const unknown = perArea({ ...flat, living_m2: null });
+  assert.deepEqual(unknown, { total: null, lines: areaLines("–", "–") });
+  assert.deepEqual(perArea(null), { total: null, lines: [["Living area", "–"]] });
   // An area you typed works without the listing, and without a home
-  assert.equal(perArea({ ...flat, living_m2: null }, plain, 200)[0], "€3,000/m² all-in");
-  assert.deepEqual(perArea(null, plain, 200), ["€3,000/m² all-in", "200 m² (yours)"]);
-  assert.deepEqual(perArea({ ...flat, price: null }), ["€4,000/m² all-in", "150 m²"]);
+  assert.equal(perArea({ ...flat, living_m2: null }, plain, 200).total[0], "€3,000/m²");
+  assert.deepEqual(perArea(null, plain, 200).lines, [["Living area", "200 m²"]]);
+  assert.deepEqual(perArea({ ...flat, price: null }).lines, [["Living area", "150 m²"]]);
   // No price typed yet: the total is still a dash
-  assert.deepEqual(perArea(flat, "{ ...SIM0, bid: null }"), ["€3,000/m² listed price", "150 m²"]);
+  assert.equal(perArea(flat, "{ ...SIM0, bid: null }").total, null);
 });
 
 test("Without an amount for the works, the total per m² says so", () => {
   const noWorks = plain.replace("works: 0", "works: null");
-  assert.equal(perArea(flat, noWorks)[0], "€4,000/m² without works");
+  assert.deepEqual(perArea(flat, noWorks).total, ["€4,000/m²", "without works"]);
 });
 
-test("The prices per m² are in Costs only, and a tap changes the area", () => {
+test("In Costs only: the area and the listed price come after the price, and the area opens its form", () => {
   const page = (part) =>
     run(`(financePart = "${part}", financeHtml({ home: "h1", sim: ${plain} }))`, [flat]);
-  assert.match(page("costs"), /<button class="perArea" data-area[^]*€4,000\/m² all-in/);
-  assert.doesNotMatch(page("bank"), /perArea/);
+  assert.match(page("costs"), /€4,000\/m²/);
+  assert.match(
+    page("costs"),
+    /Bid \/ price.*data-form="price"><span>Living area.*Listed price per m².*Registration duties/s,
+  );
+  assert.doesNotMatch(page("bank"), /perArea|Living area/);
   page("costs");
 });
 
-test("The form of the living area: filled in with the listing, and says where it comes from", () => {
+test("The living area is in the step Price, filled in with the listing, and says where it comes from", () => {
   const form = (area, home = flat) =>
-    run(`areaForm({ home: "h1", area: ${area}, sim: ${plain} })`, [home]);
-  assert.match(form(null), /value="150"/);
+    run(`formHtml(${plain}, { home: "h1", area: ${area}, sim: ${plain} }, "price")`, [home]);
+  assert.match(form(null), /id="areaField"[^>]*value="150"/);
   assert.match(form(null), /The listing says 150 m²/);
-  assert.match(form(200), /value="200"/);
-  assert.match(form(200), /The listing says 150 m²/);
-  assert.match(form(null, { ...flat, living_m2: null }), /The listing does not give it/);
+  assert.match(form(200), /id="areaField"[^>]*value="200"/);
+  assert.match(form(null), /Total per m², all-in.*€4,000/s);
+  assert.match(form(null, { ...flat, living_m2: null }), /The listing does not give/);
+  assert.ok(
+    !run(`formHtml(${plain}, { home: "h1", sim: ${plain} }, "duties")`).includes("areaField"),
+  );
 });
 
 test("Your area is saved in the simulation only. Empty, 0 or the one of the listing: not yours", () => {

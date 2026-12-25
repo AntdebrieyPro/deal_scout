@@ -915,8 +915,8 @@ select {
   font-weight: 650;
   letter-spacing: -1.4px;
 }
-/* The large figure, with small texts on its right (the prices per m² in Costs: a button).
-   On a narrow screen they go under it. */
+/* The large figure, with a small text on its right (in Costs: the total per m²).
+   On a narrow screen it goes under it. */
 .largeRow {
   display: flex;
   flex-wrap: wrap;
@@ -924,23 +924,14 @@ select {
   gap: 2px 14px;
 }
 .perArea {
-  min-height: 44px;
-  text-align: left;
-}
-.perArea > span svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 4px;
-}
-#areaResults:empty {
-  display: none;
-}
-.perArea > span {
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
+}
+.perArea strong {
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--ink);
 }
 /* The next 20 years, under the lines of Return */
 #finance .figure + section,

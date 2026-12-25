@@ -162,7 +162,7 @@ function drawSimHeader(t, s, o, simName) {
   );
 }
 
-// The two key figures. perArea = the prices per m², written next to the total (only from Dream).
+// The two key figures. perArea = the total per m², written next to the total (only from Dream).
 function drawSimKeyFigures({ C, P, text, box }, find, perArea, y) {
   const width = (P.right - P.left - 8) / 2;
   const notes = [perArea, ["over the first 10 years"]];
@@ -289,10 +289,11 @@ function drawSimPart({ P, text, line, title, C }, part, x, width, y) {
   return y + 26 + part.lines.length * rowHeight + 4;
 }
 
-// All the parts in two columns
-function drawSimParts(t, s, find, startY) {
+// All the parts in two columns. The lines about the living area come under the price, as in the app.
+function drawSimParts(t, s, find, areaLines, startY) {
   const { P } = t;
   const [costs, cash, bank, rent, index] = pdfParts(find);
+  costs.lines.splice(1, 0, ...areaLines);
   const gap = 24;
   const width = (P.right - P.left - gap) / 2;
   const columns = [
@@ -344,8 +345,9 @@ function drawSimWarnings({ doc, C, P, text }, s, c, startY) {
 }
 
 // Draw the whole page. In: the tools, the inputs (null = still empty), the linked home or null, and
-// what only Dream knows: { name of the simulation, perArea = its prices per m² }.
-function drawSimulation(t, s, o, { name = "", perArea = [] } = {}) {
+// what only Dream knows: { name of the simulation, perArea = its total per m², areaLines = its living
+// area and listed price per m² }.
+function drawSimulation(t, s, o, { name = "", perArea = [], areaLines = [] } = {}) {
   const c = simFull(forMath(s), s.bid);
   const find = figureFinder(s, c);
   t.page(1, SIMULATION_NOTE, PDF_PAGE.height - 24, PDF_PAGE.right - PDF_PAGE.left - 110);
@@ -353,7 +355,7 @@ function drawSimulation(t, s, o, { name = "", perArea = [] } = {}) {
   y = drawSimKeyFigures(t, find, perArea, y);
   y = drawSimPayments(t, s, c, y);
   y = drawSimBar(t, s, c, find, y);
-  y = drawSimParts(t, s, find, y);
+  y = drawSimParts(t, s, find, areaLines, y);
   y = drawSimYears(t, s, c, y);
   drawSimWarnings(t, s, c, y);
 }

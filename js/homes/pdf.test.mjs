@@ -128,11 +128,11 @@ test("Simulation: what is still empty is a dash, not €0", () => {
 });
 
 test("Simulation: the prices per m² and the name of the simulation, when the app gives them", () => {
-  const more = `{ name: "Second try", perArea: ["€3,738/m² all-in", "€3,048/m² listed price"] }`;
+  const more = `{ name: "Second try", perArea: ["€3,738/m² all-in"], areaLines: [["Living area", "107 m²"], ["Listed price per m²", "€3,048"]] }`;
   const all = valuesOf(simTexts(figures, more)).join("\n");
   assert.match(all, /Second try/);
   assert.match(all, /€3,738\/m² all-in/);
-  assert.match(all, /€3,048\/m² listed price/);
+  assert.match(all, /Bid \/ price\n[^\n]*\nLiving area\n107 m²\nListed price per m²\n€3,048/);
 });
 
 // The worst case: all three warnings, large amounts, a long address
@@ -142,7 +142,7 @@ test("Simulation: always one page, inside its margins, with letters the font can
     `(() => { const s = ${inputs}; return simWarnings(s, simFull(s, s.bid)); })()`,
   );
   assert.equal(warnings.length, 3);
-  const more = `{ name: "A very long name for a simulation, to see if it still fits", perArea: ["1", "2", "3"] }`;
+  const more = `{ name: "A very long name for a simulation, to see if it still fits", perArea: ["1"], areaLines: [["Living area", "107 m²"], ["Listed price per m²", "€3,048"]] }`;
   const texts = simTexts(inputs, more);
   const all = valuesOf(texts).join("\n");
   assert.match(all, /Allowance cliff/);

@@ -33,7 +33,7 @@ let hasRent = false; // the black card: false = no rent, true = with rent
 // The deed costs are a % of the bank loan, so they come after it.
 const RETURN_RESULTS = ["ROI on investment", "ROI 10 years"];
 const FINANCE_FORMS = {
-  price: { title: "Price", fields: ["bid"], results: ["Total project cost"] },
+  price: { title: "Price & living area", fields: ["bid"], results: ["Total project cost"] },
   duties: {
     title: "Registration duties",
     fields: ["reg"],
@@ -192,36 +192,26 @@ const partTabs = (parts, chosen) =>
     )
     .join("")}</div>`;
 
-// The small texts next to the total project cost: what one m² of living area costs, and the area.
-// In: the inputs, the results, the simulation. Out: a list of texts.
+// The living area and the prices per m². In: the inputs, the results, the simulation.
+// Out: total = what one m² costs with everything, next to the total project cost: [price, word],
+// or null while the area or the price is unknown. lines = the lines under the price in Costs.
 // Example: 150 m² listed at €450,000, total €600,000
-//          -> €4,000/m² all-in, €3,000/m² listed price, 150 m²
-function areaPrices(s, c, one) {
+//          -> total €4,000/m² all-in; lines: Living area 150 m², Listed price per m² €3,000
+function areaFigures(s, c, one) {
   const area = areaOf(one);
   const o = homeOf(one);
-  if (!area) return ["Add living area"];
-  const texts = [];
-
-  // Works that are still empty count as 0: then the total is not "all-in" yet
-  const totalWord = s.works == null ? "without works" : "all-in";
-  if (s.bid > 0) texts.push(`${eurF(c.total / area)}/m² ${totalWord}`);
+  const lines = [["Living area", area ? `${area} m²` : "–"]];
 
   // During an auction, the price of the listing is only the highest bid of the moment
   if (o?.price) {
-    const priceWord = isOpenAuction(o) ? "current bid" : "listed price";
-    texts.push(`${eurF(o.price / area)}/m² ${priceWord}`);
+    const title = isOpenAuction(o) ? "Current bid per m²" : "Listed price per m²";
+    lines.push([title, area ? eurF(o.price / area) : "–"]);
   }
-  texts.push(`${area} m²${one.area ? " (yours)" : ""}`);
-  return texts;
-}
 
-// Those texts as one button: a tap changes the living area. The arrow is on the last line.
-function areaButton(texts) {
-  const lines = texts.map((text, i) => {
-    const arrow = i === texts.length - 1 ? ARROW : "";
-    return `<span>${esc(text)}${arrow}</span>`;
-  });
-  return `<button class="perArea" data-area>${lines.join("")}</button>`;
+  // Works that are still empty count as 0: then the total is not "all-in" yet
+  const word = s.works == null ? "without works" : "all-in";
+  const total = area && s.bid > 0 ? [`${eurF(c.total / area)}/m²`, word] : null;
+  return { total, lines };
 }
 
 // The large figure at the top of a part. A tap opens its form (arrow) or its explanation (ⓘ).
@@ -246,10 +236,17 @@ function yearsHtml(s, c) {
 function partHtml(s, c, o, one = {}) {
   const find = figureFinder(s, c);
   const { large, lines } = FINANCE_LINES[financePart];
-  const linesText = lines.map(([start, form]) => figureLine(find(start), form)).join("");
+  const allLines = lines.map(([start, form]) => figureLine(find(start), form));
+
+  // Only in Costs: the living area and the listed price per m², under the price
+  const isCosts = financePart === "costs";
+  const area = areaFigures(s, c, one);
+  if (isCosts) {
+    const [areaLine, ...listed] = area.lines;
+    allLines.splice(1, 0, figureLine(areaLine, "price"), ...listed.map((x) => figureLine(x)));
+  }
 
   // Only in Costs: where the amount of works comes from, and the button to Works
-  const isCosts = financePart === "costs";
   const works = worksOf(one);
   const source = works
     ? `<p class="help">Works: ${eurF(worksTotal(works.id))} from "${esc(works.name || SIM_WORDS.works.fresh)}", before contingency.</p>`
@@ -261,8 +258,11 @@ function partHtml(s, c, o, one = {}) {
   // Only in Bank: an action in the agenda, to discuss these figures with the bank
   const seeBank =
     financePart === "bank" ? `<button class="btn ghost" data-ask>+ Add action</button>` : "";
-  const beside = isCosts ? areaButton(areaPrices(s, c, one)) : "";
-  return `${largeFigure(find(large[0]), large[1], beside)}${linesText}
+  const beside =
+    isCosts && area.total
+      ? `<span class="perArea"><strong>${area.total[0]}</strong> ${area.total[1]}</span>`
+      : "";
+  return `${largeFigure(find(large[0]), large[1], beside)}${allLines.join("")}
     ${warningsHtml(s, c, financePart)}${seeBank}${isCosts ? toWorks : ""}${openHomeButton}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
@@ -312,7 +312,6 @@ function drawFinance() {
     render();
   });
   onTap(box, "[data-form]", (b) => openForm(b.dataset.form));
-  onTap(box, "[data-area]", openArea);
   onTap(box, "[data-tip]", (b) => simTip(b.dataset.tip));
   onTap(box, "[data-works]", planWorks);
   onTap(box, "[data-ask]", () => openTodo(newTodo("See the bank", currentSim("finance").home)));
@@ -343,44 +342,9 @@ function openFinancePdf() {
   const one = currentSim("finance");
   const s = inputsOf(one);
   const ready = forMath(s);
-  const perArea = areaOf(one) ? areaPrices(s, simFull(ready, ready.bid), one) : [];
-  simPDF(s, homeOf(one), openPdfTab(), { name: one.name, perArea });
-}
-
-// ---------- The panel of the living area ----------
-//
-// It is not an input of the calculations, only of the prices per m²: so it has its own small form.
-// The prices in it change while you type.
-function areaResults(one) {
-  const s = inputsOf(one);
-  const ready = forMath(s);
-  const texts = areaOf(one) ? areaPrices(s, simFull(ready, ready.bid), one).slice(0, -1) : [];
-  return texts.map((text) => `<div class="strong"><dt>${esc(text)}</dt></div>`).join("");
-}
-
-function areaForm(one) {
-  const listed = homeOf(one)?.living_m2;
-  const source = listed
-    ? `The listing says ${listed} m². Empty the field to use it again.`
-    : one.home
-      ? "The listing does not give it."
-      : "This simulation has no home linked.";
-  const settings = `id="areaField" inputmode="numeric" placeholder="${listed || ""}"`;
-  return `<div class="figureForm"><h2>Living area</h2><p class="muted">Only for this simulation</p>
-    <dl class="totals" id="areaResults">${areaResults(one)}</dl>
-    <div class="fields one">${textField("Living area", settings, areaOf(one) || "", "m²")}</div>
-    <p class="help">${source}</p>
-    <button class="btn" id="areaDone">Done</button></div>`;
-}
-
-// Every change is saved at once. When the panel closes, the page is drawn again.
-function openArea() {
-  openSheet(areaForm(currentSim("finance")));
-  $("areaField").oninput = (e) => {
-    saveArea(readNumber(e.target.value));
-    $("areaResults").innerHTML = areaResults(currentSim("finance"));
-  };
-  $("areaDone").onclick = closeSheet;
+  const { total, lines } = areaFigures(s, simFull(ready, ready.bid), one);
+  const perArea = total ? [total.join(" ")] : [];
+  simPDF(s, homeOf(one), openPdfTab(), { name: one.name, perArea, areaLines: lines });
 }
 
 // ---------- The panel of one form ----------
@@ -414,17 +378,33 @@ function formExtra(s, name, suggested) {
 
 // The figures at the top of a form. They change while you type.
 // What is not known yet is left out. The first one always stays, so that the box is never empty.
-function formResults(s, name) {
+function formResults(s, name, one) {
   const ready = forMath(s);
   const c = simFull(ready, ready.bid);
   simLast = c;
   const find = figureFinder(s, c);
   const figures = FINANCE_FORMS[name].results.map(find);
+  const perArea = name === "price" && one ? areaFigures(s, c, one).total : null;
+  if (perArea) figures.push([`Total per m², ${perArea[1]}`, perArea[0].replace("/m²", "")]);
   const known = figures.filter(([, value]) => value !== "–");
   const rows = (known.length ? known : figures.slice(0, 1)).map(
     ([title, value]) => `<div class="strong"><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`,
   );
   return rows.join("");
+}
+
+// The living area, in the step Price. It is not an input of the calculations, only of the prices
+// per m², so it is saved apart (saveArea) and may stay empty.
+function areaBox(one) {
+  const listed = homeOf(one)?.living_m2;
+  const settings = `id="areaField" inputmode="numeric" placeholder="${listed || ""}"`;
+  return textField("Living area", settings, areaOf(one) || "", "m²");
+}
+function areaHelp(one) {
+  const listed = homeOf(one)?.living_m2;
+  if (listed) return `The listing says ${listed} m². Empty the field to use it again.`;
+  const start = one.home ? "The listing does not give the living area. " : "";
+  return `${start}It is only used for the price per m².`;
 }
 
 // The bank rate: the average one, or your own
@@ -500,7 +480,8 @@ function formHtml(inputs, one, name) {
     if (!DEPENDS_ON[k]) return html;
     return `<div data-box="${k}"${isShown(s, k) ? "" : " hidden"}>${html}</div>`;
   };
-  const boxes = (list) => `<div class="fields one">${list.map(box).join("")}</div>`;
+  const boxes = (list, more = "") =>
+    `<div class="fields one">${list.map(box).join("")}${more}</div>`;
 
   // Not always a field: the rate has a switch, your limit comes after it, and the works can have
   // their own page
@@ -510,9 +491,9 @@ function formHtml(inputs, one, name) {
     ? `Step ${FORM_ORDER.indexOf(name) + 1} of ${FORM_ORDER.length}${hasGuess ? " · Check the suggested figures" : ""}`
     : "Only for this simulation";
   return `<div class="figureForm" data-panel="form:${name}"><h2>${esc(title)}</h2><p class="muted">${about}</p>
-    <dl class="totals" id="formResults">${formResults(s, name)}</dl>
+    <dl class="totals" id="formResults">${formResults(s, name, one)}</dl>
     ${name === "works" ? worksChoiceHtml(one) : ""}
-    ${boxes(typed)}
+    ${name === "price" ? `${boxes(typed, areaBox(one))}<p class="help">${areaHelp(one)}</p>` : boxes(typed)}
     ${name === "bank" ? `${rateChoice(one, s)}<h3>Your limit</h3>${boxes(["cap"])}` : ""}
     ${formExtra(s, name, suggested)}
     <div id="formButtons">${formButtons(one, name)}</div></div>`;
@@ -534,7 +515,7 @@ function openForm(name) {
     s[k] = value;
     delete suggested[k]; // now it is yours, also if you emptied it
     const shown = { ...inputsOf(currentSim("finance")), ...suggested };
-    $("formResults").innerHTML = formResults(shown, name);
+    $("formResults").innerHTML = formResults(shown, name, currentSim("finance"));
     sheet.querySelectorAll("[data-box]").forEach((box) => {
       box.hidden = !isShown(shown, box.dataset.box);
     });
@@ -559,6 +540,12 @@ function openForm(name) {
       unmark(field);
     };
   });
+  if ($("areaField"))
+    $("areaField").oninput = (e) => {
+      saveArea(readNumber(e.target.value));
+      const now = currentSim("finance");
+      $("formResults").innerHTML = formResults(inputsOf(now), name, now);
+    };
   onTap(sheet, "[data-sale]", (b) => {
     change("sale", b.dataset.sale);
     showChosen(sheet, "[data-sale]", (x) => x === b);
