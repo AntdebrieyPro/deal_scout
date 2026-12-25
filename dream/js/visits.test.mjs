@@ -32,7 +32,8 @@ function newApp() {
     const show = (name) => ((shown = name), (sheet.scrollTop = 0));
     const openHome = (id) => show("home:" + id);
     const openForm = (name) => show("form:" + name);
-    const openCompare = () => show("compare");`);
+    let compareTab = "short";
+    const openCompare = () => show("compare:" + compareTab);`);
   load(readFileSync(new URL("../../js/core/panel.js", import.meta.url), "utf8"));
   load(readFileSync(new URL("./visits.js", import.meta.url), "utf8"));
   // Closing for real needs a screen: here it only forgets the panel, then says it is closed
@@ -65,8 +66,17 @@ test("Compare, then a home, then its Finance: each cross goes back one step", ()
   const run = newApp();
   run(`openCompare(); sheet.scrollTop = 200; openOver(() => openHome("h1")); visitPage("finance")`);
   assert.equal(run(`goBack()`)[2], "home:h1");
-  assert.deepEqual(run(`closeSheet()`), ["find", 700, "compare", 200]);
+  assert.deepEqual(run(`closeSheet()`), ["find", 700, "compare:short", 200]);
   assert.equal(run(`closeSheet()`)[2], null);
+});
+
+// Why: the page of a home always compares with the shortlist, the panel under it may not
+test("Back in a comparison: it is again the one of the same tab", () => {
+  const run = newApp();
+  run(`compareTab = "todo"; openCompare(); openOver(() => openHome("h1"))`);
+  run(`openOver(() => { compareTab = "short"; openCompare(); })`);
+  assert.equal(run(`closeSheet()`)[2], "home:h1");
+  assert.equal(run(`closeSheet()`)[2], "compare:todo");
 });
 
 test("From the works form of Finance to Works and back: what you planned is used, then the form", () => {

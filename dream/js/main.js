@@ -35,8 +35,8 @@ $("sort").onclick = (e) => {
   render();
 };
 
-// Tap on "Compare" in Find
-$("compareButton").onclick = openCompare;
+// Tap on "Compare" in Find: the homes of the open tab
+$("compareButton").onclick = () => startCompare(tab);
 
 // Tap on "Sold report PDF"
 $("goneReport").onclick = () => gonePDF(openPdfTab());
@@ -68,7 +68,7 @@ document.querySelector("main").onclick = (e) => {
 // Tap on "Compare" on the Home tab, or on "See all in Find": open Find on To review
 $("overview").onclick = (e) => {
   if (tapAgenda(e)) return;
-  if (e.target.closest("[data-compare]")) return openCompare();
+  if (e.target.closest("[data-compare]")) return startCompare("short");
   if (!e.target.closest("[data-all]")) return;
   tab = "todo";
   openPage("find");

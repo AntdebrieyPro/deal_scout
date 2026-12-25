@@ -296,3 +296,68 @@ test("The Home tab offers Compare from two shortlisted homes", () => {
   assert.ok(!run("shortlistHtml()", homes, { a: short() }).includes("data-compare"));
   assert.ok(run("shortlistHtml()", homes, { a: short(), b: short() }).includes("data-compare"));
 });
+
+// ---------- Compare in To review and Passed ----------
+//
+// Homes a and b are still to review, c and d are passed. The better score comes first.
+const mixed = [
+  home("a", 400000),
+  home("b", 500000, { scores: { a: 4 } }),
+  home("c", 450000),
+  home("d", 300000),
+  home("e", 350000),
+  home("f", 360000),
+];
+const passed = { c: { status: "Passed" }, d: { status: "Passed" } };
+const inFind = (from, code, reviews = passed, text = "") =>
+  run(
+    `(() => { tab = "${from}"; searchText = "${text}"; compareFrom("${from}");
+      const answer = ${code}; compareFrom("short"); searchText = ""; tab = "todo"; return answer; })()`,
+    mixed,
+    structuredClone(reviews),
+  );
+
+test("Compare in a tab starts with its first homes, in the order of the screen", () => {
+  assert.deepEqual(inFind("todo", compared), ["b", "a", "e"]);
+  assert.deepEqual(inFind("closed", compared), ["c", "d"]);
+});
+
+test("Only the homes of that tab can be chosen, those that match your search first", () => {
+  const choices = "compareChoices().map((o) => o.id)";
+  assert.deepEqual(inFind("closed", choices), ["c", "d"]);
+  assert.deepEqual(inFind("todo", choices, passed, "home f"), ["f", "b", "a", "e"]);
+});
+
+// Why: "dream:compare" is your choice for the shortlist, on all your devices
+test("Comparing in To review never changes the comparison of your shortlist", () => {
+  const reviews = { ...passed, "dream:compare": { homes: ["x", "y"] } };
+  const code = `[toggleCompared("e"), ${compared}, reviews["dream:compare"].homes]`;
+  assert.deepEqual(inFind("todo", code, reviews), ["", ["b", "a"], ["x", "y"]]);
+});
+
+// Example: you open a home from the comparison, tap Shortlisted, and come back
+test("A home you decide on while comparing stays in the comparison", () => {
+  const code = `(reviews.b = { status: "Shortlisted" }, [${compared}, compareHtml()])`;
+  const [ids, html] = inFind("todo", code);
+  assert.deepEqual(ids, ["b", "a", "e"]);
+  assert.ok(html.includes("<small>Shortlisted</small>"));
+  assert.ok(html.includes("<small>To review</small>") && !html.includes("<small>New</small>"));
+});
+
+test("The button Compare: in To review, Shortlist and Passed, from two homes. Not in Gone.", () => {
+  const shows = (from, list, reviews) =>
+    run(`(tab = "${from}", canCompareTab())`, list, structuredClone(reviews));
+  assert.equal(shows("todo", mixed, passed), true);
+  assert.equal(shows("closed", mixed, passed), true);
+  assert.equal(shows("short", mixed, { a: short(), b: short() }), true);
+  assert.equal(shows("short", mixed, { a: short() }), false);
+  assert.equal(shows("closed", mixed, { c: { status: "Passed" } }), false);
+  const sold = mixed.map((o) => ({ ...o, gone: true }));
+  assert.equal(shows("gone", sold, {}), false);
+});
+
+test("The page of a home still compares with the shortlist", () => {
+  const reviews = { ...passed, a: short(), b: short() };
+  const code = `[canCompare(props[0]), canCompare(props[4]), (addToCompare("a"), ${compared})]`;
+  assert.deepEqual(inFind("todo", code, reviews), [true, false, ["a", "b"]]);
+});

@@ -219,8 +219,8 @@ function drawFind() {
   $("mapBox").hidden = !onMap;
   $("list").hidden = onMap;
 
-  // Compare: only on the Shortlist, from two homes
-  $("compareButton").hidden = tab !== "short" || shortlist().length < 2;
+  // Compare: the homes of the open tab, from two homes
+  $("compareButton").hidden = !canCompareTab();
 
   // The report: only on Gone, when there is a gone home. It always covers all of them.
   $("goneReport").hidden = tab !== "gone" || !props.some((o) => isGone(o));

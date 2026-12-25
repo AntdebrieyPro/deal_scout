@@ -1,5 +1,6 @@
 /*
-  COMPARE: two or three homes of your shortlist side by side, in the panel that slides up.
+  COMPARE: two or three homes side by side, in the panel that slides up: of your shortlist, of
+  To review or of Passed. The homes always come from one tab.
 
   It calculates nothing new: the needs come from needs.js, the costs from simulator-math.js.
   There is no overall winner on purpose, so the choice stays yours. The best value of a line is
@@ -14,23 +15,58 @@
 const FEWEST_COMPARED = 2;
 const MOST_COMPARED = 3;
 
-// The homes you chose have their own record in reviews.json: { homes: [ids] }
+// Your choice for the shortlist has its own record in reviews.json: { homes: [ids] }
 const COMPARE_KEY = "dream:compare";
+
+// The tab of Find whose homes are compared: "short", "todo" (To review) or "closed" (Passed).
+// In To review and Passed, the choice is only for the moment you are looking: it is not saved.
+let compareTab = "short";
+let otherCompared = [];
 
 // ---------- Which homes ----------
 //
-// The homes you can choose: your shortlist, and the chosen ones that are gone in the meantime
-function compareChoices() {
-  const chosen = rv(COMPARE_KEY).homes || [];
-  const gone = props.filter((o) => chosen.includes(o.id) && isGone(o) && wasShortlisted(o));
-  return [...shortlist(), ...gone];
+// Can the homes of the open tab be compared? From two homes. Not in Gone: they are sold.
+const canCompareTab = () =>
+  tab !== "gone" && props.filter((o) => inTab(o)).length >= FEWEST_COMPARED;
+
+// Start comparing the homes of this tab. In To review and Passed, it starts with the first homes
+// on the screen. Why written down: they stay, also when you shortlist one of them in between.
+function compareFrom(from) {
+  compareTab = from;
+  if (from !== "short")
+    otherCompared = tabHomes()
+      .slice(0, MOST_COMPARED)
+      .map((o) => o.id);
+}
+
+// The homes of To review or Passed, in the order of the screen: first those that match your search
+function tabHomes() {
+  const matching = homesToShow(searchText);
+  const others = homesToShow("").filter((o) => !matching.includes(o));
+  return [...matching, ...others];
+}
+
+// The ids you chose
+const chosenIds = (from) => (from === "short" ? rv(COMPARE_KEY).homes || [] : otherCompared);
+
+// The homes you can choose: those of the tab, and the chosen ones that left it in the meantime
+// (sold, or because you just decided on them)
+function compareChoices(from = compareTab) {
+  const chosen = chosenIds(from);
+  if (from === "short") {
+    const gone = props.filter((o) => chosen.includes(o.id) && isGone(o) && wasShortlisted(o));
+    return [...shortlist(), ...gone];
+  }
+  const list = tabHomes();
+  const left = props.filter((o) => chosen.includes(o.id) && !list.includes(o));
+  return [...left, ...list];
 }
 
 // The homes shown side by side, in the order you chose them.
-// Fewer than two, for example because you passed one: the first ones of the shortlist are added.
+// Fewer than two, for example because you passed one: the first ones of the list are added.
 function comparedHomes() {
   const choices = compareChoices();
-  const chosen = (rv(COMPARE_KEY).homes || [])
+  const chosen = chosenIds(compareTab)
     .map((id) => choices.find((o) => o.id === id))
     .filter(Boolean);
   if (chosen.length >= FEWEST_COMPARED) return chosen;
@@ -39,7 +75,12 @@ function comparedHomes() {
 }
 
 const comparedIds = () => comparedHomes().map((o) => o.id);
-const saveCompared = (ids) => setReview(COMPARE_KEY, { homes: ids }, true);
+
+// Keep your choice. Only the one of the shortlist is saved.
+function saveCompared(ids) {
+  if (compareTab === "short") setReview(COMPARE_KEY, { homes: ids }, true);
+  else otherCompared = ids;
+}
 
 // Add or remove a home. Out: a message if it is not possible, otherwise an empty text.
 function toggleCompared(id) {
@@ -52,15 +93,16 @@ function toggleCompared(id) {
   return "";
 }
 
-// Put this home first, next to the ones you were already comparing
+// From the page of a shortlisted home: put it first, next to the ones you were already comparing
 function addToCompare(id) {
+  compareFrom("short");
   const others = comparedIds().filter((x) => x !== id);
   saveCompared([id, ...others].slice(0, MOST_COMPARED));
 }
 
-// Can home o be compared? It must be one of the choices, and there must be another one.
+// Does the page of home o have a button Compare? It must be on your shortlist, with another one.
 function canCompare(o) {
-  const choices = compareChoices();
+  const choices = compareChoices("short");
   return choices.length >= FEWEST_COMPARED && choices.includes(o);
 }
 
@@ -240,9 +282,16 @@ function compareLines(homes) {
 
 // ---------- On the screen ----------
 //
+// The status in words. Without a decision ("New"), it is the name of its tab.
+function compareLabel(o) {
+  if (isGone(o)) return "Sold / gone";
+  if (statusOf(o) !== "New") return statusOf(o);
+  return tabOf(o) === "todo" ? "To review" : "Passed";
+}
+
 // The top of one column: photo, status and title. A tap opens the home.
 function compareHead(o) {
-  const label = isGone(o) ? "Sold / gone" : statusOf(o);
+  const label = compareLabel(o);
   return `<button class="compareHead" data-open="${esc(o.id)}">
     ${photoOrTile(o, 84)}
     <small>${esc(label)}</small><b class="title">${esc(o.title)}</b></button>`;
@@ -289,10 +338,17 @@ function refreshCompare() {
   showChosen($("compareChoices"), "button", (b) => ids.includes(b.dataset.choose));
 }
 
-// Open the panel
+// Start comparing the homes of a tab, and open the panel
+function startCompare(from) {
+  compareFrom(from);
+  openCompare();
+}
+
+// Open the panel, with the homes you were comparing. The tab is in data-panel, to come back to it.
 function openCompare() {
-  openSheet(`<h2 data-panel="compare">Compare</h2>
-    <p class="muted">Choose two or three homes. Tap the name of a line to see what it means.</p>
+  const name = TABS.find(([id]) => id === compareTab)[1];
+  openSheet(`<h2 data-panel="compare:${compareTab}">Compare</h2>
+    <p class="muted">Choose two or three homes from ${name}. Tap the name of a line to see what it means.</p>
     <div class="choices" id="compareChoices">${compareChoicesHtml()}</div>
     <div id="compareTable">${compareHtml()}</div>`);
 

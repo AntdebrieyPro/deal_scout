@@ -11,7 +11,7 @@
 //   closes    what brings you back: closing the "page" on top, or closing the "panel"
 //   afterBack what to do once you are back, or undefined
 //   page, y   the open page, and how far it was scrolled
-//   panel     the open panel, "compare", "home:<id>" or "form:<name>", or null. panelY = how far it was scrolled
+//   panel     the open panel, "compare:<tab>", "home:<id>" or "form:<name>", or null. panelY = how far it was scrolled
 //   sim, home the simulation that was open on that page (only Finance and Works)
 const places = [];
 
@@ -66,8 +66,10 @@ function goBack() {
   scrollTo({ top: place.y });
   if (!place.panel) return;
   const [panel, name] = place.panel.split(/:(.*)/); // "form:works" -> "form" and "works"
-  if (panel === "compare") openCompare();
-  else if (panel === "form") openForm(name);
+  if (panel === "compare") {
+    compareTab = name;
+    openCompare();
+  } else if (panel === "form") openForm(name);
   else openHome(name);
   $("sheet").scrollTop = place.panelY;
 }
@@ -81,7 +83,7 @@ onSheetClosed = () => {
 function visitedFrom() {
   const place = places.filter((x) => x.closes === "page").at(-1);
   if (!place) return null;
-  if (place.panel === "compare") return "Compare";
+  if (place.panel?.startsWith("compare:")) return "Compare";
   const home = place.panel && props.find((o) => "home:" + o.id === place.panel);
   return home ? home.title : PAGES.find(([id]) => id === place.page)[1];
 }
