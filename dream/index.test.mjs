@@ -53,6 +53,27 @@ test("The icons and the manifest exist", () => {
   for (const path of [...icons, ...head.map((m) => m[1])]) assert.ok(exists(path), path);
 });
 
+// Why: Dream has its own logo. The icons in ../icons/ are the ones of Deal Scout.
+// A PNG file says its width, height and kind of colours in bytes 16 to 25.
+// Kind 2 = no transparency: an iPhone fills transparent parts with black.
+test("Dream has its own icons, with the right size and no transparency", () => {
+  const icons = JSON.parse(read("manifest.json")).icons;
+  const headIcon = html.match(/<link rel="apple-touch-icon" href="([^"]+)"/)[1];
+  assert.equal(headIcon, "icons/icon-180.png");
+  assert.deepEqual(
+    icons.map((i) => i.src),
+    ["icons/icon-180.png", "icons/icon-512.png"],
+  );
+  for (const icon of icons) {
+    const png = readFileSync(new URL("./" + icon.src, import.meta.url));
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    const colours = png[25];
+    assert.equal(`${width}x${height}`, icon.sizes);
+    assert.equal(colours, 2, icon.src);
+  }
+});
+
 test("The app is called Dream: page title, home screen and manifest", () => {
   assert.match(html, /<title>Dream<\/title>/);
   assert.match(html, /name="apple-mobile-web-app-title" content="Dream"/);

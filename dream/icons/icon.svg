@@ -1,0 +1,19 @@
+<!--
+  THE LOGO OF DREAM: a black D, with a white house cut out of its middle.
+  This is the drawing to change. The two PNG files next to it are made from it,
+  because an iPhone only accepts PNG for the home screen.
+  The iPhone rounds the corners itself, so the background stays a full square.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#ffffff" />
+  <!-- The D: a straight back on the left, half a circle on the right -->
+  <path d="M30 20H58A40 40 0 0 1 58 100H30Q26 100 26 96V24Q26 20 30 20Z" fill="#111111" />
+  <!-- The house: the thin outline only makes its corners slightly round -->
+  <path
+    d="M59 41L77 57V78H41V57Z"
+    fill="#ffffff"
+    stroke="#ffffff"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+</svg>

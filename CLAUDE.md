@@ -11,7 +11,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   |---|---|
   | `index.html` | The page skeleton, and the links to all the other files |
   | `style.css` | Colours, sizes and layout |
-  | `icons/` | The app's icons for the iPhone home screen (named in `index.html` and `manifest.json`) |
+  | `icons/` | Deal Scout's icons for the iPhone home screen (named in `index.html` and `manifest.json`) |
   | **`js/core/`** | **Shared by homes and companies** |
   | `js/core/helpers.js` | The app's memory, tabs, scores, dates and small tools; the empty `MODES` that each section fills |
   | `js/core/storage.js` | PIN encryption, reading and saving on GitHub |
@@ -53,6 +53,7 @@ Antoine's personal phone app to track **homes to buy in Brussels**, simulate **h
   | `dream/index.html` | The page skeleton of Dream, and the links to its files and the shared ones |
   | `dream/style.css` | Its colours, sizes and layout |
   | `dream/manifest.json` | Its name and icons on the iPhone home screen |
+  | `dream/icons/` | Its logo: `icon.svg` is the drawing, the two PNG files are made from it |
   | `dream/js/errors.js` | The message when a file is missing or the code makes a mistake (loaded first) |
   | `dream/js/tools.js` | Building blocks for all the pages: `setHtml`, `onTap`, `showChosen`, fields and switches |
   | `dream/js/pages.js` | The bar at the bottom, the open page and `render()` |
@@ -143,6 +144,7 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **Deal Scout will be retired:** what to move and delete is in `docs/retire-deal-scout.md`. Nothing on that list is deleted without a clear yes from Antoine. Until then, leave the files that only Deal Scout uses alone.
 - **Shared files:** `dream/index.html` also loads files from `js/`. A change in one of them changes both apps: check both, and increase `?v=` in **both** `index.html` files.
 - **Names:** the new app is always "Dream", the current one "Deal Scout". In shared files, never write a name: use `appName()`, which reads the title of the page.
+- **The logo** (chosen by Antoine): a black D with a white house cut out of it, on white. To change it, change `dream/icons/icon.svg`, then make both PNG files again (180 and 512 pixels, full square, no transparency). The iPhone rounds the corners itself.
 - **The folder `next/`** only sends the old address to `dream/`. The first hearts were saved under `next:<home id>`, so `heartsOf` still reads them.
 - **`render()` exists twice:** `dream/js/pages.js` replaces the one of `js/core/listings.js` because it loads later.
 - **A new page** is one line in `PAGES` (`dream/js/pages.js`) and one empty box with the same id in `dream/index.html`. It gets its place in the bar only once it works.

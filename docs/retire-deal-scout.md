@@ -38,6 +38,7 @@ One commit per step. After each one: run the checks and open Dream.
    | `js/companies/company-detail.js` | 60 |
    | `js/core/corners.js` and its test | 55 |
    | `manifest.json` | the one in the main folder, not the one of Dream |
+   | `icons/` | the one in the main folder, not `dream/icons/` |
 
 5. **Remove what is then unused in the shared files:**
    - `js/core/listings.js`: `render()` and `detail()`, more than half of the file. The rules of the tabs (`TABS`, `inTab`, `tabOf`, `wasShortlisted`, `goneTitle`) stay.
@@ -45,10 +46,10 @@ One commit per step. After each one: run the checks and open Dream.
    - `js/homes/homes.js`: `homeChips`, `homeSubtitle`, `yld`.
    - `js/core/storage.js`: the companies in `loadData`.
    - `js/homes/simulator-inputs.js`: `simLinked`, `simChoices` and `saveSim`. Keep `simState` and `FIN_KEYS` in `simulator-math.js`: Dream needs them to read your earlier figures.
-6. **Checks:** `index.test.mjs` looks at the old page. Remove those checks. The ones about the icons and the PDF stay.
+6. **Checks:** `index.test.mjs` looks at the old page. Remove those checks. The ones about the PDF stay. The icons of Dream have their own check in `dream/index.test.mjs`.
 7. **Notes:** shorten `CLAUDE.md` and `README.md`: one app, one table of files.
 
-**Keep:** `icons/` (Dream uses them too) and everything else in `js/core/` and `js/homes/`.
+**Keep:** everything else in `js/core/` and `js/homes/`.
 
 ## If something goes wrong
 
