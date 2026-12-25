@@ -224,11 +224,3 @@ function inputsOf(one) {
   if (one.isAverage) s.rate = averageRate.rate;
   return s;
 }
-
-// The same inputs, ready to calculate: what is empty counts as 0.
-// Two may stay empty, because the simulator then uses the legal duties and the scale of Biddit.
-function forMath(s) {
-  const ready = { ...s };
-  for (const k in SIM0) if (k !== "reg" && k !== "notaryA") ready[k] ??= 0;
-  return ready;
-}

@@ -529,8 +529,9 @@ function simProject(s, P, c, years, at) {
   return out;
 }
 
-// HTML of the 20-year table, with the situation after 1, 5, 10 and 20 years
-function simTenYears(s, P, c) {
+// The 20-year table: the situation after 1, 5, 10 and 20 years. The app and the PDF both use it.
+// Out: { years, rows }, each row = { title, values: [one text per year], isStrong }
+function twentyYears(s, P, c) {
   const years = [1, 5, 10, 20];
   const at = simProject(s, P, c, 20, years);
 
@@ -554,12 +555,21 @@ function simTenYears(s, P, c) {
     ["ROI on investment", (p) => rateText(p.rTot)],
     ["Yearly ROI on my cash", (p) => rateText(p.rMy)],
   ];
+  const toRow = ([title, write, isStrong = false]) => {
+    return { title, values: years.map((y) => write(at[y])), isStrong };
+  };
+  return { years, rows: rows.map(toRow) };
+}
+
+// HTML of the 20-year table
+function simTenYears(s, P, c) {
+  const { years, rows } = twentyYears(s, P, c);
   const info = (title) =>
     ` <button class="info" data-tip="${title}" aria-label="What is ${title}?">i</button>`;
   const lines = rows.map(
-    ([title, write, isStrong]) => `<tr${isStrong ? ' class="me"' : ""}>
+    ({ title, values, isStrong }) => `<tr${isStrong ? ' class="me"' : ""}>
       <td>${title}${SIM_TIPS[title] ? info(title) : ""}</td>
-      ${years.map((y) => `<td>${write(at[y])}</td>`).join("")}</tr>`,
+      ${values.map((value) => `<td>${value}</td>`).join("")}</tr>`,
   );
   return `<table class="tbl ten">
       <tr><th>End of year</th>${years.map((y) => `<th>${y}</th>`).join("")}</tr>

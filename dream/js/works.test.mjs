@@ -18,6 +18,7 @@ for (const file of [
   "../../js/homes/homes.js",
   "../../js/homes/simulator-math.js",
   "../../js/homes/simulator-inputs.js",
+  "../../js/homes/finance-parts.js",
   "../../js/homes/brussels-map.js",
   "../../js/homes/places.js",
   "./find.js",
