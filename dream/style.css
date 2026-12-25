@@ -1152,9 +1152,13 @@ select {
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
-/* Rent left over is green. What you pay stays white, with a minus sign. */
+/* On the black card: rent left over is green, what you pay is a soft orange with a minus sign.
+   Lighter than --warn, which is too dark to read on black. */
 .in {
   color: #93d9ab;
+}
+.out {
+  color: #f3b48b;
 }
 .pair {
   display: flex;

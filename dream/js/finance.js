@@ -134,7 +134,7 @@ function simField(s, k, hint = "") {
 
 // ---------- The figures ----------
 //
-// An amount per month. White with a minus: you pay. Green with a plus: rent left over.
+// An amount per month. Soft orange with a minus: you pay. Green with a plus: rent left over.
 function signedMoney(amount) {
   if (amount < -0.5) return `<span class="out">−${eurF(-amount)}</span>`;
   if (amount > 0.5) return `<span class="in">+${eurF(amount)}</span>`;
