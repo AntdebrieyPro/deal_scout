@@ -9,9 +9,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const ctx = vm.createContext({ console });
+const ctx = vm.createContext({ console, TextEncoder, TextDecoder });
 for (const file of [
   "../../js/core/helpers.js",
+  "../../js/core/storage.js",
   "../../js/core/panel.js",
   "../../js/core/listings.js",
   "../../js/homes/homes.js",
@@ -246,3 +247,37 @@ test("A long figure never covers its difference", () => {
   // Both are written towards the left. A letter of the fake paper is half as wide as its size.
   assert.ok(note.x <= value.x - value.value.length * 8.5 * 0.5);
 });
+
+// ---------- The copies of the photos ----------
+//
+// The sites do not allow copying, so the copies are in the private repo, on the branch "photos".
+// The internet and the canvas are simulated. Out: what was asked, and the photos that came back.
+async function askPhotos(status) {
+  const asked = [];
+  ctx.fetch = async (url, settings) => {
+    asked.push({ url, headers: settings.headers });
+    return { ok: status === 200, status, blob: async () => "bytes" };
+  };
+  ctx.AbortSignal = AbortSignal;
+  ctx.createImageBitmap = async () => ({ width: 900, height: 600 });
+  ctx.document.createElement = () => ({
+    getContext: () => ({ drawImage: () => {} }),
+    toDataURL: () => "data:image/jpeg;base64,copy",
+  });
+  vm.runInContext(`vault = { owner: "me", repo: "private" }; token = "secret";`, ctx);
+  const homes = `[{ id: "h1", photo: "https://site.example/1.jpg" }, { id: "h2" }]`;
+  const photos = await vm.runInContext(`loadPhotos(${homes})`, ctx);
+  return { asked, photos: { ...photos } };
+}
+
+test("A photo comes from the private repo, never from the site or anywhere else", async () => {
+  const { asked, photos } = await askPhotos(200);
+  assert.deepEqual(photos, { h1: "data:image/jpeg;base64,copy" });
+  assert.equal(asked.length, 1); // h2 has no photo
+  assert.equal(asked[0].url, "https://api.github.com/repos/me/private/contents/h1.jpg?ref=photos");
+  assert.equal(asked[0].headers.Authorization, "Bearer secret");
+  assert.match(asked[0].headers.Accept, /raw/); // the picture itself, not text about it
+});
+
+test("No copy yet: the PDF is made without that photo", async () =>
+  assert.deepEqual((await askPhotos(404)).photos, {}));

@@ -9,7 +9,7 @@
   How it works:
     comparePdfBlocks()  the text of all the lines, without drawing anything
     drawComparison()    draws them, on as many pages as needed
-    loadPhotos()        asks for a copy of the photos: many sites refuse it (see there)
+    loadPhotos()        gets the copies of the photos from your private data repo
     openComparePdf()    a tap on "Open PDF"
 
   Short names: one = one simulation, s = its inputs, c = its results, o = one home, y = how far
@@ -306,13 +306,16 @@ function drawComparison(t, sims, photos = {}) {
 
 // ---------- The photos ----------
 //
-// Copy one photo, cut to the right shape. Out: the picture as text for the PDF, or null.
-// Why it can fail: a page may show the photo of another site, but may only copy it into a file when
-// that site agrees. Immoweb does not. There is no way around it from the phone.
-async function copyPhoto(url, { width, height }) {
+// Immoweb, Zimmo and Biddit let the app show their photos, but not copy them into a file. So a small
+// job in the private data repo keeps a copy of each photo, on its branch "photos": <home id>.jpg.
+// It runs when the scout adds homes. See .github/ in that repo.
+
+// One photo from there, cut to the right shape. Out: the picture as text for the PDF, or null when
+// there is no copy yet.
+async function copyPhoto(homeId, { width, height }) {
   try {
-    const answer = await fetch(url, {
-      referrerPolicy: "no-referrer",
+    const answer = await fetch(api(`${encodeURIComponent(homeId)}.jpg`) + "?ref=photos", {
+      headers: { ...hdr(), Accept: "application/vnd.github.raw+json" }, // the picture itself
       signal: AbortSignal.timeout(6000), // a slow photo must not hold up the PDF
     });
     if (!answer.ok) return null;
@@ -332,13 +335,13 @@ async function copyPhoto(url, { width, height }) {
   }
 }
 
-// The photos that could be copied: { home id: the picture }
+// The photos of these homes that have a copy: { home id: the picture }
 async function loadPhotos(homes) {
   const size = photoSize(homes.length);
   const photos = {};
   await Promise.all(
     homes.map(async (o) => {
-      const picture = o.photo && (await copyPhoto(o.photo, size));
+      const picture = o.photo && (await copyPhoto(o.id, size));
       if (picture) photos[o.id] = picture;
     }),
   );
