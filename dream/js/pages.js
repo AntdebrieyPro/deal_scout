@@ -71,9 +71,10 @@ function drawHeader() {
   $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
   $("addWork").hidden = page !== "works" || !isLoaded();
 
-  // Settings only on Home. Finance and Works have reset and save in its place, pale while the
+  // Your picture only on Home. Finance and Works have reset and save in its place, pale while the
   // page is empty.
-  $("gear").hidden = page !== "overview"; // the id of Home
+  $("profileButton").hidden = page !== "overview"; // the id of Home
+  drawProfileButton();
   $("saveSim").hidden = !hasSim || !isLoaded();
   $("resetSim").hidden = $("saveSim").hidden;
   if (!$("saveSim").hidden) {

@@ -203,18 +203,24 @@ function settings() {
   <button class="btn ghost" id="rs">Reload from GitHub</button>
   <button class="btn ghost" id="rt">Change token or PIN</button>`);
   $("lk").onclick = lockNow;
-  $("rs").onclick = async () => {
-    closeSheet();
-    await loadData();
-    toast("Up to date");
-  };
-  $("rt").onclick = () => {
-    closeSheet();
-    store.del("ds_vault");
-    vault = null;
-    token = null;
-    opps = [];
-    render();
-    showSetup();
-  };
+  $("rs").onclick = reloadData;
+  $("rt").onclick = changeToken;
+}
+
+// Get the latest data from GitHub
+async function reloadData() {
+  closeSheet();
+  await loadData();
+  toast("Up to date");
+}
+
+// Remove the token from this phone, and start the setup again
+function changeToken() {
+  closeSheet();
+  store.del("ds_vault");
+  vault = null;
+  token = null;
+  opps = [];
+  render();
+  showSetup();
 }

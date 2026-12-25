@@ -90,6 +90,20 @@ async function getFile(path, t, owner, repo) {
   return { sha: j.sha, json: JSON.parse(b64d(j.content)) };
 }
 
+// Write one file on GitHub, as text that is easy to read there.
+// In: file path, its content, the version code it replaces (null = a new file), and what it is about.
+// Out: the answer of GitHub. Status 409 or 422 = the file changed in the meantime.
+const putFile = (path, data, oldSha, message) =>
+  fetch(api(path), {
+    method: "PUT",
+    headers: { ...hdr(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: `${message} from ${appName()}`,
+      content: b64e(JSON.stringify(data, null, 2)),
+      ...(oldSha ? { sha: oldSha } : {}),
+    }),
+  });
+
 // ---------- Saving your reviews ----------
 //
 // Change something in your review of a listing, then plan a save.
@@ -124,16 +138,8 @@ function scheduleSave(quiet) {
 // retry = true means this is already the second attempt.
 async function pushReviews(quiet, retry) {
   try {
-    const body = {
-      message: "Update reviews from " + appName(),
-      content: b64e(JSON.stringify({ updated: new Date().toISOString(), reviews }, null, 2)),
-      ...(sha ? { sha } : {}),
-    };
-    const res = await fetch(api("data/reviews.json"), {
-      method: "PUT",
-      headers: { ...hdr(), "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const data = { updated: new Date().toISOString(), reviews };
+    const res = await putFile("data/reviews.json", data, sha, "Update reviews");
 
     // 409 or 422: the file changed on GitHub in the meantime (another device).
     // Get that version, combine it with ours, and try once more.
@@ -154,6 +160,9 @@ async function pushReviews(quiet, retry) {
 
 // ---------- Loading ----------
 //
+// What else to do once the data is loaded. Nothing here; an app can replace it.
+let onDataLoaded = () => {};
+
 // Load the 3 files at the same time, then show the list.
 // If the homes file cannot be read, the rest of the app still works.
 async function loadData() {
@@ -173,9 +182,11 @@ async function loadData() {
     merge(r?.json?.reviews);
     setSync();
     render();
+    onDataLoaded();
   } catch (e) {
     $("sub").textContent = M().label;
     setSync("Could not load: " + e.message);
-    if (/token/.test(e.message)) toast("Token refused: open ⚙ → Change token");
+    if (/token/.test(e.message))
+      toast("Token refused: tap the button at the top right, then Change token");
   }
 }

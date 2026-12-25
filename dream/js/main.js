@@ -86,9 +86,9 @@ $("bar").onclick = (e) => {
 // Tap on the line with the cross, at the top of a page opened from another one
 $("visitClose").onclick = goBack;
 
-// Tap on the dark area behind the panel: close it. Tap on the gear: open Settings.
+// Tap on the dark area behind the panel: close it. Tap on your picture: open your profile.
 $("veil").onclick = closeSheet;
-$("gear").onclick = settings;
+$("profileButton").onclick = openProfile;
 
 // Tap on the reset or the save icon, on Finance and Works
 $("resetSim").onclick = () => tapReset(page);
