@@ -5,6 +5,8 @@
     auction   the end of the auctions on your shortlist
     payment   the payments of the works that are not paid yet
     step      the next step of each shortlisted home, such as "Plan a visit"
+  You can also add an action from the page of a home, from a line of works in Quotes, and from Bank
+  in Finance. All of them come together here.
   Only your own actions are saved here. The others are read again each time, so they are always right.
 
   Your own actions: one record each, "dream:todo-<id>" =
@@ -49,6 +51,9 @@ function ownTodos() {
     .map((key) => ({ ...rv(key), id: key.slice("dream:".length) }));
 }
 
+// A new action, not saved yet. home = the id of its home, or null.
+const newTodo = (title, home, date = "") => ({ title, date, time: "", home: home || null });
+
 // Is this action a visit? Its title says so, in English or in French.
 const isVisit = (todo) => /visit/i.test(todo.title);
 
@@ -61,7 +66,7 @@ function saveTodo({ id, title, date, time, home, doneOn }) {
     setReview(home, { status: "Visit planned" }, true);
     return toast("Saved. Status: Visit planned");
   }
-  toast("Saved");
+  toast("Saved in To do"); // it says where, because you can be on another page
 }
 
 // Tap on the circle: done, or not done after all
@@ -225,6 +230,51 @@ function agendaHtml(today = todayText()) {
     <button class="btn small" data-add>+ Add</button></div>${weekHtml(items, today)}${list}</section>`;
 }
 
+// ---------- On the page of one home ----------
+//
+// Your own actions for the home with this id, in the order of the agenda.
+// Why not its next step too: it is in the black box, just above.
+const homeTodos = (id, today = todayText()) =>
+  agendaItems(today).filter((item) => item.kind === "own" && item.home === id);
+
+// What the black box "Next step" of home o opens: the visit already planned, or a new one.
+// null = nothing to plan: the visit is done, an offer is made, or the home is not on your shortlist.
+function visitToPlan(o) {
+  if (isGone(o) || !["Shortlisted", "Visit planned"].includes(statusOf(o))) return null;
+  const visits = ownTodos().filter((todo) => todo.home === o.id && isVisit(todo));
+  const planned = visits.find((visit) => !visit.doneOn);
+  if (planned) return planned;
+  return visits.length ? null : newTodo("Visit", o.id);
+}
+
+// The part "To do" of home o. A gone home keeps its actions, but there is nothing more to add.
+function homeTodosHtml(o, today = todayText()) {
+  // Without the title of the home: you are on its page
+  const lines = homeTodos(o.id, today).map((item) => todoLine({ ...item, about: "" }, today));
+  if (isGone(o) && !lines.length) return "";
+  const add = isGone(o) ? "" : `<button class="btn small" data-add>+ Add action</button>`;
+  return `<div class="titleRow"><h3>To do</h3>${add}</div>${lines.join("")}`;
+}
+
+// Draw that part in the panel of the home, and connect its buttons.
+// The form opens over the panel: Save and the cross both bring you back to the home.
+function drawHomeTodos(o) {
+  const box = $("homeTodos");
+  const open = (todo) => openOver(() => openTodo(todo));
+  box.innerHTML = homeTodosHtml(o);
+  onTap(box, "[data-add]", () => open(newTodo("", o.id)));
+  onTap(box, "[data-todo]", (b) => open(ownTodos().find((x) => x.id === b.dataset.todo)));
+  onTap(box, "[data-tick]", (b) => {
+    tickTodo(b.dataset.tick);
+    refreshHome(o);
+  });
+
+  // The black box is a button only when there is a visit to plan or to change
+  const visit = visitToPlan(o);
+  $("nextStep").disabled = !visit;
+  $("nextStep").onclick = () => open(visit);
+}
+
 // ---------- Taps ----------
 //
 // A tap somewhere in the Home tab. Out: true if it was for the agenda.
@@ -246,8 +296,8 @@ function tapAgenda(e) {
   else if (pay) {
     const [worksId, lineId, partId] = pay.split(" ");
     openPart(worksId, lineId, "payments", partId, closeSheet);
-  } else if (plan) openTodo({ title: "Visit", date: "", time: "", home: plan });
-  else if ("add" in b.dataset) openTodo({ title: "", date: agendaDay || "", time: "", home: null });
+  } else if (plan) openTodo(newTodo("Visit", plan));
+  else if ("add" in b.dataset) openTodo(newTodo("", null, agendaDay || ""));
   else return false; // a home: main.js opens it
   return true;
 }
@@ -260,6 +310,8 @@ function openTodo(todo) {
   if (!isLoaded()) return toast("Your data is still loading");
   const values = { ...todo };
   const o = props.find((x) => x.id === values.home);
+  // Opened from the page of a home: the cross already goes back to it
+  const isOverHome = places.at(-1)?.closes === "panel";
   const ideas = TODO_IDEAS.map((idea) => `<button data-idea="${idea}">${idea}</button>`);
   openSheet(`<div class="lineForm" id="todoForm"><h2>${todo.id ? "Action" : "New action"}</h2>
     ${textField("What", `id="todoTitle" placeholder="For example: second visit"`, values.title)}
@@ -269,7 +321,7 @@ function openTodo(todo) {
     <h3>Home</h3>
     <button class="partLine" id="todoHome"><span>${esc(o ? o.title : "No home linked")}</span><b>Change</b></button>
     <button class="btn" id="todoSave">Save</button>
-    ${o ? `<button class="btn ghost" id="todoOpen">Open this home</button>` : ""}
+    ${o && !isOverHome ? `<button class="btn ghost" id="todoOpen">Open this home</button>` : ""}
     ${todo.id ? `<button class="btn ghost" id="todoRemove">Remove this action</button>` : ""}</div>`);
 
   $("todoTitle").oninput = (e) => (values.title = e.target.value);

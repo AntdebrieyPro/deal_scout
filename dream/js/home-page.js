@@ -1,6 +1,6 @@
 /*
   HOME PAGE: everything about one home, in the panel that slides up.
-  It opens when you tap a card in Find: photo, figures, next step, coup de coeur, your needs,
+  It opens when you tap a card in Find: photo, next step, to do, figures, coup de coeur, your needs,
   why it fits, status, notes and the listing.
 
   Uses openSheet from js/core/panel.js, chooseStatus from js/core/listings.js and setReview
@@ -106,6 +106,7 @@ function refreshHome(o) {
     .forEach((b) => b.classList.toggle("full", Number(b.dataset.heart) <= hearts));
   $("nextStep").hidden = !step;
   $("nextStepText").textContent = step || "";
+  drawHomeTodos(o); // agenda.js
 
   // Only for a passed home, so it goes away once the home is back in To review
   $("toReview").hidden = !canReviewAgain(o);
@@ -132,7 +133,9 @@ function homeHtml(o) {
     <p class="muted">${esc(o.address || "Address on request")} · ${esc(o.area || o.commune)}</p>
     ${sale(o) ? `<p class="muted">${esc(sale(o))}</p>` : ""}
     <p class="muted">${esc(sourceText(o))}</p>
-    <div class="step" id="nextStep"><span>Next step</span><b id="nextStepText"></b></div>
+    <button class="step" id="nextStep"><span>Next step</span><b id="nextStepText"></b>
+      <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" /></svg></button>
+    <div id="homeTodos"></div>
     <dl class="figures">${figures.join("")}</dl>
     <h3>Coup de coeur</h3>
     <div class="hearts">${heartButtons()}</div>

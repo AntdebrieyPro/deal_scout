@@ -1228,6 +1228,11 @@ select {
   font-weight: 650;
   font-style: normal;
 }
+.addParts {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
 .addPart {
   min-height: 44px;
   font-size: 14px;
@@ -1812,17 +1817,43 @@ select {
 
 /* Next step of a shortlisted home */
 .step {
+  position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 20px;
   background: var(--ink);
   color: #ffffff;
+  text-align: left;
 }
 .step span {
   font-size: 13px;
   color: #bdbdba;
+}
+.step b {
+  padding-right: 20px; /* room for the arrow */
+}
+.step svg {
+  position: absolute;
+  top: calc(50% - 7px);
+  right: 18px;
+}
+/* No visit to plan: the step is only a text, without an arrow */
+.step:disabled {
+  cursor: default;
+}
+.step:disabled svg {
+  display: none;
+}
+
+/* The actions of a home, under its next step */
+#homeTodos .titleRow {
+  margin: 14px 0 4px;
+}
+#homeTodos h3 {
+  margin: 0;
 }
 
 /* Coup de coeur: empty hearts are outlines, chosen hearts are filled */

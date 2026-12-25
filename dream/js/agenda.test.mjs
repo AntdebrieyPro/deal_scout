@@ -174,3 +174,69 @@ test("Titles with < are shown as text, never run as code", () => {
   assert.ok(!html.includes("<script>") && !html.includes("<b>one"));
   assert.ok(!/undefined|null|NaN/.test(html));
 });
+
+// ---------- The actions on the page of one home ----------
+
+test("The page of a home shows its own actions only, by date, and not the finished ones", () => {
+  const reviews = {
+    h1: { status: "Shortlisted" }, // its next step is in the black box: not repeated in the list
+    "dream:todo-a": todo("See the notary", "", { home: "h1" }),
+    "dream:todo-b": todo("Call the agency", "2099-03-09", { home: "h1" }),
+    "dream:todo-c": todo("Of another home", today, { home: "h2" }),
+    "dream:todo-d": todo("Without a home", today),
+    "dream:todo-e": todo("Finished before", today, { home: "h1", doneOn: "2099-03-04" }),
+    "dream:todo-f": todo("Finished today", today, { home: "h1", doneOn: today }),
+  };
+  assert.deepEqual(run(`homeTodos("h1", "${today}").map((x) => x.title)`, reviews), [
+    "Finished today",
+    "Call the agency",
+    "See the notary",
+  ]);
+});
+
+test("A gone home keeps its actions, but has no button to add one", () => {
+  const reviews = { "dream:todo-a": todo("Call the agency", today, { home: "h1" }) };
+  const html = `homeTodosHtml(props[0], "${today}")`;
+  assert.match(run(html, reviews), /data-add/);
+  const gone = run(html, { ...reviews, h1: { status: "Sold / gone" } });
+  assert.match(gone, /Call the agency/);
+  assert.doesNotMatch(gone, /data-add/);
+  assert.equal(run(html, { h1: { status: "Sold / gone" } }), ""); // nothing to show at all
+});
+
+test("The black box opens a new visit, or the visit that is already planned", () => {
+  const plan = (reviews) => run(`visitToPlan(props[0])`, reviews);
+  const shortlisted = { h1: { status: "Shortlisted" } };
+  assert.deepEqual(plan(shortlisted), { title: "Visit", date: "", time: "", home: "h1" });
+
+  const visit = todo("Visit", "2099-03-09", { home: "h1", doneOn: null });
+  const planned = { h1: { status: "Visit planned" }, "dream:todo-a": visit };
+  assert.equal(plan(planned).id, "todo-a");
+
+  // Nothing to plan: the visit is done, an offer is made, the home is passed or not decided yet
+  const isDone = { ...planned, "dream:todo-a": { ...visit, doneOn: "2099-03-09" } };
+  assert.equal(plan(isDone), null);
+  assert.equal(plan({ h1: { status: "Offer made" } }), null);
+  assert.equal(plan({ h1: { status: "Passed" } }), null);
+  assert.equal(plan({}), null);
+});
+
+test("In Quotes, each line of works has a button that starts an action about it", () => {
+  const roof = { id: "l1", name: "Roof", amount: 40000 };
+  assert.match(run(`quotesHtml([${JSON.stringify(roof)}])`), /data-ask="l1"/);
+  assert.equal(run(`quoteAction(${JSON.stringify(roof)})`), "Ask for a quote: Roof");
+
+  // Once a quote is signed, asking for one makes no sense any more
+  const signed = { ...roof, quotes: [{ id: "q1", name: "A", amount: 38000, signed: true }] };
+  assert.equal(run(`quoteAction(${JSON.stringify(signed)})`), "Works: Roof");
+});
+
+test("In Finance, only the part Bank has the button to add an action", () => {
+  const part = (name) =>
+    run(
+      `(financePart = "${name}", ((s) => partHtml(s, simFull(s, 1), null))({ ...SIM0, bid: 1 }))`,
+    );
+  assert.match(part("bank"), /data-ask/);
+  for (const name of ["costs", "cash", "rent", "index", "return"])
+    assert.doesNotMatch(part(name), /data-ask/, name);
+});

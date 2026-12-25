@@ -229,6 +229,11 @@ function drawWorks() {
       return openPage("works");
     }
     tapPart(one.id, e, closeSheet);
+    const ask = e.target.closest("[data-ask]");
+    if (ask) {
+      const about = worksLines(one.id).find((x) => x.id === ask.dataset.ask);
+      openTodo(newTodo(quoteAction(about), one.home));
+    }
     const line = e.target.closest("[data-line]");
     if (line) openLine(one.id, line.dataset.line);
     const idea = e.target.closest("[data-idea]");

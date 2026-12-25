@@ -365,8 +365,12 @@ function partHtml(s, c, o, one = {}) {
   const toWorks = `${source}<button class="btn ghost" data-works>${works ? "Open these works" : "Plan the works"}</button>`;
   const openHomeButton =
     isCosts && o ? `<button class="btn ghost" data-open>Open listing</button>` : "";
+
+  // Only in Bank: an action in the agenda, to discuss these figures with the bank
+  const seeBank =
+    financePart === "bank" ? `<button class="btn ghost" data-ask>+ Add action</button>` : "";
   return `${largeFigure(find(large[0]), large[1])}${linesText}
-    ${warningsHtml(s, c, financePart)}${isCosts ? toWorks : ""}${openHomeButton}
+    ${warningsHtml(s, c, financePart)}${seeBank}${isCosts ? toWorks : ""}${openHomeButton}
     ${financePart === "return" ? yearsHtml(s, c) : ""}`;
 }
 
@@ -417,6 +421,7 @@ function drawFinance() {
   onTap(box, "[data-form]", (b) => openForm(b.dataset.form));
   onTap(box, "[data-tip]", (b) => simTip(b.dataset.tip));
   onTap(box, "[data-works]", planWorks);
+  onTap(box, "[data-ask]", () => openTodo(newTodo("See the bank", currentSim("finance").home)));
   onTap(box, "[data-open]", () => openHome(currentSim("finance").home));
 
   // Load the PDF tool in advance, so that the button reacts fast

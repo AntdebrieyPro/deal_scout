@@ -155,6 +155,15 @@ function paymentRow(line, payment, about, today) {
 const addButton = (line, kind, text) =>
   `<button class="addPart" data-kind="${kind}" data-owner="${esc(line.id)}">+ ${text}</button>`;
 
+// How an action about this line of works starts. Once a quote is signed, there is none to ask for.
+const quoteAction = (line) =>
+  (partsOf(line, "quotes").some((quote) => quote.signed) ? "Works: " : "Ask for a quote: ") +
+  nameOf(line);
+
+// The button that starts it
+const askButton = (line) =>
+  `<button class="addPart" data-ask="${esc(line.id)}">+ Add action</button>`;
+
 // Three amounts in a gray card: [title, amount, colour of the dot]
 const amountsCard = (amounts) =>
   `<div class="amounts">${amounts
@@ -172,7 +181,7 @@ function quotesHtml(lines) {
       const rows = partsOf(line, "quotes").map((quote) => quoteRow(line, quote));
       const budget = line.amount ? `Budget ${eurF(line.amount)}` : "No budget yet";
       return `<section class="quotes"><div class="lineTitle"><h3>${esc(nameOf(line))}</h3><small>${budget}</small></div>
-        ${rows.join("")}${addButton(line, "quotes", "Add a quote")}</section>`;
+        ${rows.join("")}<div class="addParts">${addButton(line, "quotes", "Add a quote")}${askButton(line)}</div></section>`;
     })
     .join("");
 }
