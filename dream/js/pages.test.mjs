@@ -62,3 +62,22 @@ test("Home and Find change no simulation", () => {
     assert.deepEqual([page, one.id, works], [id, "sim-a", "works-a"]);
   }
 });
+
+// Why: the highlight is one shape that slides, so the style must know where the open page is
+test("The highlight of the bar goes to the open page, and is as wide as one button", () => {
+  const place = (id) =>
+    JSON.parse(
+      vm.runInContext(
+        `(() => {
+          const written = {};
+          globalThis.fakeBar = { style: { setProperty: (name, value) => (written[name] = value) } };
+          page = "${id}";
+          moveHighlight(fakeBar);
+          return JSON.stringify(written);
+        })()`,
+        ctx,
+      ),
+    );
+  assert.deepEqual(place("overview"), { "--open": 0, "--pages": 4 });
+  assert.deepEqual(place("works"), { "--open": 3, "--pages": 4 });
+});

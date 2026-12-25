@@ -83,6 +83,16 @@ function drawHeader() {
   }
 }
 
+// Slide the highlight of the bar to the open page. The style reads these two numbers.
+// Why not a mark in the buttons: they are made again at each change, so nothing could slide.
+function moveHighlight(bar) {
+  bar.style.setProperty(
+    "--open",
+    PAGES.findIndex(([id]) => id === page),
+  );
+  bar.style.setProperty("--pages", PAGES.length);
+}
+
 // Redraw the bar and the open page, from the app's memory
 function render() {
   closeScore(); // the bubble belongs to what was on the screen before
@@ -96,6 +106,7 @@ function render() {
       ${name}</button>`,
   );
   setHtml("bar", buttons.join(""));
+  moveHighlight($("bar"));
 
   // Show only the open page. Before the PIN, no page at all, so no home can be seen.
   for (const [id, , , draw] of PAGES) {

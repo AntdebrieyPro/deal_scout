@@ -11,9 +11,13 @@
   --line: #e8e8e6;
   --warn: #b04a12;
   --heart: #c8324a;
-  --bar: 62px; /* height of the bar at the bottom */
+  --bar: 60px; /* height of the glass bar at the bottom */
   --safe-t: env(safe-area-inset-top);
   --safe-b: env(safe-area-inset-bottom);
+  /* The bar floats: this is the space under it. It may come a little into the zone of the iPhone's
+     own line, like the bars of other apps. */
+  --under-bar: max(12px, calc(var(--safe-b) - 10px));
+  --bar-top: calc(var(--under-bar) + var(--bar)); /* from the bottom of the screen to its top */
 }
 
 /* ---------- Whole page ---------- */
@@ -57,7 +61,7 @@ svg {
 .app {
   max-width: 560px;
   margin: 0 auto;
-  padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + var(--bar) + 32px);
+  padding: calc(var(--safe-t) + 20px) 20px calc(var(--bar-top) + 32px);
 }
 .muted {
   color: var(--muted);
@@ -319,8 +323,8 @@ header .muted {
    z-index 0 keeps the streets and pins together, under the message and the card. */
 #map {
   z-index: 0;
-  height: calc(100vh - 2 * var(--safe-t) - var(--safe-b) - var(--bar) - 296px);
-  height: calc(100dvh - 2 * var(--safe-t) - var(--safe-b) - var(--bar) - 296px);
+  height: calc(100vh - 2 * var(--safe-t) - var(--bar-top) - 296px);
+  height: calc(100dvh - 2 * var(--safe-t) - var(--bar-top) - 296px);
   min-height: 260px;
   background: var(--soft);
 }
@@ -1700,22 +1704,55 @@ select {
 }
 
 /* ---------- Bar at the bottom ---------- */
+/* Frosted glass that floats above the page: what is behind it shows through, blurred.
+   66% white, not less: the names stay readable, also above a black photo. */
 .bar {
+  --edge: 4px; /* between the glass and the highlight */
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 16px;
+  right: 16px;
+  bottom: var(--under-bar);
   z-index: 10;
   display: flex;
-  justify-content: center;
-  height: calc(var(--bar) + var(--safe-b));
-  padding-bottom: var(--safe-b);
-  background: #ffffff;
-  border-top: 1px solid var(--line);
+  max-width: 420px;
+  height: var(--bar);
+  margin: 0 auto;
+  padding: var(--edge);
+  border-radius: calc(var(--bar) / 2);
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+  /* From left to right: the shadow under the glass, its thin outline, and the light on its top edge */
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.16),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    inset 0 1px 1px #ffffff;
+}
+/* The highlight behind the open page. js/pages.js says where it is (--open) and how many pages
+   there are (--pages). It goes slightly too far, then comes back, like a drop. */
+.bar::before {
+  content: "";
+  position: absolute;
+  top: var(--edge);
+  bottom: var(--edge);
+  left: var(--edge);
+  width: calc((100% - 2 * var(--edge)) / var(--pages, 4));
+  border-radius: calc(var(--bar) / 2 - var(--edge));
+  background: rgba(17, 17, 17, 0.1);
+  transform: translateX(calc(var(--open, 0) * 100%));
+  transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+/* A phone set to less transparency gets a plain white bar */
+@media (prefers-reduced-transparency: reduce) {
+  .bar {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .bar button {
+  position: relative; /* above the highlight */
   flex: 1;
-  max-width: 140px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1723,7 +1760,7 @@ select {
   gap: 2px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--muted);
+  color: #3a3a3a;
 }
 .bar button[aria-current] {
   color: var(--ink);
@@ -2040,7 +2077,7 @@ body:has(.sheet.on) .sync:not(:empty) {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-b) + var(--bar) + 16px);
+  bottom: calc(var(--bar-top) + 16px);
   z-index: 30;
   padding: 10px 18px;
   border-radius: 20px;
@@ -2169,7 +2206,9 @@ html.locked .app {
 
 /* For people who ask their phone for less movement */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }
