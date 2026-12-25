@@ -11,7 +11,7 @@
 //   closes    what brings you back: closing the "page" on top, or closing the "panel"
 //   afterBack what to do once you are back, or undefined
 //   page, y   the open page, and how far it was scrolled
-//   panel     the open panel, "compare:<tab>", "home:<id>" or "form:<name>", or null. panelY = how far it was scrolled
+//   panel     the open panel, "compare:<tab>", "home:<id>", "form:<name>" or "bell", or null. panelY = how far it was scrolled
 //   sim, home the simulation that was open on that page (only Finance and Works)
 const places = [];
 
@@ -70,6 +70,7 @@ function goBack() {
     compareTab = name;
     openCompare();
   } else if (panel === "form") openForm(name);
+  else if (panel === "bell") openBell();
   else openHome(name);
   $("sheet").scrollTop = place.panelY;
 }

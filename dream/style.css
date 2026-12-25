@@ -2686,3 +2686,62 @@ html.locked .app {
   margin-top: 14px;
   font-size: 13px;
 }
+/* The ring around your picture, in the header. The white space comes from content-box: the background
+   and the photo stop before the padding. */
+#profileButton {
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+  border: 2px solid var(--violet);
+  background-clip: content-box;
+}
+#profileButton img {
+  border-radius: 50%;
+}
+
+/* ---------- The bell ---------- */
+#bellButton {
+  position: relative;
+}
+/* The number, over the corner of the bell */
+#bellButton i {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+}
+#bellButton i.urgent {
+  background: var(--warn);
+}
+.bellPanel h2 {
+  margin-bottom: 10px;
+}
+.bellPanel .line {
+  min-height: 76px;
+}
+.bellIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.newDot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}

@@ -71,10 +71,12 @@ function drawHeader() {
   $("openPdf").hidden = page !== "finance" || !isLoaded() || !isPdfReady();
   $("addWork").hidden = page !== "works" || !isLoaded();
 
-  // Your picture only on Home. Finance and Works have reset and save in its place, pale while the
+  // The bell and your picture only on Home. Finance and Works have reset and save in its place, pale while the
   // page is empty.
   $("profileButton").hidden = page !== "overview"; // the id of Home
+  $("bellButton").hidden = $("profileButton").hidden;
   drawProfileButton();
+  drawBell();
   $("saveSim").hidden = !hasSim || !isLoaded();
   $("resetSim").hidden = $("saveSim").hidden;
   if (!$("saveSim").hidden) {

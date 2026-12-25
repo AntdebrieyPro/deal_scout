@@ -87,8 +87,10 @@ $("bar").onclick = (e) => {
 $("visitClose").onclick = goBack;
 
 // Tap on the dark area behind the panel: close it. Tap on your picture: open your profile.
+// Tap on the bell: open the notifications.
 $("veil").onclick = closeSheet;
 $("profileButton").onclick = openProfile;
+$("bellButton").onclick = openBell;
 
 // Tap on the reset or the save icon, on Finance and Works
 $("resetSim").onclick = () => tapReset(page);
