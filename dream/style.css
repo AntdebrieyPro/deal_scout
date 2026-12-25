@@ -1769,6 +1769,27 @@ select {
 .cell .best {
   font-weight: 750;
 }
+#simList .switch {
+  margin-top: 12px;
+}
+/* Simulations side by side: only names at the top, without a photo. The top of the panel is 56px. */
+.columns.heads.names {
+  top: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.simLine {
+  padding: 8px 0;
+}
+.simLine p {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The same for all: pale, so that the differences stand out */
+.simLine.same .cell {
+  color: var(--muted);
+}
 /* Underlined: a tap opens Finance or Works */
 .cell.toPage small,
 .cell.toPage span:only-child {

@@ -1,7 +1,8 @@
 /*
   SIM PANELS: what you see of the saved simulations, on Finance and on Works.
     simBar           the box "My simulations" at the top of the page
-    openSimList      the list: create a new one, open one, or delete one
+    openSimList      the list: create a new one, open one, or delete one. In Finance, its switch
+                     List / Compare shows them side by side (compare-sims.js)
     openSimName      give a name, link a home, copy, delete
     openHomeChoice   the list of homes you can link
 
@@ -109,9 +110,24 @@ function simRow(kind, one, list) {
     <button class="simDelete" data-delete-sim="${esc(one.id)}" aria-label="Delete ${name}">${BIN}</button></div>`;
 }
 
-// The list, grouped by home. homeId = show only the ones of this home.
-function simListHtml(kind, homeId) {
-  const list = homeId ? simsOfHome(kind, homeId) : allSims(kind);
+// The simulations of the panel. homeId = only the ones of this home.
+const simsToShow = (kind, homeId) => (homeId ? simsOfHome(kind, homeId) : allSims(kind));
+
+// The switch List / Compare. Only in Finance, and from two simulations.
+function simViewSwitch(view) {
+  const button = (id, name) =>
+    `<button data-sim-view="${id}" aria-pressed="${view === id}">${name}</button>`;
+  return `<div class="switch wide">${button("list", "List")}${button("compare", "Compare")}</div>`;
+}
+
+// The panel: the list, grouped by home, or the comparison. view = "list" or "compare".
+function simListHtml(kind, homeId, view = "list") {
+  const list = simsToShow(kind, homeId);
+  const canCompareSims = kind === "finance" && list.length >= 2;
+  const top = `<h2>${SIM_WORDS[kind].list}</h2>${canCompareSims ? simViewSwitch(view) : ""}`;
+  if (canCompareSims && view === "compare")
+    return `<div id="simList">${top}${simCompareHtml(list)}</div>`;
+
   const group = (title, sims) =>
     sims.length
       ? `<h3>${esc(title)}</h3>${sims.map((one) => simRow(kind, one, list)).join("")}`
@@ -124,15 +140,19 @@ function simListHtml(kind, homeId) {
   });
   const others = list.filter((one) => !one.home);
   const fresh = homeId ? "New one for this home" : SIM_WORDS[kind].fresh;
-  return `<div id="simList"><h2>${SIM_WORDS[kind].list}</h2>
+  return `<div id="simList">${top}
     <button class="btn" data-new>${fresh}</button>
     ${groups.join("")}${group("No home linked", others)}
     ${list.length ? "" : `<p class="empty">Nothing saved yet.</p>`}</div>`;
 }
 
-function openSimList(kind, homeId = null) {
-  openSheet(simListHtml(kind, homeId));
+function openSimList(kind, homeId = null, view = "list") {
+  openSheet(simListHtml(kind, homeId, view));
   $("simList").onclick = (e) => {
+    const other = e.target.closest("[data-sim-view]");
+    if (other) return openSimList(kind, homeId, other.dataset.simView);
+    const choice = e.target.closest("[data-choose-sim]");
+    if (choice) return chooseSim(simsToShow(kind, homeId), choice.dataset.chooseSim);
     if (e.target.closest("[data-new]")) return createSim(kind, homeId);
 
     // After deleting one, the list stays open: you may want to delete another one
