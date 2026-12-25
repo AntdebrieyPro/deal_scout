@@ -58,3 +58,16 @@ test("Dots that cover each other move apart, the others stay in place", () => {
     for (let j = 0; j < i; j++)
       assert.ok(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) > 10.5, `${i} and ${j}`);
 });
+
+// Why: a dot that is pushed over the edge is cut off, and its home is no longer on the map
+test("Dots that move apart stay inside the map", () => {
+  // Eight homes at the same place, 8 points above the bottom of a map of 200 x 100
+  const same = Array.from({ length: 8 }, () => ({ x: 100, y: 92 }));
+  const map = { left: 6, right: 194, top: 6, bottom: 94 };
+  const moved = run(`spreadDots(${JSON.stringify(same)}, [], 12, ${JSON.stringify(map)})`, []);
+  for (const { x, y } of moved)
+    assert.ok(x >= 6 && x <= 194 && y >= 6 && y <= 94, `${x.toFixed(1)}, ${y.toFixed(1)}`);
+  moved.forEach((a, i) =>
+    moved.slice(0, i).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 11.8)),
+  );
+});

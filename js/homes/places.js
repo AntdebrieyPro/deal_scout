@@ -46,12 +46,23 @@ function placeOf(o) {
 // Move the dots that cover each other slightly apart, so that every number can be read.
 // In: dots = the homes { x, y }, landmarks = their middles { x, y } (they do not move), and the smallest
 // distance allowed. Out: the new positions, in the same order.
-function spreadDots(dots, landmarks, distance) {
+// edges = { left, right, top, bottom } of the map, if there are any: a dot never goes over them.
+function spreadDots(dots, landmarks, distance, edges) {
   const moved = dots.map(({ x, y }) => ({ x, y }));
+
+  // Bring back the dots that went over an edge
+  const keepInside = () => {
+    if (!edges) return;
+    for (const dot of moved) {
+      dot.x = Math.min(edges.right, Math.max(edges.left, dot.x));
+      dot.y = Math.min(edges.bottom, Math.max(edges.top, dot.y));
+    }
+  };
 
   // Moving two dots apart can push one onto a third, so we start again until all is well.
   // 300 = a limit, so that it always ends.
   for (let round = 0; round < 300; round++) {
+    keepInside();
     let isDone = true;
     moved.forEach((dot, i) => {
       for (const other of [...landmarks, ...moved.slice(0, i)]) {
@@ -80,5 +91,6 @@ function spreadDots(dots, landmarks, distance) {
     });
     if (isDone) break;
   }
+  keepInside();
   return moved;
 }
