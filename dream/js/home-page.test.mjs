@@ -144,3 +144,10 @@ test("The status buttons never say New", () => {
   const names = run("STATUS_CHOICES");
   assert.deepEqual(names, ["Shortlisted", "Visit planned", "Offer made", "Passed", "Sold / gone"]);
 });
+
+test("The energy label has the colour of its letter, only when the letter is certain", () => {
+  const letters = run(
+    `["A", "A++", "C-", "F (430 kWh)", "Being made", "Unknown", "E or F", "", null].map(pebLetter)`,
+  );
+  assert.deepEqual(letters, ["A", "A", "C", "F", "", "", "", "", ""]);
+});

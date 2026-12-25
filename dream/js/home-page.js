@@ -19,6 +19,16 @@ const homeFigures = (o) => [
   ["Energy (PEB)", o.peb],
 ];
 
+// The letter of the energy label, for its colour. Empty when it is not certain.
+// Example: "C-" -> "C", "F (430 kWh)" -> "F", but "Being made" -> ""
+const pebLetter = (peb) => String(peb ?? "").match(/^([A-G])[+-]*(\s*\(.*)?$/)?.[1] || "";
+
+// The energy label on a small patch of its colour, or as plain text without a certain letter
+function pebHtml(peb) {
+  const letter = pebLetter(peb);
+  return letter ? `<span class="peb peb${letter}">${esc(peb)}</span>` : esc(peb ?? "–");
+}
+
 // Who sells it, and since when the app knows it. Example: "Agence Exemple · added 5 Dec 2026"
 function sourceText(o) {
   const added = o.added_on ? "added " + fmtDate(o.added_on) : "";
@@ -118,10 +128,11 @@ function refreshHome(o) {
 // What is in the panel, from top to bottom. A part that is unknown is left out.
 function homeHtml(o) {
   const figures = homeFigures(o).map(
-    ([name, value]) => `<div><dt>${name}</dt><dd>${esc(value ?? "–")}</dd></div>`,
+    ([name, value]) =>
+      `<div><dt>${name}</dt><dd>${name === "Energy (PEB)" ? pebHtml(value) : esc(value ?? "–")}</dd></div>`,
   );
   const statuses = STATUS_CHOICES.map(
-    (name) => `<button data-st="${esc(name)}">${esc(name)}</button>`,
+    (name) => `<button class="${statusLook(name)}" data-st="${esc(name)}">${esc(name)}</button>`,
   );
   const part = (title, text) => (text ? `<h3>${title}</h3><p>${esc(text)}</p>` : "");
   const button = (id, name) => `<button class="btn ghost" id="${id}">${name}</button>`;

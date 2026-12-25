@@ -103,6 +103,15 @@ function cardLabel(o) {
   return r.seen || r.reviewed ? "" : "New";
 }
 
+// The colour of a status, as a class of style.css. Only the steps towards buying have one: the
+// others stay black. Example: "Visit planned" -> "visit"
+const STATUS_LOOKS = {
+  Shortlisted: "shortlisted",
+  "Visit planned": "visit",
+  "Offer made": "offer",
+};
+const statusLook = (status) => STATUS_LOOKS[status] || "";
+
 // The score on the photo. A tap on it opens the bubble of score.js. Without a score: only a dash.
 // text = what is written in front of it, for example "Score ".
 function scoreBadge(o, text = "") {
@@ -123,13 +132,13 @@ function homeCard(o, i) {
   const fit = fitText(o);
   return `<button class="home" data-id="${esc(o.id)}">
     <span class="frame">${photoOrTile(o, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length])}
-      ${label ? `<span class="label">${esc(label)}</span>` : ""}
+      ${label ? `<span class="label ${statusLook(label)}">${esc(label)}</span>` : ""}
       ${scoreBadge(o)}
       ${sourceLabel(o)}
     </span>
     <span class="title">${esc(o.title)}</span>
     <span class="facts">${esc(cardFacts(o))}</span>
-    ${fit ? `<span class="fit">${fit}</span>` : ""}
+    ${fit ? `<span class="fit ${fitLook(o)}">${fit}</span>` : ""}
   </button>`;
 }
 

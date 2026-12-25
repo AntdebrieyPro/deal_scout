@@ -209,6 +209,22 @@ function agendaGroups(items, today = todayText()) {
 
 // ---------- On the screen ----------
 //
+// The colour of a thing to do, as a class of style.css: blue for a visit, like its status, and
+// orange for the end of an auction. The others stay black, so that these two stand out.
+function todoLook(item) {
+  if (item.kind === "auction") return "auction";
+  return item.kind === "own" && isVisit(item) ? "visit" : "";
+}
+
+// The dot under a day: "" = nothing to do. With several things, the auction wins: it is the only
+// one you cannot move.
+function dayLook(items, day) {
+  const looks = items.filter((item) => item.date === day && !item.doneOn).map(todoLook);
+  if (!looks.length) return "";
+  if (looks.includes("auction")) return "busy auction";
+  return looks.includes("visit") ? "busy visit" : "busy";
+}
+
 // The strip of 7 days, starting today, with arrows to the next weeks
 function weekHtml(items, today = todayText()) {
   const first = addDays(today, agendaWeek * 7);
@@ -220,11 +236,11 @@ function weekHtml(items, today = todayText()) {
     isSameMonth ? { day: "numeric" } : { day: "numeric", month: "short" },
   );
   const buttons = days.map((day) => {
-    const isBusy = items.some((item) => item.date === day && !item.doneOn);
+    const look = dayLook(items, day);
     const name = dayText(day, { weekday: "long", day: "numeric", month: "long" });
-    return `<button data-day="${day}" aria-pressed="${day === agendaDay}" aria-label="${name}${isBusy ? ", something to do" : ""}"
+    return `<button data-day="${day}" aria-pressed="${day === agendaDay}" aria-label="${name}${look ? ", something to do" : ""}"
       ${day === today ? 'aria-current="date"' : ""}><small>${dayText(day, { weekday: "short" })}</small>
-      <b>${dayText(day, { day: "numeric" })}</b><i ${isBusy ? 'class="busy"' : ""}></i></button>`;
+      <b>${dayText(day, { day: "numeric" })}</b><i ${look ? `class="${look}"` : ""}></i></button>`;
   });
   const arrow = (step, label, path) =>
     `<button data-week="${step}" aria-label="${label}" ${agendaWeek + step < 0 ? "disabled" : ""}>
@@ -263,10 +279,11 @@ function todoLine(item, today) {
       : "";
   const about = [[day, time].filter(Boolean).join(" "), item.about].filter(Boolean).join(" · ");
   const isDone = Boolean(item.doneOn);
+  const tick = ["tick", todoLook(item)].filter(Boolean).join(" ");
   const circle =
     kind === "own"
-      ? `<button class="tick" data-tick="${esc(item.id)}" aria-pressed="${isDone}" aria-label="Done: ${esc(item.title)}"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" /></svg></button>`
-      : `<span class="tick none"></span>`;
+      ? `<button class="${tick}" data-tick="${esc(item.id)}" aria-pressed="${isDone}" aria-label="Done: ${esc(item.title)}"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" /></svg></button>`
+      : `<span class="${tick} none"></span>`;
   return `<div class="todo ${isDone ? "done" : ""}">${circle}<button class="todoText" ${todoTarget(item)}>
     <span>${esc(item.title)}</span>${about ? `<small>${esc(about)}</small>` : ""}</button></div>`;
 }

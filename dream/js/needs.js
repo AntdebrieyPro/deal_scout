@@ -182,6 +182,12 @@ function fitText(o) {
   return `Fits ${met} of ${total}` + (unknown ? `, ${unknown} unknown` : "");
 }
 
+// Green ("all") only when every need is met: an unknown one could still disappoint you
+function fitLook(o) {
+  const { met, total } = countNeeds(o);
+  return total && met === total ? "all" : "";
+}
+
 // The sign in front of each need. The word is for screen readers.
 const SIGNS = { met: "✓", "not met": "✕", unknown: "?" };
 
@@ -194,6 +200,6 @@ function needsHtml(o) {
       <i role="img" aria-label="${result}">${SIGNS[result]}</i>
       <span>${esc(name)}</span><b>${esc(value)}</b></li>`,
   );
-  return `<h3>My needs</h3><p class="muted">${fitText(o)}</p>
+  return `<h3>My needs</h3><p class="muted ${fitLook(o)}">${fitText(o)}</p>
     <ul class="needs">${lines.join("")}</ul>`;
 }

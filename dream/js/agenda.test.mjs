@@ -347,3 +347,34 @@ test("The date of a payment can be emptied too", () => {
   assert.doesNotMatch(html, /2099-03-09/);
   assert.deepEqual([before, after], ["2099-03-09", ""]);
 });
+
+// Antoine's choice: a colour always means something. Blue = a visit, orange = an auction that ends.
+test("A visit and the end of an auction have their own colour, the rest stays black", () => {
+  const look = (item) => run(`todoLook(${JSON.stringify(item)})`);
+  assert.equal(look({ kind: "own", title: "Second visit" }), "visit");
+  assert.equal(look({ kind: "auction", title: "Auction ends" }), "auction");
+  assert.equal(look({ kind: "own", title: "Call the agency" }), "");
+  assert.equal(look({ kind: "payment", title: "Pay: Deposit" }), "");
+  // Only an idea for now: there is no visit yet
+  assert.equal(look({ kind: "step", title: "Plan a visit" }), "");
+});
+
+test("The dot of a day: the auction first, because you cannot move it, then the visit", () => {
+  const visit = { kind: "own", title: "Visit", date: today };
+  const call = { kind: "own", title: "Call", date: today };
+  const auction = { kind: "auction", title: "Auction ends", date: today };
+  const dot = (...items) => run(`dayLook(${JSON.stringify(items)}, "${today}")`);
+  assert.equal(dot(call, visit, auction), "busy auction");
+  assert.equal(dot(call, visit), "busy visit");
+  assert.equal(dot(call), "busy");
+  assert.equal(dot(), "");
+  // Finished, or on another day: no dot
+  assert.equal(dot({ ...visit, doneOn: today }), "");
+  assert.equal(dot({ ...visit, date: "2099-03-06" }), "");
+});
+
+test("The colours are on the lines and in the strip of days", () => {
+  const html = run(`agendaHtml("${today}")`, { "dream:todo-a": todo("Visit", today) });
+  assert.ok(html.includes('class="tick visit"'));
+  assert.ok(html.includes('class="busy visit"'));
+});

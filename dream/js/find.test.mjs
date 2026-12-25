@@ -236,3 +236,26 @@ test("A photo that fails becomes a tile of the same height, and gets another cha
   vm.runInContext("retryPhotos(box)", ctx);
   assert.deepEqual(shown, [img]);
 });
+
+test("Each step towards buying has its colour, the other statuses stay black", () => {
+  const looks = run(
+    `["Shortlisted", "Visit planned", "Offer made", "New", "Passed", "Sold / gone"].map(statusLook)`,
+  );
+  assert.deepEqual(looks, ["shortlisted", "visit", "offer", "", "", ""]);
+});
+
+test("The label of a card has the colour of its status", () => {
+  setUp([home], { h1: { status: "Offer made" } }, "short");
+  assert.ok(run("homeCard(props[0], 0)").includes('class="label offer"'));
+});
+
+test("Fits is green only when every need is met, never with an unknown", () => {
+  const needs = { "dream:needs": { minArea: 100, minBedrooms: 2 } };
+  const card = (figures) => {
+    setUp([{ ...home, ...figures }], needs);
+    return run("homeCard(props[0], 0)");
+  };
+  assert.ok(card({ living_m2: 120, bedrooms: 3 }).includes('class="fit all"'));
+  assert.ok(!card({ living_m2: 90, bedrooms: 3 }).includes("fit all"));
+  assert.ok(!card({ living_m2: 120 }).includes("fit all"));
+});

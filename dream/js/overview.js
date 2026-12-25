@@ -60,7 +60,7 @@ const toReview = () => props.filter((o) => inTab(o, "todo")).sort(byBestScore);
 function stepCard(o, height) {
   return `<button class="home" data-id="${esc(o.id)}">
     <span class="frame">${photoOrTile(o, height)}
-      <span class="label">${esc(statusOf(o))}</span>
+      <span class="label ${statusLook(statusOf(o))}">${esc(statusOf(o))}</span>
     </span>
     <span class="title">${esc(o.title)}</span>
     <span class="facts">${esc(nextStep(o) || cardFacts(o))}</span>
@@ -68,11 +68,12 @@ function stepCard(o, height) {
 }
 
 // One line with a small photo. text = the gray line under the title, end = shown at the right.
-function homeLine(o, text, end) {
+// look = "soon" writes the text in orange.
+function homeLine(o, text, end, look = "") {
   return `<button class="line" data-id="${esc(o.id)}">
     <span class="thumb">${photoOrTile({ ...o, commune: " " }, 56)}</span>
     <span class="lineText"><span class="title">${esc(o.title)}</span>
-      <span class="facts">${esc(text)}</span></span>
+      <span class="facts ${look}">${esc(text)}</span></span>
     <b>${esc(end)}</b>
   </button>`;
 }
@@ -93,7 +94,7 @@ function shortlistHtml() {
 
 // The auctions that end soon, or nothing if there are none
 function endingSoonHtml() {
-  const lines = endingSoon().map((o) => homeLine(o, endsText(o.auction_end), ""));
+  const lines = endingSoon().map((o) => homeLine(o, endsText(o.auction_end), "", "soon"));
   return lines.length ? `<section><h2>Ending soon</h2>${lines.join("")}</section>` : "";
 }
 

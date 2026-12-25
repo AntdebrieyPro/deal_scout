@@ -140,3 +140,11 @@ test("A title with < is shown as text, never run as code", () => {
   assert.ok(!run("overviewHtml()", [bad]).includes("<script>"));
   assert.ok(!run("overviewHtml()", [bad], { x: { status: "Shortlisted" } }).includes("<script>"));
 });
+
+test("The colours: the status on the photo, and orange for an auction that ends soon", () => {
+  const html = run("overviewHtml()", [home("a", 3)], { a: { status: "Visit planned" } });
+  assert.ok(html.includes('class="label visit"'));
+  assert.ok(!html.includes('class="facts soon"'));
+  const line = run(`homeLine(props[0], "Ends today", "", "soon")`, [home("a", 3)]);
+  assert.ok(line.includes('class="facts soon"'));
+});

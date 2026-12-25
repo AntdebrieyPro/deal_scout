@@ -11,6 +11,16 @@
   --line: #e8e8e6;
   --warn: #b04a12;
   --heart: #c8324a;
+  /* A colour always means something. Dark = text and dots, soft = the background behind them.
+     violet = shortlisted, sky = a visit, green = an offer, a need that is met, or paid.
+     Orange (--warn) = look out: a deadline, too expensive. Buttons and titles stay black. */
+  --violet: #6a5296;
+  --violet-soft: #efeaf7;
+  --sky: #2b647c;
+  --sky-soft: #e4eff4;
+  --green: #1f6b4a;
+  --green-soft: #e5f1ea;
+  --green-mid: #a5cdb8;
   --bar: 60px; /* height of the glass bar at the bottom */
   --safe-t: env(safe-area-inset-top);
   --safe-b: env(safe-area-inset-bottom);
@@ -530,6 +540,22 @@ header .muted {
   right: 8px;
   background: #ffffff;
 }
+/* The colour of each step towards buying: on the photos, and on the chosen status button */
+.label.shortlisted,
+.statuses .shortlisted[aria-pressed="true"] {
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.label.visit,
+.statuses .visit[aria-pressed="true"] {
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+.label.offer,
+.statuses .offer[aria-pressed="true"] {
+  background: var(--green-soft);
+  color: var(--green);
+}
 .title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -549,6 +575,15 @@ header .muted {
   font-size: 13px;
   line-height: 19px;
   font-weight: 600;
+}
+.fit.all,
+.muted.all {
+  color: var(--green);
+}
+/* An auction that ends soon */
+.facts.soon {
+  color: var(--warn);
+  font-weight: 550;
 }
 .empty {
   text-align: center;
@@ -1135,12 +1170,13 @@ select {
   font-weight: 650;
   letter-spacing: -0.4px;
 }
+/* Paid is dark green, signed is light green */
 .amounts .dark,
 .budgetBar .dark {
-  background: var(--ink);
+  background: var(--green);
 }
 .amounts .gray {
-  background: #a9a9a6;
+  background: var(--green-mid);
 }
 .amounts .pale {
   background: #d4d4d1;
@@ -1196,10 +1232,10 @@ select {
   left: 0;
   top: 0;
   height: 100%;
-  background: #a9a9a6;
+  background: var(--green-mid);
 }
 .workLine .under {
-  color: #1f6b4a;
+  color: var(--green);
   font-weight: 500;
 }
 .workLine .over,
@@ -1404,7 +1440,17 @@ select {
   border-radius: 50%;
 }
 .weekDays .busy {
+  background: var(--ink);
+}
+.weekDays .visit {
+  background: var(--sky);
+}
+.weekDays .auction {
   background: var(--warn);
+}
+/* The day you tapped is black: a dark dot would disappear on it */
+.weekDays [aria-pressed="true"] .busy {
+  background: #ffffff;
 }
 .weekDays [aria-pressed="true"] {
   background: var(--ink);
@@ -1444,6 +1490,10 @@ select {
   border: 1.5px solid var(--muted);
   border-radius: 50%;
 }
+.tick.visit::before {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+}
 .tick path {
   stroke: transparent;
 }
@@ -1464,6 +1514,9 @@ select {
   height: 6px;
   border: 0;
   background: var(--ink);
+}
+.tick.auction::before {
+  background: var(--warn);
 }
 .todoText {
   flex: 1;
@@ -1974,6 +2027,33 @@ select {
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+/* The energy label: pale versions of the official colours, from green (A) to red (G) */
+.peb {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 8px;
+}
+.pebA {
+  background: #cfe8d5;
+}
+.pebB {
+  background: #dcecc9;
+}
+.pebC {
+  background: #ecf0c3;
+}
+.pebD {
+  background: #f8ebb9;
+}
+.pebE {
+  background: #f9dcb8;
+}
+.pebF {
+  background: #f6cdb9;
+}
+.pebG {
+  background: #f1c0bd;
+}
 .statuses {
   display: flex;
   flex-wrap: wrap;
@@ -2078,8 +2158,11 @@ select {
   background: var(--soft);
 }
 .needs .met i {
-  background: var(--ink);
+  background: var(--green);
   color: #ffffff;
+}
+.needs .met b {
+  color: var(--green);
 }
 .needs .not-met i {
   background: #ffffff;
@@ -2094,6 +2177,9 @@ select {
   max-width: 50%;
   text-align: right;
   font-weight: 600;
+}
+.needs .not-met b {
+  color: var(--warn);
 }
 .needs .unknown b {
   font-weight: 400;
