@@ -100,7 +100,7 @@ function simView() {
       `<div class="lp"><span class="ttl2">Monthly payments</span><span class="h r">Bank</span><span class="h r">Family</span><span class="h r">Costs</span><div class="sep"></div>
       <span class="l">No rent${tot(-c.y1)}</span>${sv(-c.pay)}${sv(-c.famPay)}${sv(c.ncNo)}<div class="sep"></div>
       <span class="l">With rent${tot(-c.after)}</span>${sv(c.rb)}${sv(c.rf)}${sv(c.rc)}
-      <span class="yr">* Yearly ROI on cash</span><span class="v yrv ${(c.r10Tot ?? 0) < 0 ? "" : "pos"}">${c.r10Tot == null ? "–" : c.r10Tot.toFixed(1) + "% /y"}</span></div>`;
+      <span class="yr">* ROI on investment</span><span class="v yrv ${(c.r10Tot ?? 0) < 0 ? "" : "pos"}">${c.r10Tot == null ? "–" : c.r10Tot.toFixed(1) + "% /y"}</span></div>`;
     simLast = c;
     const groups = simGroups(s, c, P, mb, eurF, false);
 

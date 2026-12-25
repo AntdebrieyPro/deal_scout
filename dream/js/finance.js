@@ -39,20 +39,18 @@ let hasRent = false; // the black card: false = no rent, true = with rent
 // Without a form, the figure is only a result. A new figure of the simulator must be added here.
 // large = the figure at the top, written in the same way.
 const FINANCE_LINES = {
-  // In the order in which the total is made. The last three are not part of it.
+  // In the order in which the total is made. The last two are not part of it.
   costs: {
     large: ["Total project cost"],
     lines: [
       ["Bid / price", "price"],
       ["Registration duties", "duties"],
       ["Notary & fees", "notary"],
-      ["Price + costs"],
       ["Works budget", "works"],
       ["Contingency", "works"],
       ["Grants", "works"],
       ["Works, all-in", "works"],
       ["Mortgage deed costs", "deed"],
-      ["Maximum bid"],
       ["Duration", "works"],
       ["Costs during works", "works"],
     ],
@@ -64,9 +62,6 @@ const FINANCE_LINES = {
       ["Own cash in", "cash"],
       ["Family loan", "family"],
       ["Family / month", "family"],
-      ["You pay / year"],
-      ["Cash in, 10 years"],
-      ["My cash in, 10 years"],
     ],
   },
   // The deed costs are not in the total: they are part of the project cost, so already paid with
@@ -99,23 +94,15 @@ const FINANCE_LINES = {
     lines: [
       ["Property value growth", "growth"],
       ["Rent & cost indexation", "growth"],
+      ["Stock market return", "stocks"], // only to compare: it is in the ⓘ of Return and the PDF
     ],
   },
-  return: {
-    large: ["Yearly ROI on cash"],
-    lines: [
-      ["ROI 10 years"],
-      ["Yearly ROI on my cash"],
-      ["Stocks at", "stocks"],
-      ["Cash after 10 years"],
-      ["Gain, 10 years"],
-      ["My gain, 10 years"],
-    ],
-  },
+  // Only the large figure: the table of the next 20 years, under it, says the rest
+  return: { large: ["ROI on investment"], lines: [] },
 };
 
 // The % you chose, shown next to the title of its line. Example: "Notary & fees 1.6%".
-// The simulator already does it for the vacancy, the contingency and the stocks.
+// The simulator already does it for the vacancy and the contingency.
 // Empty duties are the legal ones, and an empty notary field of Biddit is its fixed scale.
 const LINE_PERCENT = {
   "Registration duties": (s) => s.reg ?? REG * 100,
@@ -130,7 +117,7 @@ const LINE_PERCENT = {
 // One form per subject. fields = the names of its inputs, their titles are in SIM_FIELDS.
 // results = the figures that change while you type, shown at the top of the form.
 const COST_RESULTS = ["Total project cost", "Bank / month"];
-const RETURN_RESULTS = ["Yearly ROI on cash", "ROI 10 years"];
+const RETURN_RESULTS = ["ROI on investment", "ROI 10 years"];
 const FINANCE_FORMS = {
   price: { title: "Price", fields: ["bid"], results: COST_RESULTS },
   duties: { title: "Registration duties", fields: ["reg"], results: COST_RESULTS },
@@ -212,7 +199,6 @@ const FIGURE_NEEDS = [
   ["Grants", (s) => isFilled(s, "grant")],
   ["Duration", (s) => isFilled(s, "wm")],
   ["Costs during", (s) => isFilled(s, "wm")],
-  ["Maximum bid", (s) => isFilled(s, "cap", "years", "rate")],
   ["Bank vs", (s, c) => isLoanReady(s, c) && isFilled(s, "cap")],
   ["Interest rate", (s) => isFilled(s, "rate")],
   ["Total cash", (s) => isFilled(s, "own", "fam")],
@@ -228,13 +214,9 @@ const FIGURE_NEEDS = [
   ["Net rent", (s) => isFilled(s, "coloc")],
   ["Tax &", (s) => isFilled(s, "tax") || isFilled(s, "ins")],
   ["Value growth", (s) => s.bid > 0 && isFilled(s, "grow")],
-  ["Stocks at", (s) => isFilled(s, "stock")],
-  ["You pay", isLoanReady],
-  ["Yearly ROI", isLoanReady],
+  ["Stock", (s) => isFilled(s, "stock")],
+  ["ROI on", isLoanReady],
   ["ROI 10", isLoanReady],
-  ["Cash", isLoanReady],
-  ["Gain", isLoanReady],
-  ["My ", isLoanReady],
 ];
 function isFigureReady(title, s, c) {
   const rule = FIGURE_NEEDS.find(([start]) => title.startsWith(start));
@@ -288,6 +270,7 @@ function figureFinder(s, c) {
     ["Interest rate", (+ready.rate).toFixed(2) + "% /y"],
     [SIM_FIELDS.grow[0], +ready.grow + "% /y"],
     [SIM_FIELDS.idx[0], +ready.idx + "% /y"],
+    [SIM_FIELDS.stock[0], +ready.stock + "% /y"],
     ...simBoxes(c),
     ...groups.flatMap(([, boxes]) => boxes),
   ];

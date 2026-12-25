@@ -176,7 +176,7 @@ function drawSimKeyFigures({ C, P, text, card }, c, y) {
   const about = "bid + duties + notary + works + mortgage deed";
   const boxes = [
     ["Total project cost", pdfEuro(c.total), C.ink, about],
-    ["Yearly ROI on cash", rateText(c.r10Tot), C.accent, ""],
+    ["ROI on investment", yearText(c.r10Tot), C.accent, ""],
     ["ROI 10 years", gainText(c.roi10), C.accent, ""],
   ];
   const width = (P.right - P.left - 16) / 3;
@@ -294,7 +294,7 @@ function pdfSections(s, c) {
     { ...costs, total: pdfEuro(s.bid + c.fees) },
     { ...works, total: pdfEuro(c.worksT) },
     { ...financing, total: pdfEuro(c.total) },
-    { ...returns, total: "Yearly ROI on cash " + rateText(c.r10Tot) },
+    { ...returns, total: "ROI on investment " + yearText(c.r10Tot) },
     { title: "Monthly payments", figures: payments, total: perMonth },
   ];
 }

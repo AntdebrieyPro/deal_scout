@@ -86,7 +86,7 @@ near(
 // --- 10-year figures
 const f = simFull(base, 600000);
 yes("ROI 10 years is a finite number", Number.isFinite(f.roi10));
-yes("Yearly ROI on cash is a finite number", Number.isFinite(f.r10Tot));
+yes("ROI on investment is a finite number", Number.isFinite(f.r10Tot));
 yes("Yearly ROI on my cash is a finite number", Number.isFinite(f.r10My));
 near(
   "ROI 10 years = cash after 10 years ÷ cash in − 1",
@@ -97,7 +97,7 @@ near(
 
 // --- 20-year projection stays sane (this broke once with a 409,500% result)
 const p20 = simProject(base, 600000, c, 20, [20])[20];
-yes("20-year yearly ROI on cash between −50% and +50%", p20.rTot > -50 && p20.rTot < 50);
+yes("20-year ROI on investment between −50% and +50%", p20.rTot > -50 && p20.rTot < 50);
 near("Bank loan left after 25 years is 0", simProject(base, 600000, c, 25, [25])[25].bank, 0, 1);
 
 // --- maximum bid

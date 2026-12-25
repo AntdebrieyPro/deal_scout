@@ -848,7 +848,8 @@ select {
   white-space: nowrap;
 }
 /* The next 20 years, under the lines of Return */
-#finance .figure + section {
+#finance .figure + section,
+#finance .large + section {
   margin-top: 32px;
 }
 .large svg {

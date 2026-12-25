@@ -216,7 +216,7 @@ const COMPARE_LINES = [
     help: "What you pay the bank each month, with the cash and the loan of each simulation. There is only a best when those are the same.",
   },
   {
-    title: "Yearly ROI on cash",
+    title: "ROI on investment",
     cell: returnCell,
     needsSameLoan: true,
     help: "What all the cash put in brings per year over 10 years: your own, the family loan and what you pay out of pocket. You can compare it with the stock market. There is only a best when the cash and the loan are the same.",

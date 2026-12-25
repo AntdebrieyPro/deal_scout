@@ -133,7 +133,7 @@ test("Each part starts with its large figure", () => {
   assert.deepEqual(large("bank").slice(1), ["Total to pay back", "€392,000"]); // rate 0%
   assert.deepEqual(large("cash").slice(1), ["Total cash", "€0"]);
   assert.deepEqual(large("rent").slice(1), ["Rent / month", "€2,000"]);
-  assert.equal(large("return")[1], "Yearly ROI on cash");
+  assert.equal(large("return")[1], "ROI on investment");
 });
 
 // Antoine's choice: everything is visible, in the order in which the total is made
@@ -143,13 +143,11 @@ test("Costs: all the lines at once, without a button More details", () => {
     "Bid / price",
     "Registration duties 0% ✓",
     "Notary &amp; fees 0%",
-    "Price + costs",
     "Works budget",
     "Contingency 15%",
     "Grants",
     "Works, all-in",
     "Mortgage deed costs 0%",
-    "Maximum bid",
     "Duration",
     "Costs during works",
   ]);
@@ -198,6 +196,11 @@ test("Cash: starts with your cash and the family's, with their total", () => {
     ["Own cash in", "€60,000"],
     ["Family loan 0%", "€40,000"],
   ]);
+  // Nothing about 10 years or a year: Antoine asked to remove those lines
+  assert.deepEqual(
+    lines.map(([title]) => title),
+    ["Own cash in", "Family loan 0%", "Family / month"],
+  );
 });
 
 // By hand: 300,000 borrowed over 20 years at 3% is about 1,660 a month (a usual loan table gives
@@ -231,13 +234,14 @@ test("Index: the value growth and the rent indexation, which are no longer in Re
   assert.deepEqual(linesOf(html), {
     "Property value growth": "2% /y",
     "Rent &amp; cost indexation": "1.5% /y",
+    "Stock market return (to compare)": "7% /y",
   });
   assert.ok(!part("return", inputs).includes('data-form="growth"'));
 });
 
 test("Index: a rate you did not fill in shows a dash, also when the rent is known", () => {
-  const lines = linesOf(part("index", `{ ...${figures}, grow: null, idx: null }`));
-  assert.deepEqual(Object.values(lines), ["–", "–"]);
+  const lines = linesOf(part("index", `{ ...${figures}, grow: null, idx: null, stock: null }`));
+  assert.deepEqual(Object.values(lines), ["–", "–", "–"]);
 });
 
 test("Total cash needs both amounts, and the total to pay back needs the loan", () => {
@@ -246,10 +250,43 @@ test("Total cash needs both amounts, and the total to pay back needs the loan", 
 });
 
 test("The next 20 years are at the bottom of Return", () => {
-  assert.match(part("return"), /My gain, 10 years.*Next 20 years.*End of year.*20<\/th>/s);
+  assert.match(part("return"), /ROI on investment.*Next 20 years.*End of year.*20<\/th>/s);
   for (const name of ["costs", "cash", "bank", "rent", "index"])
     assert.ok(!part(name).includes("End of year"), name);
 });
+
+// Antoine's choice: the large figure, then the table. No lines in between.
+test("Return: only the ROI on investment and the table, with an explanation on tap", () => {
+  const html = part("return");
+  assert.deepEqual(linesOf(html), {});
+  assert.match(html, /class="large" data-tip="ROI on investment"/);
+  for (const name of PARTS) assert.ok(!part(name).includes("Yearly ROI on cash"), name);
+});
+
+// By hand: €100 growing 5% a year = 100 x 1.05^10 = €163 after 10 years
+test("The explanation of the ROI on investment: an example, and your stock market figure", () => {
+  const tip = (stock) =>
+    run(`(() => { const s = { ...${figures}, stock: ${stock} }; simLast = simFull(s, s.bid);
+      return SIM_TIPS["ROI on investment"](); })()`);
+  assert.match(tip(7), /5% a year turns €100 into about €163 after 10 years/);
+  assert.match(tip(7), /stock market: 7% a year/);
+  assert.doesNotMatch(tip(0), /0% a year in your figures/);
+});
+
+// The figures Antoine asked to remove from Dream. They are still in Deal Scout.
+const REMOVED = [
+  "Price + costs",
+  "Maximum bid",
+  "You pay / year once rented",
+  "Cash in, 10 years",
+  "My cash in, 10 years",
+  "ROI 10 years",
+  "Yearly ROI on my cash",
+  "Stocks at 7%, 10 years",
+  "Cash after 10 years",
+  "Gain, 10 years",
+  "My gain, 10 years",
+];
 
 // Why: a figure of the simulator that is on no page would be lost silently
 test("Every figure of the simulator is still somewhere, with its value", () => {
@@ -258,7 +295,13 @@ test("Every figure of the simulator is still somewhere, with its value", () => {
   const all = run(`(() => { const s = ${inputs}; const c = simFull(s, s.bid);
     return [...simGroups(s, c, s.bid, maxBid(s), eurF, false).flatMap(([, boxes]) => boxes), ...simBoxes(c)]; })()`);
   assert.ok(all.length > 30);
-  for (const [title, value] of all) assert.ok(page.includes(value), `${title}: ${value}`);
+  for (const title of REMOVED)
+    assert.ok(
+      all.some(([name]) => name === title),
+      title,
+    );
+  for (const [title, value] of all)
+    if (!REMOVED.includes(title)) assert.ok(page.includes(value), `${title}: ${value}`);
 });
 
 // Why: the fields are no longer on the page. A field in no form could never be changed again.

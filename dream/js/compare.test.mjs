@@ -144,7 +144,7 @@ test("The lines and their order. My needs only when you chose some.", () => {
     "Simulation",
     "Total project cost",
     "Bank payment per month",
-    "Yearly ROI on cash",
+    "ROI on investment",
   ];
   assert.deepEqual(run("compareLines(props).map((x) => x.title)", homes, all), titles);
   const needs = { ...all, "dream:needs": { minArea: 90 } };
@@ -198,14 +198,14 @@ test("The costs and the return are the same as in Finance", () => {
   assert.equal(cost[0].text, euros(c.total));
   assert.equal(cost[0].best, true);
   assert.equal(line("Bank payment per month", homes, reviews).cells[0].text, euros(c.pay));
-  const roi = line("Yearly ROI on cash", homes, reviews).cells;
+  const roi = line("ROI on investment", homes, reviews).cells;
   assert.equal(roi[0].text, c.r10Tot.toFixed(1) + "% /y");
   assert.equal(roi[0].best, true); // same rent for a lower price
 });
 
 test("Without works: said under the cost, and never the best", () => {
   const reviews = { a: sim({ bid: 400000, works: 0 }), b: sim({ bid: 500000 }) };
-  for (const title of ["Total project cost", "Bank payment per month", "Yearly ROI on cash"]) {
+  for (const title of ["Total project cost", "Bank payment per month", "ROI on investment"]) {
     const { cells } = line(title, homes, reviews);
     assert.equal(cells[0].note, "without works", title);
     assert.equal(cells[0].open, "works", title);
@@ -215,7 +215,7 @@ test("Without works: said under the cost, and never the best", () => {
 
 test("Without a rent: no return, but a button to add it", () => {
   const reviews = { a: sim({ bid: 400000, coloc: 0 }), b: sim({ bid: 500000 }) };
-  const { cells } = line("Yearly ROI on cash", homes, reviews);
+  const { cells } = line("ROI on investment", homes, reviews);
   assert.deepEqual([cells[0].text, cells[0].open], ["Add rent", "finance"]);
   assert.equal(cells[1].best, false);
 });
@@ -224,7 +224,7 @@ test("Without a price: nothing is calculated", () => {
   const list = [home("a", null), homes[1]];
   const reviews = { a: sim({ bid: null }), b: sim({ bid: 500000 }) };
   assert.equal(line("Price", list, reviews).cells[0].text, "–");
-  for (const title of ["Total project cost", "Bank payment per month", "Yearly ROI on cash"])
+  for (const title of ["Total project cost", "Bank payment per month", "ROI on investment"])
     assert.equal(line(title, list, reviews).cells[0].text, "Add price", title);
 });
 
@@ -252,7 +252,7 @@ test("A home without a simulation: no costs, but a button to add one", () => {
   const reviews = { a: short(), b: sim({ bid: 500000 }) };
   const cell = line("Simulation", homes, reviews).cells[0];
   assert.deepEqual([cell.text, cell.open], ["Add one", "finance"]);
-  for (const title of ["Total project cost", "Bank payment per month", "Yearly ROI on cash"]) {
+  for (const title of ["Total project cost", "Bank payment per month", "ROI on investment"]) {
     const { cells } = line(title, homes, reviews);
     assert.equal(cells[0].text, "–", title);
     assert.ok(!cells[1].best, title);
@@ -269,7 +269,7 @@ test("Another cash or loan: no best payment or return, but still a best cost", (
     },
   });
   const bests = (cash) =>
-    ["Total project cost", "Bank payment per month", "Yearly ROI on cash"].map((title) =>
+    ["Total project cost", "Bank payment per month", "ROI on investment"].map((title) =>
       line(title, homes, {
         ...all,
         ...own("a", 400000, 50000),

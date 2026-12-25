@@ -98,10 +98,10 @@ For a shortlisted home, one line shows the next step (from design C):
 ### Compare
 
 - Choose two or three homes from the shortlist, in Find or from Home.
-- **Lines:** coup de coeur, fits my needs, score, price, price per m², total project cost, bank payment per month, Yearly ROI on cash.
+- **Lines:** coup de coeur, fits my needs, score, price, price per m², total project cost, bank payment per month, ROI on investment.
 - Tapping a line shows what it means.
 - The best value of a line is in bold. There is **no overall winner**, so the choice stays Antoine's.
-- **Missing works or rent:** without a works amount, total project cost is marked "without works". Without a rent, Yearly ROI on cash shows "Add rent". A return based on missing figures would mislead.
+- **Missing works or rent:** without a works amount, total project cost is marked "without works". Without a rent, ROI on investment shows "Add rent". A return based on missing figures would mislead.
 
 ### Finance
 

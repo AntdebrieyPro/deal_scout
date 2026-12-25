@@ -257,8 +257,13 @@ const SIM_TIPS = {
     "During the works there is no rent yet, but the bank, the family loan and the running costs (tax, insurance, energy) must already be paid every month. That money comes out of your own pocket, so it counts as cash you put in, like your own cash on day 1. Note: during the works banks often charge only interest on the amount already drawn, so in reality this is usually lower than shown here.",
   "Rent shortfall after works":
     "Once the house is rented, the months where the rent does not cover the bank, the family loan and the costs (tax, insurance, vacancy). You pay the difference yourself, so it adds to the cash you put in. €0 means the rent covers everything.",
-  "Yearly ROI on cash":
-    "The yearly return over the first 10 years on all the cash put in: your cash + your parents' loan + everything paid out of pocket. The bank loan is leverage: its interest is a cost, the borrowed amount is not your cash. All costs and value growth are included, and it counts when each euro went in. This is the number to compare with a stock market return.",
+  "ROI on investment": () => {
+    const stock = simLast?.stock;
+    const compare = stock
+      ? ` To compare with the stock market: ${+stock}% a year in your figures.`
+      : " You can compare it with a stock market return.";
+    return `What the money you all put in earns per year, on average over the first 10 years. Example: 5% a year turns €100 into about €163 after 10 years. Money put in: your cash, your parents' loan and everything paid out of pocket. Earned: value growth and rent, after all the costs (purchase, works, bank interest, tax, insurance). The amount borrowed from the bank is not counted as money put in. Before selling costs.${compare}`;
+  },
   "ROI 10 years": () =>
     simLast
       ? `What the cash the family really put in becomes after 10 years. Cash in: ${eurF(simLast.p10.totCash)} (your cash + your parents' loan + everything paid out of pocket). After 10 years the family has ${eurF(simLast.p10.ourEnd)}: home value ${eurF(simLast.p10.value)} − bank loan left ${eurF(simLast.p10.bank)}${simLast.p10.totBack > 0.5 ? " + rent left over received " + eurF(simLast.p10.totBack) : ""}. All costs are included (purchase, works, interest, tax, insurance). Before selling costs. For comparison, stocks at ${+(simLast.stock || 0)}% a year give +${((Math.pow(1 + (simLast.stock || 0) / 100, 10) - 1) * 100).toFixed(0)}% over 10 years.`
@@ -324,7 +329,7 @@ function simGroups(s, c, P, mb, m, pdf) {
         ["Net rental yield", rateText(c.netYield)],
         ["Value growth " + +(s.grow || 0) + "% / year", m(c.growth)],
         ["ROI 10 years", gainText(c.roi10)],
-        ["Yearly ROI on cash", yearText(c.r10Tot)],
+        ["ROI on investment", yearText(c.r10Tot)],
         ["Yearly ROI on my cash", yearText(c.r10My)],
         ["Rent covers", Math.round(c.cover) + "% of loans"],
         ["You pay / year once rented", m(c.after * 12)],
@@ -358,7 +363,7 @@ function simBoxes(c) {
     ["Cash after 10 years", eurF(c.p10.ourEnd)],
     ["Gain, 10 years", eurF(c.p10.totGain)],
     ["ROI 10 years", gainText(c.roi10)],
-    ["Yearly ROI on cash", yearText(c.r10Tot)],
+    ["ROI on investment", yearText(c.r10Tot)],
     ["Stocks at " + +c.stock + "%, 10 years", gainText(stocks)],
     ["My cash in, 10 years", eurF(c.p10.myCash)],
     ["My gain, 10 years", eurF(c.p10.gain)],
@@ -518,7 +523,7 @@ function simProject(s, P, c, years, at) {
       gain: nw + myBack - myCash, // what you own + rent left over - cash you put in
       roi: totCash > 0 ? (ourEnd / totCash - 1) * 100 : null, // this is "ROI 10 years" when y = 10
       rMy: returnOf(myFlows, nw), // Yearly ROI on my cash
-      rTot: returnOf(familyFlows, value - bank), // Yearly ROI on cash
+      rTot: returnOf(familyFlows, value - bank), // ROI on investment
     };
   }
   return out;
@@ -546,7 +551,7 @@ function simTenYears(s, P, c) {
     ["Rent shortfall after works", (p) => short(p.inRented)],
     ["Your cash in, total", (p) => short(p.myCash), true],
     ["Your gain", (p) => short(p.gain), true],
-    ["Yearly ROI on cash", (p) => rateText(p.rTot)],
+    ["ROI on investment", (p) => rateText(p.rTot)],
     ["Yearly ROI on my cash", (p) => rateText(p.rMy)],
   ];
   const info = (title) =>

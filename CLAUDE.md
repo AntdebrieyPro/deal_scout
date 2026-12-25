@@ -176,8 +176,9 @@ Dream is the name of the new app. It is built next to the current app, Deal Scou
 - **Deleting** a simulation leaves an empty record with `isDeleted`: without it, another phone would bring it back.
 - **The figures of before** (`_finance`, `<home id>.sim`, `_sim.sim`, also used by Deal Scout, and `works` in `dream:<home id>`) are shown as "First simulation", "Manual figures" and "First works" (`oldSims`, `worksSims`). Dream never writes in the ones of Deal Scout. **Do not delete them** when Deal Scout is retired.
 - **Look of Finance and Works:** mockup A, chosen by Antoine. The name of the simulation and its home are under the title. Finance has six parts (Costs, Cash, Bank, Rent, Index, Return), each with one large figure and its lines. Cash starts with the own cash and the family loan, with their total. Bank starts with "Total to pay back" (amount borrowed + interest, without the deed costs, which are already in the project cost), then the amount borrowed, the rate, the interest, the deed costs and the limit. Index holds the value growth and the rent and cost indexation; they are not repeated in Return. "Open PDF" (once the price and the loan are known) and + are at the top of the page.
-- **Finance, Antoine's choices:** no fields on the page: a tap on a line with an arrow opens its form (`FINANCE_FORMS`), with the figures that follow while you type. All the lines are visible: no "More details". The % you chose is next to the title of its line (`LINE_PERCENT`). The black card stays pinned, with a switch No rent / With rent, and without the ROI line: Yearly ROI on cash is the large figure of Return, with the 20-year table below. The page says if the loan is affordable only in Bank; the "Allowance cliff" warning is in Costs.
+- **Finance, Antoine's choices:** no fields on the page: a tap on a line with an arrow opens its form (`FINANCE_FORMS`), with the figures that follow while you type. All the lines are visible: no "More details". The % you chose is next to the title of its line (`LINE_PERCENT`). The black card stays pinned, with a switch No rent / With rent, and without the ROI line: ROI on investment is the large figure of Return, with the 20-year table below. The page says if the loan is affordable only in Bank; the "Allowance cliff" warning is in Costs.
 - **Prices per m²** (`areaPrices` in `finance.js`), small, next to the total project cost: the total per m² ("all-in", or "without works" while the works are empty) and the listed price per m² ("current bid" for an open auction). Both use `areaOf`: the living area typed in the simulation (`area`, shown as "yours"), otherwise the one of the listing. A tap changes it (`openArea`); an emptied field follows the listing again. It never changes the listing, nor the price per m² in Compare and on the page of the home. Unknown: "Add living area". On screen only, not in the PDF.
+- **Removed from Finance at Antoine's request, don't bring back:** Price + costs and Maximum bid (Costs); You pay / year, Cash in and My cash in after 10 years (Cash); all the lines of Return between the large figure and the 20-year table. They are the list `REMOVED` in `finance.test.mjs`. The stock market % is in Index, because its form must stay reachable: the ⓘ of ROI on investment and the PDF use it.
 - **No figure may be lost in Finance:** a check compares its six parts with `simGroups` and `simBoxes`. A new figure there must also be added to `FINANCE_LINES`, and a new input to one form of `FINANCE_FORMS` (a check finds both).
 - **Quotes and payments** are saved inside the line of works: `quotes` = `{ id, name, amount, signed }`, `payments` = `{ id, name, amount, date, paid }`. Forecast of a line = its signed quotes, or its budget while nothing is signed, and never less than what is paid. Finance uses the budget, not the forecast.
 - **Planning and contacts** of the mockup are not built yet: no empty tab for them.
@@ -219,7 +220,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 
 **Order of the page:**
 1. linked listing;
-2. blue **"Monthly payments"** summary, pinned at the top while scrolling, with columns **Bank / Family / Costs**, rows **No rent** and **With rent**, the total under each row label, and an italic note **"\* Yearly ROI on cash"**;
+2. blue **"Monthly payments"** summary, pinned at the top while scrolling, with columns **Bank / Family / Costs**, rows **No rent** and **With rent**, the total under each row label, and an italic note **"\* ROI on investment"**;
 3. Open listing / Open PDF buttons;
 4. This property;
 5. Works & running costs;
@@ -235,7 +236,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 
 **Returns: exactly three, with these names everywhere** (app, PDF, ⓘ, tables):
 - **ROI 10 years**: what all the cash really put in (own cash + parents' loan + everything paid out of pocket) becomes after 10 years, as a total %. The bank loan is leverage: its interest is a cost, the borrowed amount is not our cash.
-- **Yearly ROI on cash**: the same, as a yearly rate (IRR). This is the one to compare with the stock market.
+- **ROI on investment** (called "Yearly ROI on cash" before; new name chosen by Antoine): the same, as a yearly rate (IRR), so always written with "/y" when it stands alone. This is the one to compare with the stock market.
 - **Yearly ROI on my cash**: the same, for Antoine's money only. The parents' loan is a cost to him.
 - **Net rental yield** also exists (rent only), as a separate idea.
 
@@ -243,7 +244,7 @@ Listing tabs are **To review · Shortlist · Passed · Gone**. Each listing is i
 
 **The PDF** ("Open PDF") is built on the phone with jsPDF and must stay **one A4 page**:
 - **Header:** card with the listing address and reference.
-- **Three key boxes, title and figure only:** Total project cost (keeps its one-line description) · Yearly ROI on cash · ROI 10 years.
+- **Three key boxes, title and figure only:** Total project cost (keeps its one-line description) · ROI on investment · ROI 10 years.
 - **"Where the money goes"** bar, then the assumptions box, then a line.
 - **Numbered sections with their total next to the title:** 1. Acquisition costs, 2. Works, 3. Financing, 4. Rent & returns, 5. Monthly payments.
 - **Text rules:** use the € sign. Avoid characters the PDF font can't print, such as arrows (→).
