@@ -18,6 +18,7 @@ for (const file of [
   "../../js/homes/simulator-math.js",
   "../../js/homes/simulator-inputs.js",
   "../../js/homes/finance-parts.js",
+  "../../js/homes/pdf.js",
   "../../js/homes/brussels-map.js",
   "../../js/homes/places.js",
   "./find.js",
@@ -36,6 +37,7 @@ for (const file of [
   "./visits.js",
   "./compare.js",
   "./compare-sims.js",
+  "./compare-sims-pdf.js",
 ])
   vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
 
@@ -167,16 +169,25 @@ test("The figures are the same as on the Finance page", () => {
 });
 
 // ---------- On the screen ----------
-test("My simulations has a switch List / Compare, only from two simulations", () => {
+test("Compare is next to New simulation, only from two simulations", () => {
   const html = run(`simListHtml("finance")`, reviews);
-  assert.match(html, /data-sim-view="list" aria-pressed="true".*data-sim-view="compare"/s);
+  assert.match(
+    html,
+    /<div class="pair">\s*<button[^>]*data-new>[^<]*<\/button>\s*<button[^>]*data-sim-view="compare">Compare</,
+  );
+  assert.ok(!html.includes('data-sim-view="list"'));
   const one = { "dream:sim-a": reviews["dream:sim-a"] };
   assert.ok(!run(`simListHtml("finance")`, one).includes("data-sim-view"));
 });
 
+test("The comparison has a way back to the list, and a button for the PDF", () => {
+  const html = run(`simListHtml("finance", null, "compare")`, reviews);
+  assert.match(html, /data-sim-view="list">Back to list<.*data-sim-pdf>Open PDF</s);
+  assert.ok(!html.includes("data-new"));
+});
+
 test("Compare shows the names and the homes, as text and never as code", () => {
   const html = run(`simListHtml("finance", null, "compare")`, reviews);
-  assert.match(html, /data-sim-view="compare" aria-pressed="true"/);
   assert.match(html, /data-open-sim="sim-a"/);
   assert.ok(html.includes("Less cash") && html.includes("House &lt;b&gt;one"));
   assert.ok(!/undefined|NaN|<b>one/.test(html));

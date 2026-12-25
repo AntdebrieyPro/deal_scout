@@ -1836,8 +1836,11 @@ select {
 .cell .best {
   font-weight: 750;
 }
-#simList .switch {
-  margin-top: 12px;
+/* New simulation and Compare, or Back and Open PDF: two buttons on one line */
+#simList .pair .btn {
+  flex: 1;
+  margin: 14px 0;
+  padding: 0 10px;
 }
 /* Simulations side by side: only names at the top, without a photo. The top of the panel is 56px. */
 .columns.heads.names {

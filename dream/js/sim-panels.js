@@ -1,8 +1,8 @@
 /*
   SIM PANELS: what you see of the saved simulations, on Finance and on Works.
     simBar           the box "My simulations" at the top of the page
-    openSimList      the list: create a new one, open one, or delete one. In Finance, its switch
-                     List / Compare shows them side by side (compare-sims.js)
+    openSimList      the list: create a new one, open one, or delete one. In Finance, its button
+                     Compare shows them side by side (compare-sims.js)
     openSimName      give a name, link a home, copy, delete
     openHomeChoice   the list of homes you can link
 
@@ -113,20 +113,16 @@ function simRow(kind, one, list) {
 // The simulations of the panel. homeId = only the ones of this home.
 const simsToShow = (kind, homeId) => (homeId ? simsOfHome(kind, homeId) : allSims(kind));
 
-// The switch List / Compare. Only in Finance, and from two simulations.
-function simViewSwitch(view) {
-  const button = (id, name) =>
-    `<button data-sim-view="${id}" aria-pressed="${view === id}">${name}</button>`;
-  return `<div class="switch wide">${button("list", "List")}${button("compare", "Compare")}</div>`;
-}
-
 // The panel: the list, grouped by home, or the comparison. view = "list" or "compare".
 function simListHtml(kind, homeId, view = "list") {
   const list = simsToShow(kind, homeId);
   const canCompareSims = kind === "finance" && list.length >= 2;
-  const top = `<h2>${SIM_WORDS[kind].list}</h2>${canCompareSims ? simViewSwitch(view) : ""}`;
+  const title = `<h2>${SIM_WORDS[kind].list}</h2>`;
   if (canCompareSims && view === "compare")
-    return `<div id="simList">${top}${simCompareHtml(list)}</div>`;
+    return `<div id="simList">${title}<div class="pair">
+        <button class="btn ghost" data-sim-view="list">Back to list</button>
+        <button class="btn pdf" data-sim-pdf>Open PDF</button></div>
+      ${simCompareHtml(list)}</div>`;
 
   const group = (title, sims) =>
     sims.length
@@ -140,15 +136,23 @@ function simListHtml(kind, homeId, view = "list") {
   });
   const others = list.filter((one) => !one.home);
   const fresh = homeId ? "New one for this home" : SIM_WORDS[kind].fresh;
-  return `<div id="simList">${top}
-    <button class="btn" data-new>${fresh}</button>
+  const compare = canCompareSims
+    ? `<button class="btn ghost" data-sim-view="compare">Compare</button>`
+    : "";
+  return `<div id="simList">${title}
+    <div class="pair"><button class="btn" data-new>${fresh}</button>${compare}</div>
     ${groups.join("")}${group("No home linked", others)}
     ${list.length ? "" : `<p class="empty">Nothing saved yet.</p>`}</div>`;
 }
 
 function openSimList(kind, homeId = null, view = "list") {
   openSheet(simListHtml(kind, homeId, view));
+
+  // Load the PDF tool in advance, so that the button reacts fast
+  if (view === "compare") loadJsPDF().catch(() => {});
   $("simList").onclick = (e) => {
+    if (e.target.closest("[data-sim-pdf]"))
+      return openComparePdf(comparedSims(simsToShow(kind, homeId)));
     const other = e.target.closest("[data-sim-view]");
     if (other) return openSimList(kind, homeId, other.dataset.simView);
     const choice = e.target.closest("[data-choose-sim]");
